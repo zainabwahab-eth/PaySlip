@@ -5,7 +5,8 @@ import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { LoggerModule } from 'nestjs-pino';
 import { AuditModule } from './audit/audit.module.js';
 import { AuthModule } from './auth/auth.module.js';
-import { JwtAuthGuard, RolesGuard } from './auth/guards.js';
+import { JwtAuthGuard, RolesGuard, TierGuard } from './auth/guards.js';
+import { CryptoModule } from './common/crypto/crypto.module.js';
 import { AllExceptionsFilter } from './common/filters/all-exceptions.filter.js';
 import { EnvelopeInterceptor } from './common/interceptors/envelope.interceptor.js';
 import { loggerParams } from './common/logging.js';
@@ -13,7 +14,11 @@ import { AppConfigModule } from './config/config.module.js';
 import type { Env } from './config/env.js';
 import { HealthController } from './health/health.controller.js';
 import { NotificationsModule } from './notifications/notifications.module.js';
+import { KycModule } from './kyc/kyc.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
+import { ProvidersModule } from './providers/providers.module.js';
+import { SalaryAccountModule } from './salary-account/salary-account.module.js';
+import { UsersModule } from './users/users.module.js';
 
 @Module({
   imports: [
@@ -23,21 +28,27 @@ import { PrismaModule } from './prisma/prisma.module.js';
       useFactory: (config: ConfigService<Env, true>) =>
         loggerParams({ NODE_ENV: config.get('NODE_ENV', { infer: true }) }),
     }),
-    // Moderate global limit; auth routes add a stricter @Throttle in Task 1.
+    // Moderate global limit; auth and KYC routes add a stricter @Throttle.
     // In-memory storage is consistent because Cloud Run runs max-instances=1.
     ThrottlerModule.forRoot([{ name: 'default', ttl: 60_000, limit: 120 }]),
     PrismaModule,
     AuditModule,
     NotificationsModule,
+    CryptoModule,
+    ProvidersModule,
     AuthModule,
+    UsersModule,
+    KycModule,
+    SalaryAccountModule,
   ],
   controllers: [HealthController],
   providers: [
     // Order matters: rate limit, then authenticate (secure by default; opt out
-    // with @Public()), then check @Roles().
+    // with @Public()), then check @Roles(), then @RequiresTier().
     { provide: APP_GUARD, useClass: ThrottlerGuard },
     { provide: APP_GUARD, useExisting: JwtAuthGuard },
     { provide: APP_GUARD, useExisting: RolesGuard },
+    { provide: APP_GUARD, useExisting: TierGuard },
     { provide: APP_INTERCEPTOR, useClass: EnvelopeInterceptor },
     { provide: APP_FILTER, useClass: AllExceptionsFilter },
   ],

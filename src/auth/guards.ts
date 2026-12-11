@@ -7,9 +7,15 @@ import {
 import { Reflector } from '@nestjs/core';
 import { AppException } from '../common/errors/app.exception.js';
 import { ErrorCode } from '../common/errors/error-codes.js';
-import type { UserRole } from '../generated/prisma/enums.js';
+import type { Tier, UserRole } from '../generated/prisma/enums.js';
+import { TIER_ORDER } from '../kyc/kyc-rules.js';
 import { PrismaService } from '../prisma/prisma.service.js';
-import { AuthedRequest, IS_PUBLIC_KEY, ROLES_KEY } from './decorators.js';
+import {
+  AuthedRequest,
+  IS_PUBLIC_KEY,
+  REQUIRED_TIER_KEY,
+  ROLES_KEY,
+} from './decorators.js';
 import { TokensService } from './tokens.service.js';
 
 /**
@@ -54,11 +60,22 @@ export class JwtAuthGuard implements CanActivate {
 
     const user = await this.prisma.user.findUnique({
       where: { id: claims.sub },
-      select: { id: true, email: true, role: true, emailVerifiedAt: true, passwordChangedAt: true },
+      select: {
+        id: true,
+        email: true,
+        role: true,
+        emailVerifiedAt: true,
+        passwordChangedAt: true,
+        tier: true,
+        kycStatus: true,
+      },
     });
     if (!user) throw unauthorized();
     // Tokens issued before a password reset stop working at once.
-    if (user.passwordChangedAt && claims.iat * 1000 < user.passwordChangedAt.getTime() - 1000) {
+    if (
+      user.passwordChangedAt &&
+      claims.iat * 1000 < user.passwordChangedAt.getTime() - 1000
+    ) {
       throw unauthorized();
     }
     // Tokens are only issued to verified users; this is defence in depth.
@@ -76,6 +93,8 @@ export class JwtAuthGuard implements CanActivate {
       email: user.email,
       role: user.role,
       emailVerified: true,
+      tier: user.tier,
+      kycStatus: user.kycStatus,
     };
     return true;
   }
@@ -87,10 +106,10 @@ export class RolesGuard implements CanActivate {
   constructor(private readonly reflector: Reflector) {}
 
   canActivate(ctx: ExecutionContext): boolean {
-    const roles = this.reflector.getAllAndOverride<UserRole[] | undefined>(ROLES_KEY, [
-      ctx.getHandler(),
-      ctx.getClass(),
-    ]);
+    const roles = this.reflector.getAllAndOverride<UserRole[] | undefined>(
+      ROLES_KEY,
+      [ctx.getHandler(), ctx.getClass()],
+    );
     if (!roles?.length) return true;
     const user = ctx.switchToHttp().getRequest<AuthedRequest>().user;
     if (!user || !roles.includes(user.role)) {
@@ -101,6 +120,37 @@ export class RolesGuard implements CanActivate {
       );
     }
     return true;
+  }
+}
+
+/**
+ * Global guard: enforces @RequiresTier(). Runs after JwtAuthGuard, which
+ * loaded the user's current tier from the database.
+ */
+@Injectable()
+export class TierGuard implements CanActivate {
+  constructor(private readonly reflector: Reflector) {}
+
+  canActivate(ctx: ExecutionContext): boolean {
+    const required = this.reflector.getAllAndOverride<Tier | undefined>(
+      REQUIRED_TIER_KEY,
+      [ctx.getHandler(), ctx.getClass()],
+    );
+    if (!required) return true;
+    const user = ctx.switchToHttp().getRequest<AuthedRequest>().user;
+    if (!user) return false;
+    if (TIER_ORDER[user.tier] >= TIER_ORDER[required]) return true;
+    throw new AppException(
+      ErrorCode.KYC_REQUIRED,
+      'Complete identity verification to do this.',
+      HttpStatus.FORBIDDEN,
+      {
+        currentTier: user.tier,
+        requiredTier: required,
+        kycStatus: user.kycStatus,
+        nextStep: 'GET /api/v1/kyc/status',
+      },
+    );
   }
 }
 

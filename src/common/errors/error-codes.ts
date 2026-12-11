@@ -23,9 +23,19 @@ export const ErrorCode = {
   INVALID_REFRESH_TOKEN: 'invalid_refresh_token',
   REFRESH_TOKEN_REUSED: 'refresh_token_reused',
   TOKEN_EXPIRED: 'token_expired',
-  // Reserved for later tasks (listed so the catalogue is complete in one place)
+  // Profile and KYC
   KYC_REQUIRED: 'kyc_required',
   COUNTRY_NOT_SUPPORTED: 'country_not_supported',
+  PROFILE_INCOMPLETE: 'profile_incomplete',
+  KYC_ALREADY_APPROVED: 'kyc_already_approved',
+  KYC_REJECTED: 'kyc_rejected',
+  KYC_STEP_NOT_AVAILABLE: 'kyc_step_not_available',
+  IDENTITY_NOT_FOUND: 'identity_not_found',
+  IDENTITY_IN_USE: 'identity_in_use',
+  INVALID_IMAGE: 'invalid_image',
+  LIVENESS_FAILED: 'liveness_failed',
+  SALARY_ACCOUNT_NOT_RETRYABLE: 'salary_account_not_retryable',
+  // Reserved for later tasks (listed so the catalogue is complete in one place)
   INSUFFICIENT_FUNDS: 'insufficient_funds',
   RULE_EXISTS_FOR_DESTINATION: 'rule_exists_for_destination',
   IDEMPOTENCY_KEY_REQUIRED: 'idempotency_key_required',

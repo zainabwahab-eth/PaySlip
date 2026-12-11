@@ -78,6 +78,8 @@ const ERROR_DESCRIPTIONS: Record<number, string> = {
   403: 'Authenticated but not allowed (`forbidden`, `email_not_verified`, `kyc_required`).',
   404: 'Not found, or not yours (`not_found`).',
   409: 'Conflicts with existing state (`conflict` or a specific code).',
+  413: 'Request body too large (`payload_too_large`).',
+  422: 'Understood but cannot be carried out; see the specific `error.code`.',
   429: 'Rate limit exceeded (`rate_limited`).',
   503: 'A dependency is unavailable (`service_unavailable`, `provider_unavailable`).',
 };

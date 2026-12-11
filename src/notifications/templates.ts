@@ -1,6 +1,6 @@
 /**
  * Plain, inline-styled transactional emails. Every template returns HTML and a
- * text version. Never put identity numbers or full account numbers in an email.
+ * text version. Never put identity numbers or account numbers in an email.
  */
 export interface RenderedEmail {
   subject: string;
@@ -34,7 +34,10 @@ function codeBlock(code: string): string {
   return `<p style="margin:24px 0;font-size:32px;letter-spacing:8px;font-weight:bold;text-align:center">${escapeHtml(code)}</p>`;
 }
 
-export function verificationCodeEmail(firstName: string, code: string): RenderedEmail {
+export function verificationCodeEmail(
+  firstName: string,
+  code: string,
+): RenderedEmail {
   const name = escapeHtml(firstName);
   return {
     subject: 'Welcome to PaySplit: verify your email',
@@ -49,7 +52,10 @@ ${codeBlock(code)}
   };
 }
 
-export function passwordResetCodeEmail(firstName: string, code: string): RenderedEmail {
+export function passwordResetCodeEmail(
+  firstName: string,
+  code: string,
+): RenderedEmail {
   const name = escapeHtml(firstName);
   return {
     subject: 'Your PaySplit password reset code',
@@ -89,5 +95,39 @@ export function passwordChangedEmail(firstName: string): RenderedEmail {
 <p>If you did not do this, reset your password again straight away and contact support.</p>`,
     ),
     text: `Hi ${firstName},\n\nYour PaySplit password was just reset, and every device was signed out.\n\nIf you did not do this, reset your password again straight away and contact support.`,
+  };
+}
+
+export function kycApprovedEmail(
+  firstName: string,
+  salaryAccountReady: boolean,
+): RenderedEmail {
+  const name = escapeHtml(firstName);
+  const account = salaryAccountReady
+    ? 'Your dedicated salary account is ready. Open PaySplit to see its bank name, account number and account name, and share them with your employer or payroll team.'
+    : 'We are setting up your dedicated salary account now. It will appear in PaySplit as soon as it is ready.';
+  return {
+    subject: 'Your identity is verified',
+    html: layout(
+      'Identity verified',
+      `<p>Hi ${name},</p>
+<p>Your ID and liveness check have been confirmed, so your account now has full access to PaySplit.</p>
+<p>${escapeHtml(account)}</p>`,
+    ),
+    text: `Hi ${firstName},\n\nYour ID and liveness check have been confirmed, so your account now has full access to PaySplit.\n\n${account}`,
+  };
+}
+
+export function kycRejectedEmail(firstName: string): RenderedEmail {
+  const name = escapeHtml(firstName);
+  const body =
+    'We could not complete your identity verification after several attempts, so it has been closed. Contact PaySplit support and we will help you finish it.';
+  return {
+    subject: 'We could not verify your identity',
+    html: layout(
+      'Verification unsuccessful',
+      `<p>Hi ${name},</p>\n<p>${escapeHtml(body)}</p>`,
+    ),
+    text: `Hi ${firstName},\n\n${body}`,
   };
 }

@@ -47,7 +47,9 @@ export class ResendClient {
         signal: AbortSignal.timeout(ResendClient.TIMEOUT_MS),
       });
     } catch (err) {
-      throw new EmailSendError(`email provider unreachable: ${(err as Error).name}`);
+      throw new EmailSendError(
+        `email provider unreachable: ${(err as Error).name}`,
+      );
     }
 
     const body = (await res.json().catch(() => ({}))) as {

@@ -10,8 +10,11 @@ export const NotificationType = {
   PASSWORD_RESET_CODE: 'PASSWORD_RESET_CODE',
   ACCOUNT_EXISTS: 'ACCOUNT_EXISTS',
   PASSWORD_CHANGED: 'PASSWORD_CHANGED',
+  KYC_APPROVED: 'KYC_APPROVED',
+  KYC_REJECTED: 'KYC_REJECTED',
 } as const;
-export type NotificationType = (typeof NotificationType)[keyof typeof NotificationType];
+export type NotificationType =
+  (typeof NotificationType)[keyof typeof NotificationType];
 
 export interface SendRequest {
   userId: string | null;
@@ -51,7 +54,10 @@ export class NotificationsService {
       });
       notificationId = row.id;
     } catch (err) {
-      if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002') {
+      if (
+        err instanceof Prisma.PrismaClientKnownRequestError &&
+        err.code === 'P2002'
+      ) {
         return 'duplicate';
       }
       throw err;
@@ -67,15 +73,27 @@ export class NotificationsService {
       });
       await this.prisma.notification.update({
         where: { id: notificationId },
-        data: { status: 'SENT', sentAt: new Date(), providerMessageId: id, attempts: { increment: 1 } },
+        data: {
+          status: 'SENT',
+          sentAt: new Date(),
+          providerMessageId: id,
+          attempts: { increment: 1 },
+        },
       });
       return 'sent';
     } catch (err) {
-      const message = err instanceof EmailSendError ? err.message : 'unexpected error';
-      this.logger.warn(`email ${req.type} to ${maskEmail(req.to)} failed: ${message}`);
+      const message =
+        err instanceof EmailSendError ? err.message : 'unexpected error';
+      this.logger.warn(
+        `email ${req.type} to ${maskEmail(req.to)} failed: ${message}`,
+      );
       await this.prisma.notification.update({
         where: { id: notificationId },
-        data: { status: 'FAILED', error: message.slice(0, 500), attempts: { increment: 1 } },
+        data: {
+          status: 'FAILED',
+          error: message.slice(0, 500),
+          attempts: { increment: 1 },
+        },
       });
       return 'failed';
     }

@@ -17,6 +17,13 @@ export const AuditAction = {
   PASSWORD_RESET_REQUESTED: 'auth.password_reset_requested',
   PASSWORD_RESET: 'auth.password_reset',
   ADMIN_SEEDED: 'admin.seeded',
+  PROFILE_UPDATED: 'user.profile_updated',
+  KYC_IDENTITY_SUBMITTED: 'kyc.identity_submitted',
+  KYC_LIVENESS_SUBMITTED: 'kyc.liveness_submitted',
+  KYC_APPROVED: 'kyc.approved',
+  KYC_REJECTED: 'kyc.rejected',
+  SALARY_ACCOUNT_PROVISIONED: 'salary_account.provisioned',
+  SALARY_ACCOUNT_FAILED: 'salary_account.failed',
 } as const;
 export type AuditAction = (typeof AuditAction)[keyof typeof AuditAction];
 
@@ -41,7 +48,10 @@ export class AuditService {
    * Records an entry. Pass `tx` to write inside the caller's transaction so
    * the audit row commits or rolls back with the action it describes.
    */
-  async record(entry: AuditEntry, tx?: Prisma.TransactionClient): Promise<void> {
+  async record(
+    entry: AuditEntry,
+    tx?: Prisma.TransactionClient,
+  ): Promise<void> {
     const db = tx ?? this.prisma;
     await db.auditLog.create({
       data: {
@@ -52,7 +62,8 @@ export class AuditService {
         targetId: entry.targetId,
         ip: entry.meta?.ip,
         userAgent: entry.meta?.userAgent?.slice(0, 300),
-        metadata: (entry.metadata ?? undefined) as Prisma.InputJsonValue | undefined,
+        metadata: (entry.metadata ?? undefined) as
+          Prisma.InputJsonValue | undefined,
       },
     });
   }
@@ -62,7 +73,9 @@ export class AuditService {
     try {
       await this.record(entry);
     } catch (err) {
-      this.logger.error(`audit write failed for ${entry.action}: ${(err as Error).message}`);
+      this.logger.error(
+        `audit write failed for ${entry.action}: ${(err as Error).message}`,
+      );
     }
   }
 }
