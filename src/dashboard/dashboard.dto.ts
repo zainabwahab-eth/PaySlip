@@ -1,6 +1,9 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { IsIn, IsOptional, Matches } from 'class-validator';
-import { SplitExecutionDto } from '../split-engine/split.dto.js';
+import {
+  SalaryPartitionDto,
+  SplitExecutionDto,
+} from '../split-engine/split.dto.js';
 import { TransactionDto } from '../transactions/transaction.dto.js';
 
 export class DashboardSalaryAccountDto {
@@ -110,10 +113,21 @@ export class DashboardWalletDto {
   name!: string;
   @ApiProperty({ example: 'EMERGENCY' })
   category!: string;
+  @ApiPropertyOptional({ example: '#1FA463', nullable: true, type: String })
+  accentColor!: string | null;
   @ApiProperty({ example: 12000000 })
   balance!: bigint;
   @ApiPropertyOptional({ example: 100000000, nullable: true })
   targetAmount!: bigint | null;
+}
+
+export class WalletSummaryDto {
+  @ApiProperty({ example: 161000000, description: 'Sum of wallet balances.' })
+  total!: bigint;
+  @ApiProperty({ example: 4 })
+  activeWallets!: number;
+  @ApiProperty({ example: 4, description: 'Wallets with a target amount.' })
+  targetWallets!: number;
 }
 
 export class DashboardDto {
@@ -161,6 +175,18 @@ export class DashboardDto {
   activeRules!: number;
   @ApiProperty({ type: SetupDto })
   setup!: SetupDto;
+  @ApiProperty({
+    type: SalaryPartitionDto,
+    description:
+      'The "Salary Partition" donut: "Spend Account Remainder" (`remainder`, `percentLeft` "% Left for Living"), ' +
+      '"Wallets" and "Beneficiaries" from your active rules against the monthly salary. Same as `GET /split-rules/summary`.',
+  })
+  salaryPartition!: SalaryPartitionDto;
+  @ApiProperty({
+    type: WalletSummaryDto,
+    description: '"Total in Wallets" card (from the ledger).',
+  })
+  walletSummary!: WalletSummaryDto;
   @ApiProperty({ type: DashboardWalletDto, isArray: true })
   wallets!: DashboardWalletDto[];
   @ApiProperty({

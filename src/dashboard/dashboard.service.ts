@@ -12,6 +12,7 @@ import { payCycleOf } from '../common/money.js';
 import { LedgerService } from '../ledger/ledger.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { ExecutionsService } from '../split-engine/executions.service.js';
+import { SplitEngineService } from '../split-engine/split-engine.service.js';
 import { ExecutionListQueryDto } from '../split-engine/split.dto.js';
 import { TransactionQueryService } from '../transactions/transaction-query.service.js';
 import { nextExpectedSalaryDate } from '../users/salary-date.js';
@@ -48,6 +49,7 @@ export class DashboardService {
     private readonly ledger: LedgerService,
     private readonly executions: ExecutionsService,
     private readonly transactions: TransactionQueryService,
+    private readonly engine: SplitEngineService,
   ) {}
 
   async get(userId: string, now = new Date()): Promise<DashboardDto> {
@@ -64,6 +66,7 @@ export class DashboardService {
       destinations,
       executions,
       recent,
+      partition,
     ] = await Promise.all([
       this.prisma.user.findUniqueOrThrow({
         where: { id: userId },
@@ -84,6 +87,7 @@ export class DashboardService {
       this.prisma.beneficiary.count({ where: { userId, deletedAt: null } }),
       this.executions.list(userId, recentQuery),
       this.transactions.recent(userId, RECENT),
+      this.engine.partition(userId),
     ]);
 
     const activeRules =
@@ -144,10 +148,17 @@ export class DashboardService {
         rule: anyRule,
         ruleActive: activeRules > 0,
       }),
+      salaryPartition: partition,
+      walletSummary: {
+        total: balances.wallets,
+        activeWallets: wallets.length,
+        targetWallets: wallets.filter((w) => w.targetAmount !== null).length,
+      },
       wallets: wallets.map((w) => ({
         id: w.id,
         name: w.name,
         category: w.category,
+        accentColor: w.color,
         balance: w.ledgerAccount?.balance ?? 0n,
         targetAmount: w.targetAmount,
       })),
