@@ -221,3 +221,14 @@ Run locally with `npm run start:dev` and pick the *PaySplit Local* environment (
 | 12 | Any `/admin/*` request with a customer token | `403 forbidden`. |
 | 13 | `PATCH /admin/me` with `{"firstName": "Ops", "phone": "08031234567"}` | `200`, phone stored as `+2348031234567`. |
 
+
+## Task 8: Reconciliation and the final checks (production)
+
+Pick the *PaySplit Production* environment. The full walkthrough in one go is [`DEMO_SCRIPT.md`](DEMO_SCRIPT.md); curl versions are in [`CURL_EXAMPLES.md`](CURL_EXAMPLES.md).
+
+| Step | Request | Expect |
+|---|---|---|
+| 1 | **Admin → Reconcile the ledger with HePaid** (as admin) | `status: BALANCED` (or `IN_FLIGHT` while a transfer is with the bank). `ledger`: `unbalancedPostings: 0`, `cachedBalanceDrift: 0`, `clearingMatchesCustomers: true`. `provider.differenceFromClearing: 0`. Each account: `ledgerTotal` = `hepaidTotal`, `status: MATCH`. |
+| 2 | Step 1 with `userId` ticked (`{{customerId}}`) | Only that customer; `provider.hepaidTotal` is `null` (the platform total needs every wallet). |
+| 3 | Step 1 with a customer token | `403 forbidden`. |
+| 4 | Swagger `/docs` | The front page explains auth, kobo amounts, the envelope, tiers, idempotency and the salary → split flow; endpoints are grouped by module in flow order. |

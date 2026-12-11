@@ -6,9 +6,38 @@ Backend for PaySplit: it routes a user's incoming salary into savings Wallets an
 - **Swagger UI:** https://paysplit-api-598920525559.europe-west1.run.app/docs (JSON at `/docs-json`)
 - **OpenAPI file:** [`docs/openapi.json`](docs/openapi.json)
 - **Postman:** [`docs/postman/`](docs/postman) (collection plus Local and Production environments), walkthrough in [`docs/TESTING_GUIDE.md`](docs/TESTING_GUIDE.md)
+- **Tool choices and why:** [`docs/TOOLS.md`](docs/TOOLS.md)
+- **curl examples:** [`docs/CURL_EXAMPLES.md`](docs/CURL_EXAMPLES.md) · **Demo order:** [`docs/DEMO_SCRIPT.md`](docs/DEMO_SCRIPT.md)
 - **Provider findings:** [`docs/provider-notes.md`](docs/provider-notes.md)
 
-> Status: platform, deployment, accounts, profile, identity verification (KYC) and the dedicated salary account are live. The ledger, background jobs and salary intake are built and tested, and go live with the next deploy. Feature modules are added task by task; the API reference above always reflects what is deployed.
+Everything described below is deployed. Payments run on the HePaid sandbox and identity checks on the Dojah sandbox; nothing in the running service is mocked.
+
+## How it works
+
+```
+ Employer / admin test pay-in
+            │  bank transfer or HePaid credit
+            ▼
+ ┌─────────────────────┐   poller every minute (+ signed webhooks)   ┌──────────────────────┐
+ │ HePaid wallet       │ ───────────────────────────────────────────▶ │ Salary intake        │
+ │ (salary account)    │                                              │ records it once,     │
+ └─────────────────────┘                                              │ ledger + email       │
+            ▲                                                         └──────────┬───────────┘
+            │ transfers (amount + fee held until the bank answers)               │ job
+            │                                                         ┌──────────▼───────────┐
+ ┌──────────┴──────────┐   wallet allocations settle in the ledger    │ Split engine         │
+ │ Beneficiary banks   │ ◀─────────────────────────────────────────── │ active rules by      │
+ └─────────────────────┘                                              │ priority, all-or-    │
+                                                                      │ nothing per rule     │
+                                                                      └──────────┬───────────┘
+                                                                                 ▼
+                                   Double-entry ledger (Postgres) → history, receipts, statements,
+                                   dashboard, admin reconciliation against HePaid balances
+```
+
+- **One API, one database.** A NestJS service on Cloud Run (max one instance) and PostgreSQL on Neon. Background work (salary polling, splits, transfer sending and reconciliation) is a `Job` table processed when Cloud Scheduler calls a protected tick endpoint every minute.
+- **Money is integer kobo and moves only through the ledger.** Every movement is a balanced posting written in the same database transaction as the record it belongs to; balances are derived from ledger entries.
+- **Providers sit behind interfaces** (`PaymentProvider`, the KYC provider), so HePaid or Dojah could be replaced without touching the engine.
 
 ## Stack
 
@@ -31,15 +60,28 @@ TypeScript · NestJS 12 · PostgreSQL (Neon) · Prisma 7 · Vitest + Supertest �
 ```
 src/
   main.ts, app.module.ts, setup-app.ts   bootstrap, middleware, Swagger
-  config/        validated environment (the app refuses to start on bad config)
-  prisma/        Prisma client (node-postgres driver adapter)
-  common/        response envelope, error codes, exception filter, validation, logging
-  health/        GET /api/v1/health
-  docs/          OpenAPI + Postman export
-prisma/          schema and migrations
-scripts/         provider spikes, deploy script
-test/            end-to-end tests (Supertest)
-docs/            OpenAPI, Postman, testing guide, provider notes
+  config/          validated environment (the app refuses to start on bad config)
+  prisma/          Prisma client (node-postgres driver adapter)
+  common/          response envelope, error codes, exception filter, validation, logging,
+                   idempotency, field encryption, masking, Lagos time helpers
+  auth/ users/     sign-up, sessions, password reset, guards (JWT, roles, tiers), profile
+  kyc/             Dojah NIN/BVN lookup and selfie liveness, tiers
+  salary-account/  the user's HePaid wallet (dedicated account number)
+  salary-intake/   poller and webhook → salary payments
+  ledger/          double-entry postings and balances
+  wallets/ beneficiaries/ split-rules/   the user's configuration
+  split-engine/ transfers/               calculation, execution, HePaid transfers, reconciliation
+  transactions/ statements/ dashboard/   reading money back (history, receipts, CSV, summary)
+  notifications/   Resend emails and preferences
+  jobs/            Job table runner and the cron tick
+  admin/           admin views, test pay-ins, ledger-vs-HePaid reconciliation
+  audit/           audit log
+  providers/       PaymentProvider interface and the HePaid client
+  docs/            OpenAPI + Postman export
+prisma/            schema and migrations (additive)
+scripts/           deploy, admin seed, sandbox credit, provider spikes
+test/              end-to-end tests against the real sandboxes (Supertest)
+docs/              OpenAPI, Postman, testing guide, tools, demo script, curl examples, provider notes
 ```
 
 ## Run locally
@@ -137,7 +179,19 @@ All `/admin/*` routes need an admin token (`POST /admin/auth/signin`); customer 
 - **Test pay-ins:** `GET /admin/payins/preview?userId=&amount=` shows eligibility and how the customer's active rules would split the amount (moves nothing). `POST /admin/payins` (needs `Idempotency-Key`) credits the customer's real HePaid wallet from the organisation balance. It refuses an ineligible customer with `422 payin_not_eligible`. Nothing is recorded or split at submission. The credit goes through the same path as an employer salary: the poller detects it, the ledger records it as test salary (`source: ADMIN`, `isTest: true`), the customer is emailed and the rules split it. `GET /admin/payins` and `GET /admin/payins/:id` show the run with one `overallStatus`. It reads `AWAITING_CONFIRMATION` until the credit is confirmed, and `SUCCESSFUL` only once every transfer of the split is final. One automatic split runs per pay cycle, so a second pay-in in the same month is credited but shown as `NOT_SPLIT` with the reason. The customer can still use Run Now.
 - **Safety:** a pay-in is created once per (admin, key). Reusing a key with a different customer or amount returns `422`. A HePaid refusal marks the run `FAILED` (`422 payin_rejected`). No answer returns `503` with the run left as submitting; retry with the same key. The HePaid reference is prefixed with `HEPAID_REF_PREFIX`. Pay-ins are capped at ₦10,000,000.
 - **Profile:** `PATCH /admin/me` updates the first name, last name and phone (audited).
-- **Tested against the real sandbox** (`test/admin.e2e-spec.ts`). Covers: role checks; an ineligible customer refused with its reason; a real pay-in confirmed, recorded as test salary and split, with the same key returning the same run; overview totals; a second pay-in in the same cycle shown as not split.
+- **Reconciliation:** `GET /admin/reconciliation` (read-only) checks that every posting sums to zero, that cached balances equal their entries, and that customer balances equal −`PROVIDER_CLEARING`. It then compares each customer's ledger total (salary + wallets + money held for transfers) with the **real HePaid wallet balance** (available + in transit, read by our own wallet reference), and the sum of those wallets with −`PROVIDER_CLEARING`. A difference while a transfer is still with the bank is reported as `IN_FLIGHT`; anything else is `MISMATCH`, logged as an error, and never corrected automatically. `?userId=` checks one customer.
+- **Tested against the real sandbox** (`test/admin.e2e-spec.ts`). Covers: role checks; an ineligible customer refused with its reason; a real pay-in confirmed, recorded as test salary and split, with the same key returning the same run; overview totals; a second pay-in in the same cycle shown as not split; and reconciliation showing the customer's ledger equal to their HePaid wallet to the kobo.
+
+## Security
+
+- **Secure by default:** a global JWT guard protects every route; public routes (sign-up and sign-in, health, the signed webhook and the cron tick with its secret) opt out explicitly. Roles (`ADMIN`) and verification tiers are checked on the server for every restricted action.
+- **Ownership:** every customer query is scoped to the signed-in user; another user's record answers `404`.
+- **Sessions:** argon2id passwords; 15-minute access tokens; refresh tokens rotated on every use and stored hashed, with reuse detection that revokes the session family. Verification and reset codes are hashed, expire in 15 minutes and allow 5 attempts. Sign-in and forgot-password answers don't reveal whether an email exists.
+- **Input and output:** validation rejects unknown fields; responses never include password or token hashes, encrypted fields or raw provider payloads. NIN/BVN and bank account numbers are encrypted at rest (AES-256-GCM) and only returned masked; admin views mask them too.
+- **Transport and abuse:** `helmet` headers, a CORS allow-list from `CORS_ORIGINS` (empty: no browser origins), rate limits (120 requests a minute per client; 5 a minute on sign-up, sign-in, codes, KYC and salary account setup; 20 on refresh and logout), and body size limits.
+- **Webhooks:** `HePaid-Signature` HMAC-SHA256 over the raw body, constant-time comparison, rejected when older than 5 minutes; events are deduplicated.
+- **Logs and audit:** structured logs carry no request bodies, headers or query strings, and redact tokens, passwords and identity numbers. The audit log records sign-ups, sign-ins, password resets, refresh-token reuse, KYC results, salary account setup, rule changes, Run Now, transfers, admin sign-ins, admin pay-ins and admin views of a customer.
+- **Secrets** live in Secret Manager and are read only by the service's own service account.
 
 ## Provider sandboxes
 
@@ -163,7 +217,7 @@ The service runs in an existing GCP project; every resource is prefixed `payspli
 | Resource | Name |
 |---|---|
 | Cloud Run service | `paysplit-api` (europe-west1, min 0, max 1 instance) |
-| Service account | `paysplit-run-sa` (can read only the two secrets below) |
+| Service account | `paysplit-run-sa` (can read only the secrets below) |
 | Secrets | `paysplit-database-url`, `paysplit-hepaid-secret-key`, `paysplit-jwt-access-secret`, `paysplit-resend-api-key`, `paysplit-field-encryption-key`, `paysplit-dojah-secret-key`, `paysplit-cron-secret` |
 | Image repository | Artifact Registry `paysplit-images` (europe-west1) |
 | Cloud Scheduler job | `paysplit-cron-tick` (europe-west1, every minute): `POST /api/v1/internal/cron/tick` with the `X-Cron-Secret` header |
@@ -198,8 +252,31 @@ gcloud artifacts repositories create paysplit-images --project $PROJECT \
 Each release:
 
 ```bash
-npm run db:deploy                              # migrations run from your machine, not on container start
 GCP_PROJECT_ID=<gcp-project-id> ./scripts/deploy.sh
 ```
 
-`deploy.sh` builds the image with Cloud Build, deploys it, and calls `/api/v1/health` on the new revision.
+`deploy.sh` first applies pending migrations to the production database (the URL is read from the `paysplit-database-url` secret and never printed; migrations are additive, so the running revision keeps working), then builds the image with Cloud Build, deploys it, and calls `/api/v1/health` on the new revision. `SKIP_MIGRATIONS=1` skips the migration step.
+
+## Known limitations
+
+**Sandbox behaviour (documented, not worked around with fake data):**
+- HePaid webhooks can't be registered on the shared test key, so the poller (every minute) is the source of truth. The webhook endpoint is built and tested with signed requests, and switches on when `HEPAID_WEBHOOK_SECRET` is set.
+- The Dojah sandbox passes every selfie, so the liveness failure paths can't be triggered with real responses. Only Sterling `232` / `0068687503` resolves in the HePaid sandbox, and sandbox account names come back truncated.
+- Sandbox transfers can stay `Pending` from seconds to several minutes, so a split can show `PENDING` for a while. Bank reversals and `wallet_not_active` can't be produced; they follow the same tested code path.
+- Test wallets can't be deleted in HePaid, so each e2e run leaves one prefixed sandbox wallet behind.
+
+**Design limits at this scale:**
+- One Cloud Run instance (`max-instances=1`): rate limiting and the bank-list cache are in memory. Scaling out would need a shared store.
+- Every salary posting locks the single `PROVIDER_CLEARING` row, so postings are serialised. Fine at this scale; a sharded clearing account would remove the hot spot.
+- The poller reads up to 4 pages of 50 movements per active account per tick on a rate limit shared with other HePaid users.
+- The cron secret is stored in the Cloud Scheduler job's header; an OIDC-authenticated call would avoid it.
+- A 1-minute tick keeps the Neon free-tier database awake; over a full month that exceeds the free compute hours.
+- Idempotency records are kept indefinitely (no expiry window yet).
+- After a password reset, an access token issued in the same second stays valid for up to one second (JWT `iat` is in whole seconds); refresh tokens are revoked at once.
+
+**Not built or partly built:**
+- International users (`country_not_supported`); statements as PDF (CSV and JSON only); moving money from a Wallet back to the salary balance; a "% change from last month" figure (the client can compute it from `monthly`).
+- A failed salary-account setup is retried by the user (`POST /salary-account/retry`), not automatically. An admin pay-in left `SUBMITTING` after a `503` is resolved by retrying with the same key.
+- Percentage rules may add up to more than 100%; the engine skips what can't be funded, but there is no warning yet.
+- `npm audit` reports a high-severity issue in a dependency of the Prisma CLI (`effect`, used for config loading only, not on any request path); no Prisma 7 release fixes it yet.
+- Malformed ids in a path answer `400` rather than `404`.
