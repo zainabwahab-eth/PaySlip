@@ -85,6 +85,25 @@ export class CreateSplitRuleDto {
   @Min(1)
   @Max(10)
   priority!: number;
+
+  @ApiPropertyOptional({
+    example: false,
+    default: false,
+    description:
+      'Create it already `ACTIVE` (the "activate now" choice). Same checks as `POST /split-rules/{id}/activate`: ' +
+      'full verification (`TIER_2`) and `confirm: true`.',
+  })
+  @IsOptional()
+  @IsBoolean()
+  activate?: boolean;
+
+  @ApiPropertyOptional({
+    example: true,
+    description: 'Must be `true` when `activate` is true.',
+  })
+  @IsOptional()
+  @IsBoolean()
+  confirm?: boolean;
 }
 
 /** The destination cannot change: delete the rule and create another instead. */

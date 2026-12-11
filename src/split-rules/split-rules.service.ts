@@ -64,11 +64,22 @@ export class SplitRulesService {
 
   private readonly include = { wallet: true, beneficiary: true } as const;
 
+  /**
+   * Creates a rule as a DRAFT, or already ACTIVE when `activate` is true. The
+   * caller has checked the tier; the confirmation is checked here, before
+   * anything is saved, so a refused activation creates nothing.
+   */
   async create(
     userId: string,
     tier: Tier,
     dto: CreateSplitRuleDto,
+    meta?: RequestMeta,
   ): Promise<SplitRuleDto> {
+    if (dto.activate && dto.confirm !== true) {
+      throw AppException.validation({
+        confirm: ['confirm must be true to activate the rule'],
+      });
+    }
     const fixedAmount =
       dto.fixedAmount === undefined ? null : BigInt(dto.fixedAmount);
     const percentageBps = dto.percentageBps ?? null;
@@ -92,19 +103,49 @@ export class SplitRulesService {
 
     await this.assertNoRuleFor(userId, dto.destinationType, dto.destinationId);
     try {
-      const rule = await this.prisma.splitRule.create({
-        data: {
-          userId,
-          name: dto.name,
-          destinationType: dto.destinationType,
-          walletId: isWallet ? dto.destinationId : null,
-          beneficiaryId: isWallet ? null : dto.destinationId,
-          method: dto.method,
-          fixedAmount,
-          percentageBps,
-          priority: dto.priority,
-        },
-        include: this.include,
+      const rule = await this.prisma.$transaction(async (tx) => {
+        const created = await tx.splitRule.create({
+          data: {
+            userId,
+            name: dto.name,
+            destinationType: dto.destinationType,
+            walletId: isWallet ? dto.destinationId : null,
+            beneficiaryId: isWallet ? null : dto.destinationId,
+            method: dto.method,
+            fixedAmount,
+            percentageBps,
+            priority: dto.priority,
+            ...(dto.activate && {
+              status: 'ACTIVE' as const,
+              activatedAt: new Date(),
+            }),
+          },
+          include: this.include,
+        });
+        if (dto.activate) {
+          await this.audit.record(
+            {
+              action: ACTION_AUDIT.activate,
+              actorId: userId,
+              actorRole: 'USER',
+              targetType: 'SplitRule',
+              targetId: created.id,
+              meta,
+              metadata: {
+                from: null,
+                to: 'ACTIVE',
+                createdActive: true,
+                destinationType: created.destinationType,
+                method: created.method,
+                fixedAmount: created.fixedAmount?.toString() ?? null,
+                percentageBps: created.percentageBps,
+                priority: created.priority,
+              },
+            },
+            tx,
+          );
+        }
+        return created;
       });
       return this.toDto(rule, tier);
     } catch (err) {

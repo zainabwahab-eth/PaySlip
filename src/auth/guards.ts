@@ -12,6 +12,7 @@ import { TIER_ORDER } from '../kyc/kyc-rules.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import {
   AuthedRequest,
+  type AuthUser,
   IS_PUBLIC_KEY,
   REQUIRED_TIER_KEY,
   ROLES_KEY,
@@ -140,19 +141,25 @@ export class TierGuard implements CanActivate {
     if (!required) return true;
     const user = ctx.switchToHttp().getRequest<AuthedRequest>().user;
     if (!user) return false;
-    if (TIER_ORDER[user.tier] >= TIER_ORDER[required]) return true;
-    throw new AppException(
-      ErrorCode.KYC_REQUIRED,
-      'Complete identity verification to do this.',
-      HttpStatus.FORBIDDEN,
-      {
-        currentTier: user.tier,
-        requiredTier: required,
-        kycStatus: user.kycStatus,
-        nextStep: 'GET /api/v1/kyc/status',
-      },
-    );
+    assertTier(user, required);
+    return true;
   }
+}
+
+/** Throws `403 kyc_required` (with the next step) unless the user has `required`. */
+export function assertTier(user: AuthUser, required: Tier): void {
+  if (TIER_ORDER[user.tier] >= TIER_ORDER[required]) return;
+  throw new AppException(
+    ErrorCode.KYC_REQUIRED,
+    'Complete identity verification to do this.',
+    HttpStatus.FORBIDDEN,
+    {
+      currentTier: user.tier,
+      requiredTier: required,
+      kycStatus: user.kycStatus,
+      nextStep: 'GET /api/v1/kyc/status',
+    },
+  );
 }
 
 function unauthorized(): AppException {

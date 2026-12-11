@@ -13,6 +13,7 @@ import {
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { CurrentUser, RequiresTier } from '../auth/decorators.js';
+import { assertTier } from '../auth/guards.js';
 import type { AuthUser } from '../auth/decorators.js';
 import {
   ApiErrorResponses,
@@ -41,19 +42,22 @@ export class SplitRulesController {
 
   @Post()
   @ApiOperation({
-    summary: 'Create a split rule (draft)',
+    summary: 'Create a split rule',
     description:
       'One destination (your wallet or beneficiary), FIXED kobo or PERCENTAGE basis points of the original salary, and ' +
-      'a priority 1–10 (1 runs first). Starts as `DRAFT` and moves no money. A destination can have only one rule: ' +
-      'a second create returns `409 rule_exists_for_destination` with `details.ruleId`. No KYC needed for drafts.',
+      'a priority 1–10 (1 runs first). Starts as `DRAFT` and moves no money; no KYC needed for drafts. With ' +
+      '`activate: true` and `confirm: true` it starts `ACTIVE` instead, which needs `TIER_2` (`403 kyc_required`). ' +
+      'A destination can have only one rule: a second create returns `409 rule_exists_for_destination` with `details.ruleId`.',
   })
   @ApiOkEnvelope(SplitRuleDto, { status: 201 })
   @ApiErrorResponses(400, 401, 403, 404, 409)
   create(
     @CurrentUser() user: AuthUser,
     @Body() dto: CreateSplitRuleDto,
+    @ReqMeta() meta: RequestMeta,
   ): Promise<SplitRuleDto> {
-    return this.rules.create(user.id, user.tier, dto);
+    if (dto.activate) assertTier(user, 'TIER_2');
+    return this.rules.create(user.id, user.tier, dto, meta);
   }
 
   @Get()
