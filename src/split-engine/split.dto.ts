@@ -1,17 +1,22 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsEnum, IsIn, IsOptional } from 'class-validator';
+import { IsBoolean, IsEnum, IsIn, IsOptional } from 'class-validator';
 import {
   AllocationMethod,
   AllocationStatus,
   SkipReason,
   SplitDestinationType,
   SplitExecutionStatus,
+  SplitRuleStatus,
   SplitTrigger,
   TransferStatus,
 } from '../generated/prisma/enums.js';
 import { PageQueryDto } from '../common/dto/page-query.dto.js';
 
-export const PREVIEW_BASES = ['UNALLOCATED', 'LAST_SALARY'] as const;
+export const PREVIEW_BASES = [
+  'UNALLOCATED',
+  'LAST_SALARY',
+  'DECLARED_SALARY',
+] as const;
 export type PreviewBasis = (typeof PREVIEW_BASES)[number];
 
 export class SplitPreviewRequestDto {
@@ -21,11 +26,23 @@ export class SplitPreviewRequestDto {
     description:
       '`UNALLOCATED` (default): what Run Now would do with your unallocated salary right now; the percentage base is ' +
       'the unallocated amount. `LAST_SALARY`: how your active rules split your most recent confirmed salary, as an ' +
-      'automatic split would (for the rules screen header). Nothing moves either way.',
+      'automatic split would (for the rules screen header). `DECLARED_SALARY`: the monthly salary you declared ' +
+      '(`PATCH /me/salary-income`), for the "Monthly Salary Baseline" before your first salary arrives. Nothing ' +
+      'moves either way.',
   })
   @IsOptional()
   @IsIn(PREVIEW_BASES)
   basis?: PreviewBasis;
+
+  @ApiPropertyOptional({
+    default: false,
+    description:
+      'Also include DRAFT rules (the setup wizard shows the plan before rules can be activated). Each allocation ' +
+      'says its rule status; Run Now and automatic splits only ever use ACTIVE rules.',
+  })
+  @IsOptional()
+  @IsBoolean()
+  includeDrafts?: boolean;
 }
 
 export class AllocationDestinationDto {
@@ -42,6 +59,12 @@ export class PreviewAllocationDto {
   ruleId!: string;
   @ApiProperty({ example: 'Rent 10%' })
   ruleName!: string;
+  @ApiProperty({
+    enum: SplitRuleStatus,
+    example: 'ACTIVE',
+    description: 'DRAFT only appears with `includeDrafts: true`.',
+  })
+  ruleStatus!: SplitRuleStatus;
   @ApiProperty({ type: AllocationDestinationDto })
   destination!: AllocationDestinationDto;
   @ApiProperty({ enum: AllocationMethod, example: 'PERCENTAGE' })

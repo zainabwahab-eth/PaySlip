@@ -6,7 +6,11 @@ import type {
   SplitRule,
   Wallet,
 } from '../generated/prisma/client.js';
-import type { SkipReason, SplitTrigger } from '../generated/prisma/enums.js';
+import type {
+  SkipReason,
+  SplitRuleStatus,
+  SplitTrigger,
+} from '../generated/prisma/enums.js';
 import { AuditAction, AuditService } from '../audit/audit.service.js';
 import { AppException } from '../common/errors/app.exception.js';
 import { ErrorCode } from '../common/errors/error-codes.js';
@@ -251,13 +255,19 @@ export class SplitEngineService {
     userId: string,
     basis: PreviewBasis = 'UNALLOCATED',
     override?: bigint,
+    includeDrafts = false,
   ): Promise<SplitPreviewDto> {
     const [user, rules, salaryAccount, lastSalary] = await Promise.all([
       this.prisma.user.findUniqueOrThrow({
         where: { id: userId },
-        select: { tier: true },
+        select: { tier: true, monthlySalaryAmount: true },
       }),
-      this.loadRules(this.prisma, userId, false),
+      this.loadRules(
+        this.prisma,
+        userId,
+        false,
+        includeDrafts ? ['ACTIVE', 'DRAFT'] : ['ACTIVE'],
+      ),
       this.prisma.ledgerAccount.findUnique({
         where: { code: `user:${userId}:salary` },
         select: { balance: true },
@@ -271,11 +281,17 @@ export class SplitEngineService {
     const unallocated = salaryAccount?.balance ?? 0n;
     const amount =
       override ??
-      (basis === 'LAST_SALARY' ? (lastSalary?.amount ?? 0n) : unallocated);
+      (basis === 'LAST_SALARY'
+        ? (lastSalary?.amount ?? 0n)
+        : basis === 'DECLARED_SALARY'
+          ? (user.monthlySalaryAmount ?? 0n)
+          : unallocated);
+    // A plan that includes drafts shows what the rules will do once the user
+    // is verified, so beneficiary rules are not skipped for the tier.
     const ctx = await this.context(
       this.prisma,
       userId,
-      user.tier,
+      includeDrafts ? 'TIER_2' : user.tier,
       amount,
       amount,
     );
@@ -312,6 +328,7 @@ export class SplitEngineService {
         return {
           ruleId: rule.id,
           ruleName: rule.name,
+          ruleStatus: rule.status,
           destination: {
             type: rule.destinationType,
             id: (rule.walletId ?? rule.beneficiaryId)!,
@@ -596,9 +613,10 @@ export class SplitEngineService {
     db: Tx,
     userId: string,
     lock: boolean,
+    statuses: SplitRuleStatus[] = ['ACTIVE'],
   ): Promise<LoadedRule[]> {
     const rules = await db.splitRule.findMany({
-      where: { userId, status: 'ACTIVE', deletedAt: null },
+      where: { userId, status: { in: statuses }, deletedAt: null },
       include: { wallet: true, beneficiary: true },
       orderBy: [{ priority: 'asc' }, { createdAt: 'asc' }, { id: 'asc' }],
     });

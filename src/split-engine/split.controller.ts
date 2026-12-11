@@ -58,7 +58,12 @@ export class SplitController {
     @CurrentUser() user: AuthUser,
     @Body() dto: SplitPreviewRequestDto,
   ): Promise<SplitPreviewDto> {
-    return this.engine.preview(user.id, dto.basis);
+    return this.engine.preview(
+      user.id,
+      dto.basis,
+      undefined,
+      dto.includeDrafts,
+    );
   }
 
   @Post('run')
