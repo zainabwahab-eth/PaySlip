@@ -269,6 +269,7 @@ GCP_PROJECT_ID=<gcp-project-id> ./scripts/deploy.sh
 - One Cloud Run instance (`max-instances=1`): rate limiting and the bank-list cache are in memory. Scaling out would need a shared store.
 - Every salary posting locks the single `PROVIDER_CLEARING` row, so postings are serialised. Fine at this scale; a sharded clearing account would remove the hot spot.
 - The poller reads up to 4 pages of 50 movements per active account per tick on a rate limit shared with other HePaid users.
+- A bank reversal after a transfer succeeded is noticed through the returned-withdrawal line on the wallet statement (read by the poller) or a webhook; settled transfers are not re-read on every tick, to spare the shared rate limit.
 - The cron secret is stored in the Cloud Scheduler job's header; an OIDC-authenticated call would avoid it.
 - A 1-minute tick keeps the Neon free-tier database awake; over a full month that exceeds the free compute hours.
 - Idempotency records are kept indefinitely (no expiry window yet).
