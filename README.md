@@ -8,7 +8,7 @@ Backend for PaySplit: it routes a user's incoming salary into savings Wallets an
 - **Postman:** [`docs/postman/`](docs/postman) (collection plus Local and Production environments), walkthrough in [`docs/TESTING_GUIDE.md`](docs/TESTING_GUIDE.md)
 - **Provider findings:** [`docs/provider-notes.md`](docs/provider-notes.md)
 
-> Status: project foundation (platform, deployment, provider spike). Feature modules are added task by task; the API reference above always reflects what is deployed.
+> Status: platform, deployment and accounts (signup, email verification, sign-in, sessions, password reset, admin sign-in) are live. Feature modules are added task by task; the API reference above always reflects what is deployed.
 
 ## Stack
 
@@ -22,7 +22,8 @@ TypeScript · NestJS 12 · PostgreSQL (Neon) · Prisma 7 · Vitest + Supertest �
 | Amounts | Integers in **kobo** (₦1 = 100 kobo) with `currency: "NGN"`. Never decimals |
 | Success | `{ "success": true, "data": …, "meta"?: { "page", "limit", "total" } }` |
 | Error | `{ "success": false, "error": { "code", "message", "details"? } }`. Branch on `code` |
-| Auth | `Authorization: Bearer <accessToken>` |
+| Auth | `Authorization: Bearer <accessToken>`. Every route needs it unless documented as public |
+| Sessions | Access tokens (JWT, 15 min) plus rotating refresh tokens (7 days). Reusing a rotated refresh token signs out the whole session |
 | Idempotency | Money-moving POSTs require an `Idempotency-Key` header |
 
 ## Project layout
@@ -47,8 +48,9 @@ Requirements: Node 22+ and a PostgreSQL database (a free Neon project works).
 
 ```bash
 npm install                 # also generates the Prisma client
-cp .env.example .env        # fill in DATABASE_URL, HEPAID_SECRET_KEY, HEPAID_REF_PREFIX
+cp .env.example .env        # fill in DATABASE_URL, JWT_ACCESS_SECRET, RESEND_API_KEY, EMAIL_FROM, HEPAID_*
 npm run db:deploy           # apply migrations
+npm run seed:admin          # optional: create the admin (ADMIN_SEED_EMAIL, ADMIN_SEED_PASSWORD)
 npm run start:dev           # http://localhost:8080/docs
 ```
 
@@ -58,7 +60,7 @@ Required variables are validated at startup; see [`.env.example`](.env.example) 
 
 ```bash
 npm test             # unit tests
-npm run test:e2e     # end-to-end tests (uses DATABASE_URL)
+npm run test:e2e     # end-to-end tests: real database, real Resend sends to its delivered@resend.dev test inbox
 npm run lint         # oxlint
 npm run typecheck
 npm run build
@@ -70,7 +72,7 @@ npm run build
 npm run docs:export
 ```
 
-This writes `docs/openapi.json` and regenerates `docs/postman/PaySplit.postman_collection.json` plus Local and Production environment files. The collection uses a `baseUrl` variable and bearer auth `{{accessToken}}`; sign-in requests save the tokens automatically.
+This writes `docs/openapi.json` and regenerates `docs/postman/PaySplit.postman_collection.json` plus Local and Production environment files. The collection uses a `baseUrl` variable and bearer auth `{{accessToken}}`; sign-in, email verification and refresh save the tokens automatically.
 
 ## Provider sandboxes
 
