@@ -1,0 +1,354 @@
+import { createHash, randomBytes } from 'node:crypto';
+import type { NestExpressApplication } from '@nestjs/platform-express';
+import { Test } from '@nestjs/testing';
+import request from 'supertest';
+import { AppModule } from '../src/app.module.js';
+import { hashCode } from '../src/auth/codes.js';
+import { hashPassword } from '../src/auth/password.js';
+import { AppConfigService } from '../src/config/app-config.service.js';
+import type { CodePurpose } from '../src/generated/prisma/enums.js';
+import { PrismaService } from '../src/prisma/prisma.service.js';
+import { setupApp } from '../src/setup-app.js';
+
+/**
+ * Runs against the real database and sends real emails through Resend to
+ * its test inbox (delivered+<label>@resend.dev), which accepts and discards
+ * them. The code itself is never readable from outside, so the test replaces
+ * the stored HMAC with the HMAC of a code it chose, using the same pepper as
+ * the app. Nothing in the app is mocked.
+ */
+
+const RUN = randomBytes(4).toString('hex');
+const KNOWN_CODE = '424242';
+const PASSWORD = 'Str0ngPass';
+const NEW_PASSWORD = 'N3wStr0ngPass';
+
+const email = (label: string) => `delivered+e2e-${RUN}-${label}@resend.dev`;
+
+/** A fresh client IP per call so the strict per-IP throttles don't trip. */
+let ipCounter = 1;
+const nextIp = () => `10.${(ipCounter >> 8) & 255}.${ipCounter++ & 255}.7`;
+
+describe('Auth (e2e)', () => {
+  let app: NestExpressApplication;
+  let prisma: PrismaService;
+  let pepper: string;
+
+  const api = () => request(app.getHttpServer());
+  const post = (path: string, body: object, ip = nextIp()) =>
+    api().post(`/api/v1${path}`).set('X-Forwarded-For', ip).send(body);
+  const get = (path: string, token?: string) => {
+    const r = api().get(`/api/v1${path}`).set('X-Forwarded-For', nextIp());
+    return token ? r.set('Authorization', `Bearer ${token}`) : r;
+  };
+
+  /** Points the user's latest live code at KNOWN_CODE. */
+  async function plantCode(addr: string, purpose: CodePurpose) {
+    const user = await prisma.user.findUniqueOrThrow({
+      where: { email: addr },
+    });
+    const latest = await prisma.verificationCode.findFirstOrThrow({
+      where: { userId: user.id, purpose, usedAt: null },
+      orderBy: { createdAt: 'desc' },
+    });
+    await prisma.verificationCode.update({
+      where: { id: latest.id },
+      data: { codeHash: hashCode(pepper, user.id, KNOWN_CODE) },
+    });
+    return user;
+  }
+
+  beforeAll(async () => {
+    const moduleRef = await Test.createTestingModule({
+      imports: [AppModule],
+    }).compile();
+    app = moduleRef.createNestApplication<NestExpressApplication>();
+    setupApp(app);
+    await app.init();
+    prisma = app.get(PrismaService);
+    pepper = createHash('sha256')
+      .update(
+        `paysplit:verification-codes:${app.get(AppConfigService).get('JWT_ACCESS_SECRET')}`,
+      )
+      .digest('hex');
+  });
+
+  afterAll(async () => {
+    const users = await prisma.user.findMany({
+      where: { email: { contains: `e2e-${RUN}-` } },
+      select: { id: true },
+    });
+    const ids = users.map((u) => u.id);
+    await prisma.notification.deleteMany({ where: { userId: { in: ids } } });
+    await prisma.auditLog.deleteMany({ where: { actorId: { in: ids } } });
+    await prisma.user.deleteMany({ where: { id: { in: ids } } });
+    await app.close();
+  });
+
+  describe('customer journey', () => {
+    const addr = email('cust');
+    let access = '';
+    let refresh = '';
+
+    it('signup answers 202 and emails a verification code through Resend', async () => {
+      const res = await post('/auth/signup', {
+        firstName: 'Ada',
+        lastName: 'Obi',
+        email: addr.toUpperCase(),
+        password: PASSWORD,
+        confirmPassword: PASSWORD,
+      }).expect(202);
+      expect(res.body.success).toBe(true);
+
+      const user = await prisma.user.findUniqueOrThrow({
+        where: { email: addr },
+      });
+      expect(user.passwordHash.startsWith('$argon2id$')).toBe(true);
+      expect(user.emailVerifiedAt).toBeNull();
+      const sent = await prisma.notification.findFirstOrThrow({
+        where: { userId: user.id, type: 'VERIFY_EMAIL' },
+      });
+      expect(sent.status).toBe('SENT');
+      expect(sent.providerMessageId).toBeTruthy();
+      expect(sent.recipientMasked).not.toContain(`e2e-${RUN}`);
+    });
+
+    it('a second signup for the same email gets the identical answer', async () => {
+      const first = await post('/auth/signup', {
+        firstName: 'X',
+        lastName: 'Y',
+        email: email('new-probe'),
+        password: PASSWORD,
+        confirmPassword: PASSWORD,
+      }).expect(202);
+      const dup = await post('/auth/signup', {
+        firstName: 'X',
+        lastName: 'Y',
+        email: addr,
+        password: PASSWORD,
+        confirmPassword: PASSWORD,
+      }).expect(202);
+      expect(dup.body).toEqual(first.body);
+    });
+
+    it('signin before verification is refused with email_not_verified', async () => {
+      const res = await post('/auth/signin', {
+        email: addr,
+        password: PASSWORD,
+      }).expect(403);
+      expect(res.body.error.code).toBe('email_not_verified');
+    });
+
+    it('a wrong code is rejected and counted', async () => {
+      await plantCode(addr, 'VERIFY_EMAIL');
+      const res = await post('/auth/verify-email', {
+        email: addr,
+        code: '000001',
+      }).expect(400);
+      expect(res.body.error).toMatchObject({
+        code: 'invalid_code',
+        details: { remainingAttempts: 4 },
+      });
+    });
+
+    it('the right code verifies the email and starts a session', async () => {
+      const res = await post('/auth/verify-email', {
+        email: addr,
+        code: KNOWN_CODE,
+      }).expect(200);
+      expect(res.body.data).toMatchObject({
+        tokenType: 'Bearer',
+        accessTokenExpiresIn: 900,
+      });
+      access = res.body.data.accessToken;
+      refresh = res.body.data.refreshToken;
+      // A code works once.
+      await post('/auth/verify-email', {
+        email: addr,
+        code: KNOWN_CODE,
+      }).expect(400);
+    });
+
+    it('GET /me returns the profile with the token, 401 without', async () => {
+      const res = await get('/me', access).expect(200);
+      expect(res.body.data).toMatchObject({
+        email: addr,
+        role: 'USER',
+        emailVerified: true,
+      });
+      expect(res.body.data.passwordHash).toBeUndefined();
+      const anon = await get('/me').expect(401);
+      expect(anon.body.error.code).toBe('unauthorized');
+    });
+
+    it('a customer token is refused on admin routes', async () => {
+      const res = await get('/admin/me', access).expect(403);
+      expect(res.body.error.code).toBe('forbidden');
+    });
+
+    it('signin with a wrong password and with an unknown email look the same', async () => {
+      const wrong = await post('/auth/signin', {
+        email: addr,
+        password: 'Wr0ngPass1',
+      }).expect(401);
+      const unknown = await post('/auth/signin', {
+        email: email('nobody'),
+        password: 'Wr0ngPass1',
+      }).expect(401);
+      expect(wrong.body).toEqual(unknown.body);
+      expect(wrong.body.error.code).toBe('invalid_credentials');
+    });
+
+    it('refresh rotates; replaying the old token revokes the whole family', async () => {
+      const signin = await post('/auth/signin', {
+        email: addr,
+        password: PASSWORD,
+      }).expect(200);
+      const r1 = signin.body.data.refreshToken as string;
+
+      const rotated = await post('/auth/refresh', { refreshToken: r1 }).expect(
+        200,
+      );
+      const r2 = rotated.body.data.refreshToken as string;
+      expect(r2).not.toBe(r1);
+
+      const replay = await post('/auth/refresh', { refreshToken: r1 }).expect(
+        401,
+      );
+      expect(replay.body.error.code).toBe('refresh_token_reused');
+      // The newer token died with its family; presenting it again also reads as reuse.
+      const after = await post('/auth/refresh', { refreshToken: r2 }).expect(
+        401,
+      );
+      expect(after.body.error.code).toBe('refresh_token_reused');
+
+      const user = await prisma.user.findUniqueOrThrow({
+        where: { email: addr },
+      });
+      const audit = await prisma.auditLog.findFirst({
+        where: {
+          actorId: user.id,
+          action: 'auth.refresh_token_reuse_detected',
+        },
+      });
+      expect(audit).not.toBeNull();
+    });
+
+    it('a forged secret for a real token id cannot revoke the family', async () => {
+      const [id] = refresh.split('.');
+      await post('/auth/refresh', {
+        refreshToken: `${id}.${'A'.repeat(43)}`,
+      }).expect(401);
+      const ok = await post('/auth/refresh', { refreshToken: refresh }).expect(
+        200,
+      );
+      refresh = ok.body.data.refreshToken;
+    });
+
+    it('logout revokes the session', async () => {
+      await post('/auth/logout', { refreshToken: refresh }).expect(200);
+      await post('/auth/refresh', { refreshToken: refresh }).expect(401);
+    });
+
+    it('password reset: 202 for any email, code resets, old sessions die', async () => {
+      const session = await post('/auth/signin', {
+        email: addr,
+        password: PASSWORD,
+      }).expect(200);
+
+      const known = await post('/auth/forgot-password', { email: addr }).expect(
+        202,
+      );
+      const unknown = await post('/auth/forgot-password', {
+        email: email('ghost'),
+      }).expect(202);
+      expect(known.body).toEqual(unknown.body);
+
+      await plantCode(addr, 'RESET_PASSWORD');
+      // The access-token cut-off has one second of grace; step past it.
+      await new Promise((r) => setTimeout(r, 2100));
+      await post('/auth/reset-password', {
+        email: addr,
+        code: KNOWN_CODE,
+        newPassword: NEW_PASSWORD,
+        confirmPassword: NEW_PASSWORD,
+      }).expect(200);
+
+      await get('/me', session.body.data.accessToken).expect(401);
+      await post('/auth/refresh', {
+        refreshToken: session.body.data.refreshToken,
+      }).expect(401);
+      await post('/auth/signin', { email: addr, password: PASSWORD }).expect(
+        401,
+      );
+      await post('/auth/signin', {
+        email: addr,
+        password: NEW_PASSWORD,
+      }).expect(200);
+
+      const user = await prisma.user.findUniqueOrThrow({
+        where: { email: addr },
+      });
+      const changed = await prisma.notification.findFirst({
+        where: { userId: user.id, type: 'PASSWORD_CHANGED' },
+      });
+      expect(changed?.status).toBe('SENT');
+    });
+
+    it('rejects a weak password and mismatched confirmation with validation_failed', async () => {
+      const res = await post('/auth/signup', {
+        firstName: 'A',
+        lastName: 'B',
+        email: email('weak'),
+        password: 'weak',
+        confirmPassword: 'other',
+      }).expect(400);
+      expect(res.body.error.code).toBe('validation_failed');
+    });
+  });
+
+  describe('admin portal', () => {
+    const addr = email('admin');
+
+    beforeAll(async () => {
+      await prisma.user.create({
+        data: {
+          firstName: 'Ops',
+          lastName: 'Admin',
+          email: addr,
+          passwordHash: await hashPassword(PASSWORD),
+          role: 'ADMIN',
+          emailVerifiedAt: new Date(),
+        },
+      });
+    });
+
+    it('admins sign in on the admin route and read /admin/me', async () => {
+      const res = await post('/admin/auth/signin', {
+        email: addr,
+        password: PASSWORD,
+      }).expect(200);
+      const me = await get('/admin/me', res.body.data.accessToken).expect(200);
+      expect(me.body.data).toMatchObject({ email: addr, role: 'ADMIN' });
+    });
+
+    it('each portal only accepts its own role', async () => {
+      await post('/auth/signin', { email: addr, password: PASSWORD }).expect(
+        401,
+      );
+      await post('/admin/auth/signin', {
+        email: email('cust'),
+        password: NEW_PASSWORD,
+      }).expect(401);
+    });
+  });
+
+  it('throttles repeated sign-in attempts from one address', async () => {
+    const ip = nextIp();
+    const body = { email: email('nobody'), password: 'Wr0ngPass1' };
+    for (let i = 0; i < 5; i++)
+      await post('/auth/signin', body, ip).expect(401);
+    const res = await post('/auth/signin', body, ip).expect(429);
+    expect(res.body.error.code).toBe('rate_limited');
+  });
+});
