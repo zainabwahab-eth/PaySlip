@@ -219,12 +219,14 @@
             "name": "status",
             "required": false,
             "in": "query",
-            "description": "Only read or only unread. Leave out for all.",
+            "description": "The All / Unread / Read tabs.",
             "schema": {
+              "default": "all",
               "type": "string",
               "enum": [
-                "read",
-                "unread"
+                "all",
+                "unread",
+                "read"
               ]
             }
           }
@@ -422,7 +424,7 @@
       }
     },
     "/api/v1/notifications/{id}/read": {
-      "post": {
+      "patch": {
         "description": "Safe to repeat. Another user’s notification answers 404.",
         "operationId": "InboxController_markRead",
         "parameters": [
@@ -1286,7 +1288,7 @@
       }
     },
     "/api/v1/me/password": {
-      "post": {
+      "patch": {
         "description": "Needs the current password. New password: At least 8 characters, with at least one uppercase letter, one lowercase letter and one digit. Every device is signed out and a confirmation email is sent. The response is a new token pair for this device: replace the stored tokens with it, because the old ones stop working. A wrong current password answers `400 current_password_incorrect`. Limited to 5 requests per minute.",
         "operationId": "SessionsController_changePassword",
         "parameters": [],
@@ -1513,7 +1515,7 @@
         ]
       }
     },
-    "/api/v1/auth/logout-all": {
+    "/api/v1/me/sessions/revoke-all": {
       "post": {
         "description": "Ends every sign-in, this one included. Refresh tokens stop working at once; access tokens expire within 15 minutes. Customers and admins.",
         "operationId": "SessionsController_logoutAll",
@@ -1568,10 +1570,10 @@
             "access-token": []
           }
         ],
-        "summary": "Sign out of every device",
+        "summary": "Log out all devices",
         "tags": [
           "Sessions",
-          "Auth"
+          "Me"
         ]
       }
     },
@@ -1631,6 +1633,67 @@
           }
         ],
         "summary": "Current user",
+        "tags": [
+          "Me"
+        ]
+      }
+    },
+    "/api/v1/me/onboarding": {
+      "get": {
+        "description": "\"Complete Account Setup\": step 1 sign up, step 2 profile and identity verification, step 3 the setup checklist (salary income source, first wallet, first beneficiary, first split rule), each with `done`, plus a percentage and which button to show next.",
+        "operationId": "MeController_onboarding",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/OnboardingDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token (`unauthorized`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authenticated but not allowed (`forbidden`, `email_not_verified`, `kyc_required`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Onboarding progress",
         "tags": [
           "Me"
         ]
@@ -2621,6 +2684,21 @@
                 "SUCCESSFUL",
                 "FAILED",
                 "REVERSED"
+              ]
+            }
+          },
+          {
+            "name": "group",
+            "required": false,
+            "in": "query",
+            "description": "The history tabs. `wallets`: moves into and out of wallets. `transfers`: transfers to beneficiaries, their fees and transfers the bank returned. Combines with the other filters.",
+            "schema": {
+              "default": "all",
+              "type": "string",
+              "enum": [
+                "all",
+                "wallets",
+                "transfers"
               ]
             }
           },
@@ -3855,6 +3933,267 @@
         ]
       }
     },
+    "/api/v1/wallets/{id}/activity": {
+      "get": {
+        "description": "Every movement into or out of this wallet, newest first, paged. `flow=moneyIn` (allocations) or `flow=moneyOut` (moves back to salary), and `q` to search. Archived wallets keep their activity.",
+        "operationId": "WalletsController_activity",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "example": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "example": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "flow",
+            "required": false,
+            "in": "query",
+            "description": "Wallet: `moneyIn` = allocations into it, `moneyOut` = moves back to salary. Beneficiary: `moneyOut` = transfers sent, `moneyIn` = transfers the bank returned. Leave out for both.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "moneyIn",
+                "moneyOut"
+              ]
+            }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "description": "Search the reference or the description.",
+            "schema": {
+              "example": "Rent",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/TransactionDto"
+                      }
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/PageMetaDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed (`validation_failed`) or malformed request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token (`unauthorized`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authenticated but not allowed (`forbidden`, `email_not_verified`, `kyc_required`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found, or not yours (`not_found`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Wallet activity",
+        "tags": [
+          "Wallets"
+        ]
+      }
+    },
+    "/api/v1/wallets/{id}/move-to-salary": {
+      "post": {
+        "description": "The \"Move\" action: takes money out of a wallet and returns it to your unallocated salary balance, where Run Now or the next split can use it. Nothing is sent to a bank (both are part of your one salary account), so it completes at once and creates a `WALLET_TO_SALARY` transaction. Needs an `Idempotency-Key`. More than the wallet holds answers `422 insufficient_funds` with `details.available`.",
+        "operationId": "WalletsController_moveToSalary",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Unique per operation (8-255 chars). Repeating a request with the same key returns the original response; the same key with a different body is refused (`idempotency_key_reused`).",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MoveToSalaryDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/WalletMoveDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed (`validation_failed`) or malformed request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token (`unauthorized`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authenticated but not allowed (`forbidden`, `email_not_verified`, `kyc_required`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found, or not yours (`not_found`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Understood but cannot be carried out; see the specific `error.code`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Move money back to the salary balance",
+        "tags": [
+          "Wallets"
+        ]
+      }
+    },
     "/api/v1/banks": {
       "get": {
         "description": "Banks a beneficiary can use, with the `code` to send. From the payment partner, cached for a day.",
@@ -4556,9 +4895,151 @@
         ]
       }
     },
+    "/api/v1/beneficiaries/{id}/transfers": {
+      "get": {
+        "description": "Every transfer to this beneficiary (with its fee) and any the bank returned, newest first, paged. `flow=moneyOut` (sent) or `flow=moneyIn` (returned), and `q` to search.",
+        "operationId": "BeneficiariesController_transfers",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "example": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "example": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "flow",
+            "required": false,
+            "in": "query",
+            "description": "Wallet: `moneyIn` = allocations into it, `moneyOut` = moves back to salary. Beneficiary: `moneyOut` = transfers sent, `moneyIn` = transfers the bank returned. Leave out for both.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "moneyIn",
+                "moneyOut"
+              ]
+            }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "description": "Search the reference or the description.",
+            "schema": {
+              "example": "Rent",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/TransactionDto"
+                      }
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/PageMetaDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed (`validation_failed`) or malformed request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token (`unauthorized`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authenticated but not allowed (`forbidden`, `email_not_verified`, `kyc_required`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found, or not yours (`not_found`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Transfer history for a beneficiary",
+        "tags": [
+          "Beneficiaries"
+        ]
+      }
+    },
     "/api/v1/split-rules": {
       "post": {
-        "description": "One destination (your wallet or beneficiary), FIXED kobo or PERCENTAGE basis points of the original salary, and a priority 1–10 (1 runs first). Starts as `DRAFT` and moves no money. A destination can have only one rule: a second create returns `409 rule_exists_for_destination` with `details.ruleId`. No KYC needed for drafts.",
+        "description": "One destination (your wallet or beneficiary), FIXED kobo or PERCENTAGE basis points of the original salary, and a priority 1–10 (1 runs first). Starts as `DRAFT` and moves no money; no KYC needed for drafts. With `activate: true` and `confirm: true` it starts `ACTIVE` instead, which needs `TIER_2` (`403 kyc_required`). A destination can have only one rule: a second create returns `409 rule_exists_for_destination` with `details.ruleId`.",
         "operationId": "SplitRulesController_create",
         "parameters": [],
         "requestBody": {
@@ -4651,7 +5132,7 @@
             "access-token": []
           }
         ],
-        "summary": "Create a split rule (draft)",
+        "summary": "Create a split rule",
         "tags": [
           "Split rules"
         ]
@@ -4776,6 +5257,67 @@
           }
         ],
         "summary": "List my split rules",
+        "tags": [
+          "Split rules"
+        ]
+      }
+    },
+    "/api/v1/split-rules/summary": {
+      "get": {
+        "description": "What your active rules take from a month's salary: the \"Monthly Salary Baseline\" (your declared monthly salary, else the last salary received), wallets, beneficiaries, \"Total Allocated\", the \"Spend Account Remainder\" / \"Total Unallocated\", the \"% of Salary\" and one segment per rule for the progress bar. Uses the same calculation as a real split, so a rule that would not fit shows 0 and its `skipReason`. A plan: it moves nothing. For money actually allocated this month see `allocatedThisMonth` on each rule.",
+        "operationId": "SplitRulesController_summary",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SalaryPartitionDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token (`unauthorized`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authenticated but not allowed (`forbidden`, `email_not_verified`, `kyc_required`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Salary partition (rules summary)",
         "tags": [
           "Split rules"
         ]
@@ -5787,7 +6329,7 @@
             "name": "q",
             "required": false,
             "in": "query",
-            "description": "Name or email contains (case-insensitive), or an exact customer number (`PS0000042`).",
+            "description": "Name or email contains (case-insensitive), or an exact customer number (`USER0000042`).",
             "schema": {
               "example": "ada",
               "type": "string"
@@ -6055,6 +6597,21 @@
                 "SUCCESSFUL",
                 "FAILED",
                 "REVERSED"
+              ]
+            }
+          },
+          {
+            "name": "group",
+            "required": false,
+            "in": "query",
+            "description": "The history tabs. `wallets`: moves into and out of wallets. `transfers`: transfers to beneficiaries, their fees and transfers the bank returned. Combines with the other filters.",
+            "schema": {
+              "default": "all",
+              "type": "string",
+              "enum": [
+                "all",
+                "wallets",
+                "transfers"
               ]
             }
           },
@@ -7689,9 +8246,9 @@
             "type": "string",
             "example": "0192e0a1-0b6c-7a10-8000-0a1b2c3d4e07"
           },
-          "customerRef": {
+          "accountId": {
             "type": "string",
-            "example": "PS0000042",
+            "example": "USER0000042",
             "description": "Short customer number for people (profile \"Account ID\", support)."
           },
           "firstName": {
@@ -7771,8 +8328,7 @@
           "passwordUpdatedAt": {
             "type": "string",
             "example": "2026-12-11T09:30:00.000Z",
-            "nullable": true,
-            "description": "When the password was last changed or reset (\"Last updated\"). Null if never changed since sign-up."
+            "description": "When the password was last set (\"Last updated\"): the last change or reset, or sign-up."
           },
           "createdAt": {
             "type": "string",
@@ -7781,7 +8337,7 @@
         },
         "required": [
           "id",
-          "customerRef",
+          "accountId",
           "firstName",
           "lastName",
           "email",
@@ -7789,6 +8345,7 @@
           "emailVerified",
           "kycStatus",
           "tier",
+          "passwordUpdatedAt",
           "createdAt"
         ]
       },
@@ -7810,13 +8367,12 @@
           "confirmPassword": {
             "type": "string",
             "example": "N3wSecretPass",
-            "description": "Must equal `newPassword`."
+            "description": "Optional (the design has no confirm field). When sent, must equal `newPassword`."
           }
         },
         "required": [
           "currentPassword",
-          "newPassword",
-          "confirmPassword"
+          "newPassword"
         ]
       },
       "DeviceSessionDto": {
@@ -7829,8 +8385,19 @@
           },
           "device": {
             "type": "string",
-            "example": "Chrome on macOS",
-            "description": "Read from the browser or app at sign-in."
+            "example": "Safari on iPhone",
+            "description": "Device name read from the User-Agent at sign-in. Apps that send their own User-Agent (e.g. \"PaySplit/1.0 (iPhone XR; iOS 18)\") show their own name."
+          },
+          "userAgent": {
+            "type": "string",
+            "example": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1",
+            "nullable": true
+          },
+          "location": {
+            "type": "string",
+            "example": null,
+            "nullable": true,
+            "description": "Best effort (\"Lagos, Nigeria\"). Null today: the hosting platform passes no location, and client IPs are not sent to a third-party lookup."
           },
           "ip": {
             "type": "string",
@@ -7842,11 +8409,11 @@
             "type": "string",
             "example": "2026-12-11T09:30:00.000Z"
           },
-          "lastActiveAt": {
+          "lastSeenAt": {
             "format": "date-time",
             "type": "string",
             "example": "2026-12-11T14:05:00.000Z",
-            "description": "Last sign-in or token refresh on this device."
+            "description": "Last sign-in or token refresh on this device (\"Last seen\")."
           },
           "expiresAt": {
             "format": "date-time",
@@ -7863,7 +8430,7 @@
           "id",
           "device",
           "signedInAt",
-          "lastActiveAt",
+          "lastSeenAt",
           "expiresAt",
           "current"
         ]
@@ -7883,6 +8450,86 @@
         "required": [
           "message",
           "sessionsEnded"
+        ]
+      },
+      "OnboardingStepDto": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "example": "IDENTITY_VERIFICATION",
+            "enum": [
+              "SIGN_UP",
+              "IDENTITY_VERIFICATION",
+              "SETUP_CHECKLIST",
+              "SALARY_INCOME",
+              "FIRST_WALLET",
+              "FIRST_BENEFICIARY",
+              "FIRST_RULE"
+            ]
+          },
+          "title": {
+            "type": "string",
+            "example": "Profile & Identity Verification"
+          },
+          "description": {
+            "type": "string",
+            "example": "Verify using a government-issued ID"
+          },
+          "done": {
+            "type": "boolean",
+            "example": false
+          }
+        },
+        "required": [
+          "key",
+          "title",
+          "description",
+          "done"
+        ]
+      },
+      "OnboardingDto": {
+        "type": "object",
+        "properties": {
+          "percent": {
+            "type": "number",
+            "example": 50,
+            "description": "Whole percent: each of the 3 steps is a third, and the checklist counts a quarter of its third per item done."
+          },
+          "complete": {
+            "type": "boolean",
+            "example": false
+          },
+          "nextStep": {
+            "type": "string",
+            "enum": [
+              "IDENTITY_VERIFICATION",
+              "SETUP_CHECKLIST"
+            ],
+            "nullable": true,
+            "example": "IDENTITY_VERIFICATION",
+            "description": "Which button to show: \"Continue to KYC\", \"Continue to Setup Checklist\", or null (\"Go To Dashboard\")."
+          },
+          "steps": {
+            "description": "Step 1 to 3.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OnboardingStepDto"
+            }
+          },
+          "checklist": {
+            "description": "The setup checklist: salary income, first wallet, first beneficiary, first rule.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OnboardingStepDto"
+            }
+          }
+        },
+        "required": [
+          "percent",
+          "complete",
+          "steps",
+          "checklist"
         ]
       },
       "UpdateProfileDto": {
@@ -9556,7 +10203,7 @@
             "example": "Flights and hotel",
             "nullable": true
           },
-          "color": {
+          "accentColor": {
             "type": "string",
             "example": "#1FA463",
             "nullable": true,
@@ -9664,7 +10311,7 @@
             "example": "Flights and hotel for December",
             "maxLength": 200
           },
-          "color": {
+          "accentColor": {
             "type": "string",
             "example": "#1FA463",
             "nullable": true,
@@ -9776,7 +10423,7 @@
             "example": "Flights and hotel",
             "nullable": true
           },
-          "color": {
+          "accentColor": {
             "type": "string",
             "example": "#1FA463",
             "nullable": true,
@@ -9913,13 +10560,71 @@
             "nullable": true,
             "description": "Send `null` to clear it."
           },
-          "color": {
+          "accentColor": {
             "type": "string",
             "example": "#1FA463",
             "nullable": true,
             "description": "Accent colour as #RRGGBB (the \"Accent Color\" picker). Omit or send `null` to use the default for the category."
           }
         }
+      },
+      "WalletMoveDto": {
+        "type": "object",
+        "properties": {
+          "reference": {
+            "type": "string",
+            "example": "PS20261211K3F9Q2ZD",
+            "description": "The new transaction (type WALLET_TO_SALARY)."
+          },
+          "amount": {
+            "format": "int64",
+            "type": "integer",
+            "example": 2500000
+          },
+          "walletBalance": {
+            "format": "int64",
+            "type": "integer",
+            "example": 9500000,
+            "description": "Wallet balance after the move."
+          },
+          "salaryBalance": {
+            "format": "int64",
+            "type": "integer",
+            "example": 32500000,
+            "description": "Unallocated salary balance after the move."
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string",
+            "example": "2026-12-11T10:00:00.000Z"
+          }
+        },
+        "required": [
+          "reference",
+          "amount",
+          "walletBalance",
+          "salaryBalance",
+          "createdAt"
+        ]
+      },
+      "MoveToSalaryDto": {
+        "type": "object",
+        "properties": {
+          "amount": {
+            "type": "number",
+            "example": 2500000,
+            "description": "Kobo to move from the wallet back to the salary balance.",
+            "minimum": 1
+          },
+          "note": {
+            "type": "string",
+            "example": "School fees",
+            "maxLength": 100
+          }
+        },
+        "required": [
+          "amount"
+        ]
       },
       "BankDto": {
         "type": "object",
@@ -10546,6 +11251,17 @@
             "minimum": 1,
             "maximum": 10,
             "description": "1 runs first; ties run in creation order."
+          },
+          "activate": {
+            "type": "boolean",
+            "example": false,
+            "default": false,
+            "description": "Create it already `ACTIVE` (the \"activate now\" choice). Same checks as `POST /split-rules/{id}/activate`: full verification (`TIER_2`) and `confirm: true`."
+          },
+          "confirm": {
+            "type": "boolean",
+            "example": true,
+            "description": "Must be `true` when `activate` is true."
           }
         },
         "required": [
@@ -10554,6 +11270,166 @@
           "destinationId",
           "method",
           "priority"
+        ]
+      },
+      "PartitionRuleDto": {
+        "type": "object",
+        "properties": {
+          "ruleId": {
+            "type": "string",
+            "example": "9b1d2c3e-4f5a-4b6c-8d7e-9f0a1b2c3d4e"
+          },
+          "ruleName": {
+            "type": "string",
+            "example": "Rent 10%"
+          },
+          "destinationType": {
+            "type": "string",
+            "enum": [
+              "WALLET",
+              "BENEFICIARY"
+            ],
+            "example": "WALLET"
+          },
+          "destinationName": {
+            "type": "string",
+            "example": "Rent"
+          },
+          "method": {
+            "type": "string",
+            "enum": [
+              "FIXED",
+              "PERCENTAGE"
+            ],
+            "example": "PERCENTAGE"
+          },
+          "fixedAmount": {
+            "type": "number",
+            "example": null,
+            "nullable": true
+          },
+          "percentageBps": {
+            "type": "number",
+            "example": 1000,
+            "nullable": true
+          },
+          "amount": {
+            "format": "int64",
+            "type": "integer",
+            "example": 8500000,
+            "description": "Kobo this rule takes from the baseline (0 when skipped)."
+          },
+          "percent": {
+            "type": "number",
+            "example": 10,
+            "description": "Whole percent of the baseline (a bar segment)."
+          },
+          "skipReason": {
+            "type": "string",
+            "enum": [
+              "INSUFFICIENT_FUNDS",
+              "INELIGIBLE",
+              "LIMIT_EXCEEDED",
+              "DESTINATION_REMOVED",
+              "ZERO_AMOUNT"
+            ],
+            "nullable": true,
+            "example": null,
+            "description": "Why this rule would take nothing from a salary this size."
+          }
+        },
+        "required": [
+          "ruleId",
+          "ruleName",
+          "destinationType",
+          "destinationName",
+          "method",
+          "amount",
+          "percent"
+        ]
+      },
+      "SalaryPartitionDto": {
+        "type": "object",
+        "properties": {
+          "basis": {
+            "type": "string",
+            "enum": [
+              "DECLARED_SALARY",
+              "LAST_SALARY"
+            ],
+            "nullable": true,
+            "example": "DECLARED_SALARY",
+            "description": "Where the baseline comes from: the monthly salary on the profile, else the last salary received. Null when neither exists (everything is 0)."
+          },
+          "baseline": {
+            "format": "int64",
+            "type": "integer",
+            "example": 85000000,
+            "description": "\"Monthly Salary Baseline\"."
+          },
+          "toWallets": {
+            "format": "int64",
+            "type": "integer",
+            "example": 47750000,
+            "description": "\"Wallets\"."
+          },
+          "toBeneficiaries": {
+            "format": "int64",
+            "type": "integer",
+            "example": 13500000,
+            "description": "\"Beneficiaries\"."
+          },
+          "estimatedFees": {
+            "format": "int64",
+            "type": "integer",
+            "example": 5000,
+            "description": "Estimated transfer fees held for beneficiary transfers."
+          },
+          "totalAllocated": {
+            "format": "int64",
+            "type": "integer",
+            "example": 61255000,
+            "description": "\"Total Allocated\": wallets + beneficiaries + fees."
+          },
+          "remainder": {
+            "format": "int64",
+            "type": "integer",
+            "example": 23745000,
+            "description": "\"Spend Account Remainder\" / \"Total Unallocated\": what stays in the salary balance."
+          },
+          "percentAllocated": {
+            "type": "number",
+            "example": 72,
+            "description": "\"72% of Salary\"."
+          },
+          "percentLeft": {
+            "type": "number",
+            "example": 28,
+            "description": "\"28% Left for Living\" (100 - percentAllocated)."
+          },
+          "activeRules": {
+            "type": "number",
+            "example": 6,
+            "description": "Active rules (\"6 Split running\")."
+          },
+          "rules": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PartitionRuleDto"
+            }
+          }
+        },
+        "required": [
+          "baseline",
+          "toWallets",
+          "toBeneficiaries",
+          "estimatedFees",
+          "totalAllocated",
+          "remainder",
+          "percentAllocated",
+          "percentLeft",
+          "activeRules",
+          "rules"
         ]
       },
       "RuleHistoryEntryDto": {
@@ -11001,6 +11877,31 @@
           "steps"
         ]
       },
+      "WalletSummaryDto": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "format": "int64",
+            "type": "integer",
+            "example": 161000000,
+            "description": "Sum of wallet balances."
+          },
+          "activeWallets": {
+            "type": "number",
+            "example": 4
+          },
+          "targetWallets": {
+            "type": "number",
+            "example": 4,
+            "description": "Wallets with a target amount."
+          }
+        },
+        "required": [
+          "total",
+          "activeWallets",
+          "targetWallets"
+        ]
+      },
       "DashboardWalletDto": {
         "type": "object",
         "properties": {
@@ -11015,6 +11916,11 @@
           "category": {
             "type": "string",
             "example": "EMERGENCY"
+          },
+          "accentColor": {
+            "type": "string",
+            "example": "#1FA463",
+            "nullable": true
           },
           "balance": {
             "format": "int64",
@@ -11123,6 +12029,22 @@
           "setup": {
             "$ref": "#/components/schemas/SetupDto"
           },
+          "salaryPartition": {
+            "description": "The \"Salary Partition\" donut: \"Spend Account Remainder\" (`remainder`, `percentLeft` \"% Left for Living\"), \"Wallets\" and \"Beneficiaries\" from your active rules against the monthly salary. Same as `GET /split-rules/summary`.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SalaryPartitionDto"
+              }
+            ]
+          },
+          "walletSummary": {
+            "description": "\"Total in Wallets\" card (from the ledger).",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/WalletSummaryDto"
+              }
+            ]
+          },
           "wallets": {
             "type": "array",
             "items": {
@@ -11153,6 +12075,8 @@
           "canRunNow",
           "activeRules",
           "setup",
+          "salaryPartition",
+          "walletSummary",
           "wallets",
           "recentExecutions",
           "recentTransactions"
@@ -11577,9 +12501,9 @@
             "type": "string",
             "example": "5c2e9d1a-7b3f-4e6a-8c9d-0e1f2a3b4c5d"
           },
-          "customerRef": {
+          "accountId": {
             "type": "string",
-            "example": "PS0000042",
+            "example": "USER0000042",
             "description": "Short customer number."
           },
           "firstName": {
@@ -11697,7 +12621,7 @@
         },
         "required": [
           "id",
-          "customerRef",
+          "accountId",
           "firstName",
           "lastName",
           "email",
@@ -12029,9 +12953,9 @@
             "type": "string",
             "example": "5c2e9d1a-7b3f-4e6a-8c9d-0e1f2a3b4c5d"
           },
-          "customerRef": {
+          "accountId": {
             "type": "string",
-            "example": "PS0000042",
+            "example": "USER0000042",
             "description": "Short customer number."
           },
           "firstName": {
@@ -12196,7 +13120,7 @@
         },
         "required": [
           "id",
-          "customerRef",
+          "accountId",
           "firstName",
           "lastName",
           "email",

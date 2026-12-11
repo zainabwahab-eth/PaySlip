@@ -39,11 +39,14 @@ curl -s -X PATCH $BASE/me/salary-income -H "$AUTH" -H 'Content-Type: application
 # Signed-in devices; sign one out, or every device
 curl -s $BASE/me/sessions -H "$AUTH"
 curl -s -X DELETE $BASE/me/sessions/$SESSION_ID -H "$AUTH"
-curl -s -X POST $BASE/auth/logout-all -H "$AUTH"
+curl -s -X POST $BASE/me/sessions/revoke-all -H "$AUTH"
 
 # Change the password: every device is signed out and the response is a new token pair for this one
-curl -s -X POST $BASE/me/password -H "$AUTH" -H 'Content-Type: application/json' \
-  -d '{"currentPassword": "Sup3rSecret", "newPassword": "N3wSecretPass", "confirmPassword": "N3wSecretPass"}'
+curl -s -X PATCH $BASE/me/password -H "$AUTH" -H 'Content-Type: application/json' \
+  -d '{"currentPassword": "Sup3rSecret", "newPassword": "N3wSecretPass"}'
+
+# Onboarding progress (the three setup steps and the checklist)
+curl -s $BASE/me/onboarding -H "$AUTH"
 ```
 
 ## 2. Identity (KYC) and the salary account
@@ -70,7 +73,7 @@ A call that needs a higher tier answers `403` with `error.code = "kyc_required"`
 
 ```bash
 WALLET=$(curl -s -X POST $BASE/wallets -H "$AUTH" -H 'Content-Type: application/json' \
-  -d '{"name": "Savings", "category": "SAVINGS"}' | jq -r .data.id)
+  -d '{"name": "Savings", "category": "SAVINGS", "accentColor": "#1FA463"}' | jq -r .data.id)
 
 # The bank confirms the account name first. In the HePaid sandbox only Sterling 232 / 0068687503 resolves.
 curl -s -X POST $BASE/beneficiaries/resolve -H "$AUTH" -H 'Content-Type: application/json' \
@@ -88,6 +91,10 @@ R2=$(curl -s -X POST $BASE/split-rules -H "$AUTH" -H 'Content-Type: application/
 for R in $R1 $R2; do
   curl -s -X POST $BASE/split-rules/$R/activate -H "$AUTH" -H 'Content-Type: application/json' -d '{"confirm": true}'
 done
+# Or create one already active ("Activate Split Rule"): add "activate": true, "confirm": true to the create body
+
+# The salary partition: baseline, allocated, remainder and one segment per rule
+curl -s $BASE/split-rules/summary -H "$AUTH"
 ```
 
 ## 4. Salary in, split out
@@ -116,7 +123,13 @@ curl -s "$BASE/dashboard/cash-flow?from=2026-12-01&to=2026-12-31&granularity=day
 curl -s "$BASE/notifications?status=unread" -H "$AUTH"
 curl -s $BASE/notifications/unread-count -H "$AUTH"
 curl -s -X POST $BASE/notifications/read-all -H "$AUTH"
-curl -s "$BASE/transactions?direction=OUT&page=1&limit=20" -H "$AUTH"
+curl -s "$BASE/transactions?group=transfers&q=Mum&page=1&limit=20" -H "$AUTH"
+curl -s "$BASE/wallets/$WALLET/activity?flow=moneyIn" -H "$AUTH"
+curl -s "$BASE/beneficiaries/$MUM/transfers?q=PS2026" -H "$AUTH"
+
+# Move money from a wallet back to the salary balance (needs an Idempotency-Key)
+curl -s -X POST $BASE/wallets/$WALLET/move-to-salary -H "$AUTH" -H "Idempotency-Key: $(uuidgen)" \
+  -H 'Content-Type: application/json' -d '{"amount": 500000, "note": "School fees"}'
 REF=$(curl -s "$BASE/transactions?status=SUCCESSFUL" -H "$AUTH" | jq -r '.data[0].reference')
 curl -s $BASE/transactions/$REF -H "$AUTH"
 curl -s $BASE/transactions/$REF/receipt -H "$AUTH"
