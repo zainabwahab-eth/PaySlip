@@ -1,4 +1,4 @@
-import { Controller, Get } from '@nestjs/common';
+import { Controller, Get, Query } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { CurrentUser } from '../auth/decorators.js';
 import type { AuthUser } from '../auth/decorators.js';
@@ -6,7 +6,11 @@ import {
   ApiErrorResponses,
   ApiOkEnvelope,
 } from '../common/dto/envelope.dto.js';
-import { DashboardDto } from './dashboard.dto.js';
+import {
+  CashFlowDto,
+  CashFlowQueryDto,
+  DashboardDto,
+} from './dashboard.dto.js';
 import { DashboardService } from './dashboard.service.js';
 
 @ApiTags('Dashboard')
@@ -29,5 +33,23 @@ export class DashboardController {
   @ApiErrorResponses(401, 403)
   get(@CurrentUser() user: AuthUser): Promise<DashboardDto> {
     return this.dashboard.get(user.id);
+  }
+
+  @Get('cash-flow')
+  @ApiOperation({
+    summary: 'Cash flow over a range',
+    description:
+      'The cash-flow chart for any range: one point per day (up to 92) or per month (up to 24), oldest first, ' +
+      'plus totals. Same rules as the dashboard: from the ledger, moves into wallets are not income, and a ' +
+      'transfer counts once the bank confirms it. Lagos time. Amounts in kobo. A bad range answers ' +
+      '`400 invalid_date_range`.',
+  })
+  @ApiOkEnvelope(CashFlowDto)
+  @ApiErrorResponses(400, 401, 403)
+  cashFlow(
+    @CurrentUser() user: AuthUser,
+    @Query() q: CashFlowQueryDto,
+  ): Promise<CashFlowDto> {
+    return this.dashboard.cashFlow(user.id, q);
   }
 }

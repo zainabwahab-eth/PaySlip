@@ -75,3 +75,32 @@ export function lastMonths(current: string, count: number): string[] {
     return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
   });
 }
+
+export type Granularity = 'day' | 'month';
+
+/**
+ * Every period from `from` to `to` (Lagos dates, inclusive), oldest first:
+ * "2026-12-01" per day, or "2026-12" per month.
+ */
+export function periodsBetween(
+  from: string,
+  to: string,
+  granularity: Granularity,
+): string[] {
+  const [fy, fm, fd] = from.split('-').map(Number);
+  const [ty, tm, td] = to.split('-').map(Number);
+  const out: string[] = [];
+  if (granularity === 'month') {
+    for (let i = 0; ; i++) {
+      const d = new Date(Date.UTC(fy, fm - 1 + i, 1));
+      if (d.getUTCFullYear() * 12 + d.getUTCMonth() > ty * 12 + tm - 1) break;
+      out.push(d.toISOString().slice(0, 7));
+    }
+    return out;
+  }
+  const end = Date.UTC(ty, tm - 1, td);
+  for (let t = Date.UTC(fy, fm - 1, fd); t <= end; t += 86_400_000) {
+    out.push(new Date(t).toISOString().slice(0, 10));
+  }
+  return out;
+}

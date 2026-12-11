@@ -1,6 +1,13 @@
-import { Injectable } from '@nestjs/common';
+import { HttpStatus, Injectable } from '@nestjs/common';
 import { Prisma } from '../generated/prisma/client.js';
-import { startOfLagosMonth } from '../common/lagos-time.js';
+import { AppException } from '../common/errors/app.exception.js';
+import { ErrorCode } from '../common/errors/error-codes.js';
+import {
+  endOfLagosDate,
+  lagosDate,
+  startOfLagosDate,
+  startOfLagosMonth,
+} from '../common/lagos-time.js';
 import { payCycleOf } from '../common/money.js';
 import { LedgerService } from '../ledger/ledger.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -8,16 +15,30 @@ import { ExecutionsService } from '../split-engine/executions.service.js';
 import { ExecutionListQueryDto } from '../split-engine/split.dto.js';
 import { TransactionQueryService } from '../transactions/transaction-query.service.js';
 import { nextExpectedSalaryDate } from '../users/salary-date.js';
-import type { DashboardDto, MonthFlowDto, SetupDto } from './dashboard.dto.js';
+import type {
+  CashFlowDto,
+  CashFlowPointDto,
+  CashFlowQueryDto,
+  DashboardDto,
+  MonthFlowDto,
+  SetupDto,
+} from './dashboard.dto.js';
 import {
   type FlowRow,
+  type Granularity,
   lastMonths,
   type MonthFlow,
   monthFlows,
+  periodsBetween,
 } from './money-flow.js';
 
 const MONTHS = 6;
 const RECENT = 5;
+const MAX_POINTS: Record<Granularity, number> = { day: 92, month: 24 };
+const PERIOD_FORMAT: Record<Granularity, Prisma.Sql> = {
+  day: Prisma.sql`'YYYY-MM-DD'`,
+  month: Prisma.sql`'YYYY-MM'`,
+};
 
 /** The home screen (PRD FR-21). Every amount comes from the ledger. */
 @Injectable()
@@ -135,10 +156,66 @@ export class DashboardService {
     };
   }
 
+  /**
+   * Cash flow over any range, per day or per month, with the same rules as
+   * the dashboard: only movements between `from` and `to` count.
+   */
+  async cashFlow(
+    userId: string,
+    q: CashFlowQueryDto,
+    now = new Date(),
+  ): Promise<CashFlowDto> {
+    const g = q.granularity;
+    const to = q.to ?? lagosDate(now);
+    const from =
+      q.from ??
+      (g === 'day'
+        ? lagosDate(new Date(startOfLagosDate(to).getTime() - 29 * 86_400_000))
+        : `${lastMonths(to.slice(0, 7), 6)[0]}-01`);
+    const periods = periodsBetween(from, to, g);
+    if (periods.length === 0 || periods.length > MAX_POINTS[g]) {
+      throw new AppException(
+        ErrorCode.INVALID_DATE_RANGE,
+        `\`from\` must be on or before \`to\`, with at most ${MAX_POINTS.day} days or ${MAX_POINTS.month} months.`,
+        HttpStatus.BAD_REQUEST,
+      );
+    }
+    const rows = await this.grouped(
+      userId,
+      startOfLagosDate(from),
+      endOfLagosDate(to),
+      PERIOD_FORMAT[g],
+    );
+    const points = monthFlows(rows, periods).map(withTotal).map(toPoint);
+    // The same rows under one key give the totals for the whole range.
+    const range = `${from}..${to}`;
+    const [totals] = monthFlows(
+      rows.map((r) => ({ ...r, month: range })),
+      [range],
+    )
+      .map(withTotal)
+      .map(toPoint);
+    return { from, to, granularity: g, points, totals };
+  }
+
   /** Six months of ledger movement in one grouped query. */
   private async flows(userId: string, now: Date): Promise<MonthFlowDto[]> {
     const months = lastMonths(payCycleOf(now), MONTHS);
     const since = startOfLagosMonth(now, MONTHS - 1);
+    const rows = await this.grouped(userId, since, null, PERIOD_FORMAT.month);
+    return monthFlows(rows, months).map(withTotal);
+  }
+
+  /** A user's ledger entries summed per period, posting kind and account type. */
+  private async grouped(
+    userId: string,
+    since: Date,
+    until: Date | null,
+    format: Prisma.Sql,
+  ): Promise<FlowRow[]> {
+    const upper = until
+      ? Prisma.sql`AND e."createdAt" < ${until}`
+      : Prisma.empty;
     const rows = await this.prisma.$queryRaw<
       {
         month: string;
@@ -147,27 +224,28 @@ export class DashboardService {
         amount: bigint;
       }[]
     >(Prisma.sql`
-      SELECT to_char(e."createdAt" AT TIME ZONE 'UTC' AT TIME ZONE 'Africa/Lagos', 'YYYY-MM') AS month,
+      SELECT to_char(e."createdAt" AT TIME ZONE 'UTC' AT TIME ZONE 'Africa/Lagos', ${format}) AS month,
              p.kind, a.type, SUM(e.amount)::bigint AS amount
       FROM "LedgerEntry" e
       JOIN "Posting" p ON p.id = e."postingId"
       JOIN "LedgerAccount" a ON a.id = e."ledgerAccountId"
-      WHERE a."userId" = ${userId}::uuid AND e."createdAt" >= ${since}
+      WHERE a."userId" = ${userId}::uuid AND e."createdAt" >= ${since} ${upper}
       GROUP BY 1, 2, 3`);
-    return monthFlows(
-      rows.map((r) => ({
-        month: r.month,
-        kind: r.kind,
-        accountType: r.type,
-        amount: BigInt(r.amount),
-      })),
-      months,
-    ).map(withTotal);
+    return rows.map((r) => ({
+      month: r.month,
+      kind: r.kind,
+      accountType: r.type,
+      amount: BigInt(r.amount),
+    }));
   }
 }
 
 function withTotal(f: MonthFlow): MonthFlowDto {
   return { ...f, totalAllocated: f.toWallets + f.toBeneficiaries + f.fees };
+}
+
+function toPoint({ month, ...rest }: MonthFlowDto): CashFlowPointDto {
+  return { period: month, ...rest };
 }
 
 function setup(s: {

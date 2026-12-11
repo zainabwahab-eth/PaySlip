@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { lastMonths, monthFlows, type FlowRow } from './money-flow.js';
+import {
+  lastMonths,
+  monthFlows,
+  periodsBetween,
+  type FlowRow,
+} from './money-flow.js';
 
 describe('dashboard money flow', () => {
   it('lists months across a year boundary', () => {
@@ -80,5 +85,33 @@ describe('dashboard money flow', () => {
       fees: 2500n,
       returned: 15000000n,
     });
+  });
+});
+
+describe('periodsBetween', () => {
+  it('lists days inclusive, across a month end', () => {
+    expect(periodsBetween('2026-11-29', '2026-12-02', 'day')).toEqual([
+      '2026-11-29',
+      '2026-11-30',
+      '2026-12-01',
+      '2026-12-02',
+    ]);
+    expect(periodsBetween('2026-12-11', '2026-12-11', 'day')).toEqual([
+      '2026-12-11',
+    ]);
+  });
+
+  it('lists months inclusive, across a year end', () => {
+    expect(periodsBetween('2026-11-15', '2027-02-01', 'month')).toEqual([
+      '2026-11',
+      '2026-12',
+      '2027-01',
+      '2027-02',
+    ]);
+  });
+
+  it('is empty when from is after to', () => {
+    expect(periodsBetween('2026-12-02', '2026-12-01', 'day')).toEqual([]);
+    expect(periodsBetween('2027-01-01', '2026-12-31', 'month')).toEqual([]);
   });
 });

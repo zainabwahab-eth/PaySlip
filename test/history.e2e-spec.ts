@@ -183,6 +183,23 @@ describe('Transactions, receipts, statements, dashboard and preferences (e2e, li
     expect(d.thisMonth.totalAllocated).toBe(
       d.thisMonth.toWallets + d.thisMonth.toBeneficiaries + d.thisMonth.fees,
     );
+    // A new user: everything happened today, so today's cash flow is this month's.
+    const { month: _month, ...monthFigures } = d.thisMonth;
+    const day = await as(ada).get(
+      `/dashboard/cash-flow?from=${today}&to=${today}&granularity=day`,
+    );
+    expect(day.status).toBe(200);
+    expect(day.body.data.points).toEqual([{ period: today, ...monthFigures }]);
+    expect(day.body.data.totals).toEqual({
+      period: `${today}..${today}`,
+      ...monthFigures,
+    });
+    const months = await as(ada).get('/dashboard/cash-flow?granularity=month');
+    expect(months.body.data.points).toHaveLength(6);
+    expect(months.body.data.points[5]).toEqual({
+      ...monthFigures,
+      period: d.thisMonth.month,
+    });
     return d;
   }
 
@@ -251,6 +268,16 @@ describe('Transactions, receipts, statements, dashboard and preferences (e2e, li
       runNowBlocker: 'no_active_rules',
     });
     expect(dash.body.data.monthly).toHaveLength(6);
+    const flow = await as(ada).get('/dashboard/cash-flow');
+    expect(flow.status).toBe(200);
+    expect(flow.body.data.granularity).toBe('day');
+    expect(flow.body.data.points).toHaveLength(30);
+    expect(flow.body.data.totals.salaryReceived).toBe(0);
+    const tooLong = await as(ada).get(
+      '/dashboard/cash-flow?from=2026-01-01&to=2026-12-31&granularity=day',
+    );
+    expect(tooLong.status).toBe(400);
+    expect(tooLong.body.error.code).toBe('invalid_date_range');
     expect(dash.body.data.setup.complete).toBe(false);
     expect(
       dash.body.data.setup.steps.find(
