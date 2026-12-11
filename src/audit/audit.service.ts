@@ -37,6 +37,10 @@ export const AuditAction = {
   TRANSFER_CREATED: 'transfer.created',
   TRANSFER_FAILED: 'transfer.failed',
   TRANSFER_REVERSED: 'transfer.reversed',
+  ADMIN_USER_VIEWED: 'admin.user_viewed',
+  ADMIN_PAYIN_CREATED: 'admin.payin_created',
+  ADMIN_PAYIN_FAILED: 'admin.payin_failed',
+  ADMIN_PROFILE_UPDATED: 'admin.profile_updated',
 } as const;
 export type AuditAction = (typeof AuditAction)[keyof typeof AuditAction];
 
