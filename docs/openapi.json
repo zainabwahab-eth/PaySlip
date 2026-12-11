@@ -57,7 +57,7 @@
   "tags": [],
   "servers": [
     {
-      "url": "https://paysplit-api-REPLACE_ME.europe-west1.run.app",
+      "url": "https://paysplit-api-598920525559.europe-west1.run.app",
       "description": "Production (Cloud Run)"
     },
     {

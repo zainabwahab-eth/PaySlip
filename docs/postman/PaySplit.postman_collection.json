@@ -1,7 +1,7 @@
 {
   "item": [
     {
-      "id": "195ef2d1-06cb-4d0f-8c15-fc402490b23c",
+      "id": "8084897c-ac05-4909-a81c-3aa616ba0a9f",
       "name": "Health",
       "description": {
         "content": "",
@@ -9,7 +9,7 @@
       },
       "item": [
         {
-          "id": "bbd9f3e1-3942-4094-8de8-572beb569568",
+          "id": "257f85b7-2a99-4a2e-b99c-e02978b30eea",
           "name": "Service health",
           "request": {
             "name": "Service health",
@@ -40,7 +40,7 @@
           },
           "response": [
             {
-              "id": "e954dc43-b3f6-443f-a321-ce0b13d92d04",
+              "id": "7ed4f8e2-069b-412a-bade-ddcd042b8f2b",
               "name": "Success",
               "originalRequest": {
                 "url": {
@@ -77,7 +77,7 @@
               "_postman_previewlanguage": "json"
             },
             {
-              "id": "f77be956-77a5-4ee4-b002-2147d0d0ab4c",
+              "id": "8a0b36b3-9ef8-4872-ad66-e948459cdf2c",
               "name": "A dependency is unavailable (`service_unavailable`, `provider_unavailable`).",
               "originalRequest": {
                 "url": {
@@ -142,7 +142,7 @@
     }
   ],
   "info": {
-    "_postman_id": "e5ab3d6f-9bfa-48d3-9a9f-8a7ec7dff2e6",
+    "_postman_id": "20b25606-dce4-42eb-ae62-5a44397fe5ce",
     "name": "PaySplit API",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
     "description": "Generated from docs/openapi.json. Set `baseUrl` (or pick an environment), sign in, and `accessToken` / `refreshToken` are saved automatically."

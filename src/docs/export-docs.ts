@@ -45,7 +45,7 @@ interface PostmanCollection {
 /** Public URL of the Cloud Run service; used for the production environment file. */
 const PRODUCTION_BASE_URL =
   process.env.PRODUCTION_BASE_URL ??
-  'https://paysplit-api-REPLACE_ME.europe-west1.run.app';
+  'https://paysplit-api-598920525559.europe-west1.run.app';
 const LOCAL_BASE_URL = 'http://localhost:8080';
 
 const ROOT = process.cwd();
