@@ -37,4 +37,15 @@ export class AppException extends HttpException {
       HttpStatus.NOT_FOUND,
     );
   }
+
+  /** A partner we depend on could not answer; nothing was changed. */
+  static providerUnavailable(
+    message = 'Our payment partner is not responding. Nothing was changed; please try again shortly.',
+  ): AppException {
+    return new AppException(
+      ErrorCode.PROVIDER_UNAVAILABLE,
+      message,
+      HttpStatus.SERVICE_UNAVAILABLE,
+    );
+  }
 }

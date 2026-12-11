@@ -1,5 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import type {
+  Bank,
+  ResolvedAccount,
   CreateWalletInput,
   CreditWalletInput,
   MovementPage,
@@ -8,7 +10,10 @@ import type {
   ProviderWallet,
   ProviderWalletStatus,
 } from '../payment-provider.js';
-import { ProviderRejectedError } from '../provider.error.js';
+import {
+  ProviderRejectedError,
+  ProviderUnavailableError,
+} from '../provider.error.js';
 import { HePaidClient } from './hepaid.client.js';
 
 interface WalletDto {
@@ -170,5 +175,55 @@ export class HePaidProvider implements PaymentProvider {
       );
     }
     return toWallet(res.data);
+  }
+
+  async listBanks(): Promise<Bank[]> {
+    const res = await this.client.get<Bank[]>(
+      '/banks?currency=NGN',
+      'list_banks',
+    );
+    if (res.error || !res.data) {
+      throw new ProviderUnavailableError(
+        'hepaid',
+        `list_banks: ${res.error?.code ?? res.status}`,
+        res.status,
+      );
+    }
+    return res.data.map((b) => ({
+      code: b.code,
+      // Some names arrive with trailing spaces.
+      name: b.name.trim(),
+      logoUrl: b.logoUrl ?? null,
+    }));
+  }
+
+  async resolveAccount(
+    bankCode: string,
+    accountNumber: string,
+  ): Promise<ResolvedAccount | null> {
+    const q = new URLSearchParams({ currency: 'NGN', bankCode, accountNumber });
+    const res = await this.client.get<ResolvedAccount>(
+      `/banks/resolve?${q}`,
+      'resolve_bank_account',
+    );
+    // invalid_recipient: no account matches. A 400 is a malformed bank code
+    // or account number, which also means "no such account" to the user.
+    if (res.error?.code === 'invalid_recipient' || res.status === 400) {
+      return null;
+    }
+    if (res.error || !res.data?.accountName) {
+      // no_gateway_available and anything unexpected: we cannot verify now.
+      throw new ProviderUnavailableError(
+        'hepaid',
+        `resolve_bank_account: ${res.error?.code ?? res.status}`,
+        res.status,
+      );
+    }
+    return {
+      bankCode: res.data.bankCode,
+      accountNumber: res.data.accountNumber,
+      accountName: res.data.accountName.trim(),
+      bankName: res.data.bankName ?? null,
+    };
   }
 }

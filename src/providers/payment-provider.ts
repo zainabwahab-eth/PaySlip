@@ -69,7 +69,32 @@ export interface CreditWalletInput {
   narration: string;
 }
 
+export interface Bank {
+  code: string;
+  name: string;
+  logoUrl: string | null;
+}
+
+export interface ResolvedAccount {
+  bankCode: string;
+  accountNumber: string;
+  /** Name the bank holds for the account. */
+  accountName: string;
+  /** Sometimes null (the sandbox never returns it). */
+  bankName: string | null;
+}
+
 export interface PaymentProvider {
+  /** Banks transfers can go to (NGN). */
+  listBanks(): Promise<Bank[]>;
+  /**
+   * Name enquiry. Returns null when no account matches (`invalid_recipient`);
+   * throws ProviderUnavailableError when the lookup cannot be made.
+   */
+  resolveAccount(
+    bankCode: string,
+    accountNumber: string,
+  ): Promise<ResolvedAccount | null>;
   /** Newest first. Looked up by our wallet reference. */
   listWalletMovements(
     walletReference: string,

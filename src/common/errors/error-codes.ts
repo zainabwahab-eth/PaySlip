@@ -38,11 +38,18 @@ export const ErrorCode = {
   // Webhooks and idempotency
   INVALID_SIGNATURE: 'invalid_signature',
   IDEMPOTENCY_IN_PROGRESS: 'idempotency_in_progress',
-  // Reserved for later tasks (listed so the catalogue is complete in one place)
-  INSUFFICIENT_FUNDS: 'insufficient_funds',
-  RULE_EXISTS_FOR_DESTINATION: 'rule_exists_for_destination',
   IDEMPOTENCY_KEY_REQUIRED: 'idempotency_key_required',
   IDEMPOTENCY_KEY_REUSED: 'idempotency_key_reused',
+  // Wallets, beneficiaries and split rules
+  WALLET_NOT_EMPTY: 'wallet_not_empty',
+  BANK_NOT_SUPPORTED: 'bank_not_supported',
+  ACCOUNT_NOT_RESOLVED: 'account_not_resolved',
+  BENEFICIARY_HAS_PENDING_TRANSFERS: 'beneficiary_has_pending_transfers',
+  RULE_EXISTS_FOR_DESTINATION: 'rule_exists_for_destination',
+  RULE_STATE_INVALID: 'rule_state_invalid',
+  CONFIRMATION_REQUIRED: 'confirmation_required',
+  // Reserved for later tasks (listed so the catalogue is complete in one place)
+  INSUFFICIENT_FUNDS: 'insufficient_funds',
 } as const;
 
 export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode];

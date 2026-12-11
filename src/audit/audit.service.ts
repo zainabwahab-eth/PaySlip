@@ -24,6 +24,14 @@ export const AuditAction = {
   KYC_REJECTED: 'kyc.rejected',
   SALARY_ACCOUNT_PROVISIONED: 'salary_account.provisioned',
   SALARY_ACCOUNT_FAILED: 'salary_account.failed',
+  SPLIT_RULE_ACTIVATED: 'split_rule.activated',
+  SPLIT_RULE_PAUSED: 'split_rule.paused',
+  SPLIT_RULE_RESUMED: 'split_rule.resumed',
+  SPLIT_RULE_DELETED: 'split_rule.deleted',
+  WALLET_ARCHIVED: 'wallet.archived',
+  BENEFICIARY_CREATED: 'beneficiary.created',
+  BENEFICIARY_UPDATED: 'beneficiary.updated',
+  BENEFICIARY_DELETED: 'beneficiary.deleted',
 } as const;
 export type AuditAction = (typeof AuditAction)[keyof typeof AuditAction];
 
