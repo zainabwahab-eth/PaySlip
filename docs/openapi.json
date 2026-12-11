@@ -4743,87 +4743,6 @@
         ]
       }
     },
-    "/api/v1/admin/reconciliation": {
-      "get": {
-        "description": "Checks that every posting sums to 0, that cached balances equal their entries, and that customer balances equal −PROVIDER_CLEARING. Then, for each active salary account, compares the ledger (salary + wallets + held for transfers) with the real HePaid wallet balance (available + in transit, read by our own wallet reference), and the sum of those wallets with −PROVIDER_CLEARING. `IN_FLIGHT` differences are explained by transfers the bank has not settled yet. Nothing is corrected automatically. Amounts in kobo.",
-        "operationId": "AdminController_reconcile",
-        "parameters": [
-          {
-            "name": "userId",
-            "required": false,
-            "in": "query",
-            "description": "Check one customer only (the ledger-wide checks still run; the platform HePaid total is then null).",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Success",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "success",
-                    "data"
-                  ],
-                  "properties": {
-                    "success": {
-                      "type": "boolean",
-                      "example": true
-                    },
-                    "data": {
-                      "$ref": "#/components/schemas/ReconciliationDto"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Validation failed (`validation_failed`) or malformed request.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Missing or invalid access token (`unauthorized`).",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Authenticated but not allowed (`forbidden`, `email_not_verified`, `kyc_required`).",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "access-token": []
-          }
-        ],
-        "summary": "Reconcile the ledger with HePaid (read-only)",
-        "tags": [
-          "Admin"
-        ]
-      }
-    },
     "/api/v1/admin/overview": {
       "get": {
         "description": "Customers, verified customers, customers eligible for a test pay-in, confirmed customer salary and admin test salary (kept apart), salary payment and pay-in counts. Amounts in kobo.",
@@ -5461,6 +5380,87 @@
           }
         ],
         "summary": "One split, any customer",
+        "tags": [
+          "Admin"
+        ]
+      }
+    },
+    "/api/v1/admin/reconciliation": {
+      "get": {
+        "description": "Checks that every posting sums to 0, that cached balances equal their entries, and that customer balances equal −PROVIDER_CLEARING. Then, for each active salary account, compares the ledger (salary + wallets + held for transfers) with the real HePaid wallet balance (available + in transit, read by our own wallet reference), and the sum of those wallets with −PROVIDER_CLEARING. `IN_FLIGHT` differences are explained by transfers the bank has not settled yet. Nothing is corrected automatically. Amounts in kobo.",
+        "operationId": "AdminController_reconcile",
+        "parameters": [
+          {
+            "name": "userId",
+            "required": false,
+            "in": "query",
+            "description": "Check one customer only (the ledger-wide checks still run; the platform HePaid total is then null).",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ReconciliationDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed (`validation_failed`) or malformed request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token (`unauthorized`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authenticated but not allowed (`forbidden`, `email_not_verified`, `kyc_required`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Reconcile the ledger with HePaid (read-only)",
         "tags": [
           "Admin"
         ]
@@ -9691,203 +9691,6 @@
           "lines"
         ]
       },
-      "ReconLedgerChecksDto": {
-        "type": "object",
-        "properties": {
-          "unbalancedPostings": {
-            "type": "number",
-            "example": 0,
-            "description": "Postings whose entries do not sum to 0 (must be 0)."
-          },
-          "cachedBalanceDrift": {
-            "type": "number",
-            "example": 0,
-            "description": "Ledger accounts whose cached balance differs from the sum of their entries (must be 0)."
-          },
-          "customerTotal": {
-            "format": "int64",
-            "type": "integer",
-            "example": 15000000,
-            "description": "Sum of every customer ledger account (from entries), kobo."
-          },
-          "providerClearing": {
-            "format": "int64",
-            "type": "integer",
-            "example": -15000000,
-            "description": "PROVIDER_CLEARING balance (from entries), kobo. Mirrors the money held at HePaid, so it is negative."
-          },
-          "clearingMatchesCustomers": {
-            "type": "boolean",
-            "description": "customerTotal == −providerClearing."
-          }
-        },
-        "required": [
-          "unbalancedPostings",
-          "cachedBalanceDrift",
-          "customerTotal",
-          "providerClearing",
-          "clearingMatchesCustomers"
-        ]
-      },
-      "ReconProviderTotalsDto": {
-        "type": "object",
-        "properties": {
-          "walletsChecked": {
-            "type": "number",
-            "example": 3
-          },
-          "walletsUnreachable": {
-            "type": "number",
-            "example": 0
-          },
-          "hepaidTotal": {
-            "type": "object",
-            "nullable": true,
-            "example": 15000000,
-            "description": "Sum of available + in transit across the checked HePaid wallets; null if any was unreachable."
-          },
-          "differenceFromClearing": {
-            "type": "object",
-            "nullable": true,
-            "example": 0,
-            "description": "hepaidTotal − (−providerClearing); 0 when PaySplit's books equal the money at HePaid."
-          }
-        },
-        "required": [
-          "walletsChecked",
-          "walletsUnreachable"
-        ]
-      },
-      "ReconAccountDto": {
-        "type": "object",
-        "properties": {
-          "userId": {
-            "type": "string"
-          },
-          "name": {
-            "type": "string",
-            "example": "Ada Obi"
-          },
-          "email": {
-            "type": "string",
-            "example": "ada@example.com"
-          },
-          "walletReference": {
-            "type": "string",
-            "example": "zw_wallet_…"
-          },
-          "ledgerSalary": {
-            "format": "int64",
-            "type": "integer",
-            "example": 12000000,
-            "description": "Unallocated salary (kobo)."
-          },
-          "ledgerWallets": {
-            "format": "int64",
-            "type": "integer",
-            "example": 3000000
-          },
-          "ledgerPayoutPending": {
-            "format": "int64",
-            "type": "integer",
-            "example": 0,
-            "description": "Held for transfers not settled yet."
-          },
-          "ledgerTotal": {
-            "format": "int64",
-            "type": "integer",
-            "example": 15000000
-          },
-          "hepaidAvailable": {
-            "type": "object",
-            "nullable": true,
-            "example": 15000000
-          },
-          "hepaidInTransit": {
-            "type": "object",
-            "nullable": true,
-            "example": 0
-          },
-          "hepaidTotal": {
-            "type": "object",
-            "nullable": true,
-            "example": 15000000
-          },
-          "difference": {
-            "type": "object",
-            "nullable": true,
-            "example": 0,
-            "description": "HePaid total − ledger total."
-          },
-          "openTransfers": {
-            "type": "number",
-            "example": 0
-          },
-          "status": {
-            "type": "string",
-            "enum": [
-              "MATCH",
-              "IN_FLIGHT",
-              "MISMATCH",
-              "UNREACHABLE"
-            ]
-          },
-          "explanation": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "userId",
-          "name",
-          "email",
-          "walletReference",
-          "ledgerSalary",
-          "ledgerWallets",
-          "ledgerPayoutPending",
-          "ledgerTotal",
-          "openTransfers",
-          "status",
-          "explanation"
-        ]
-      },
-      "ReconciliationDto": {
-        "type": "object",
-        "properties": {
-          "checkedAt": {
-            "format": "date-time",
-            "type": "string"
-          },
-          "status": {
-            "type": "string",
-            "enum": [
-              "BALANCED",
-              "IN_FLIGHT",
-              "MISMATCH",
-              "INCOMPLETE"
-            ],
-            "description": "BALANCED: every check passed. IN_FLIGHT: differences explained by unsettled transfers. INCOMPLETE: a wallet could not be read. MISMATCH: investigate."
-          },
-          "ledger": {
-            "$ref": "#/components/schemas/ReconLedgerChecksDto"
-          },
-          "provider": {
-            "$ref": "#/components/schemas/ReconProviderTotalsDto"
-          },
-          "accounts": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/ReconAccountDto"
-            }
-          }
-        },
-        "required": [
-          "checkedAt",
-          "status",
-          "ledger",
-          "provider",
-          "accounts"
-        ]
-      },
       "UpdateAdminProfileDto": {
         "type": "object",
         "properties": {
@@ -10736,6 +10539,203 @@
           "user",
           "providerReference",
           "fee"
+        ]
+      },
+      "ReconLedgerChecksDto": {
+        "type": "object",
+        "properties": {
+          "unbalancedPostings": {
+            "type": "number",
+            "example": 0,
+            "description": "Postings whose entries do not sum to 0 (must be 0)."
+          },
+          "cachedBalanceDrift": {
+            "type": "number",
+            "example": 0,
+            "description": "Ledger accounts whose cached balance differs from the sum of their entries (must be 0)."
+          },
+          "customerTotal": {
+            "format": "int64",
+            "type": "integer",
+            "example": 15000000,
+            "description": "Sum of every customer ledger account (from entries), kobo."
+          },
+          "providerClearing": {
+            "format": "int64",
+            "type": "integer",
+            "example": -15000000,
+            "description": "PROVIDER_CLEARING balance (from entries), kobo. Mirrors the money held at HePaid, so it is negative."
+          },
+          "clearingMatchesCustomers": {
+            "type": "boolean",
+            "description": "customerTotal == −providerClearing."
+          }
+        },
+        "required": [
+          "unbalancedPostings",
+          "cachedBalanceDrift",
+          "customerTotal",
+          "providerClearing",
+          "clearingMatchesCustomers"
+        ]
+      },
+      "ReconProviderTotalsDto": {
+        "type": "object",
+        "properties": {
+          "walletsChecked": {
+            "type": "number",
+            "example": 3
+          },
+          "walletsUnreachable": {
+            "type": "number",
+            "example": 0
+          },
+          "hepaidTotal": {
+            "type": "object",
+            "nullable": true,
+            "example": 15000000,
+            "description": "Sum of available + in transit across the checked HePaid wallets; null if any was unreachable."
+          },
+          "differenceFromClearing": {
+            "type": "object",
+            "nullable": true,
+            "example": 0,
+            "description": "hepaidTotal − (−providerClearing); 0 when PaySplit's books equal the money at HePaid."
+          }
+        },
+        "required": [
+          "walletsChecked",
+          "walletsUnreachable"
+        ]
+      },
+      "ReconAccountDto": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string",
+            "example": "Ada Obi"
+          },
+          "email": {
+            "type": "string",
+            "example": "ada@example.com"
+          },
+          "walletReference": {
+            "type": "string",
+            "example": "zw_wallet_…"
+          },
+          "ledgerSalary": {
+            "format": "int64",
+            "type": "integer",
+            "example": 12000000,
+            "description": "Unallocated salary (kobo)."
+          },
+          "ledgerWallets": {
+            "format": "int64",
+            "type": "integer",
+            "example": 3000000
+          },
+          "ledgerPayoutPending": {
+            "format": "int64",
+            "type": "integer",
+            "example": 0,
+            "description": "Held for transfers not settled yet."
+          },
+          "ledgerTotal": {
+            "format": "int64",
+            "type": "integer",
+            "example": 15000000
+          },
+          "hepaidAvailable": {
+            "type": "object",
+            "nullable": true,
+            "example": 15000000
+          },
+          "hepaidInTransit": {
+            "type": "object",
+            "nullable": true,
+            "example": 0
+          },
+          "hepaidTotal": {
+            "type": "object",
+            "nullable": true,
+            "example": 15000000
+          },
+          "difference": {
+            "type": "object",
+            "nullable": true,
+            "example": 0,
+            "description": "HePaid total − ledger total."
+          },
+          "openTransfers": {
+            "type": "number",
+            "example": 0
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "MATCH",
+              "IN_FLIGHT",
+              "MISMATCH",
+              "UNREACHABLE"
+            ]
+          },
+          "explanation": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "userId",
+          "name",
+          "email",
+          "walletReference",
+          "ledgerSalary",
+          "ledgerWallets",
+          "ledgerPayoutPending",
+          "ledgerTotal",
+          "openTransfers",
+          "status",
+          "explanation"
+        ]
+      },
+      "ReconciliationDto": {
+        "type": "object",
+        "properties": {
+          "checkedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "BALANCED",
+              "IN_FLIGHT",
+              "MISMATCH",
+              "INCOMPLETE"
+            ],
+            "description": "BALANCED: every check passed. IN_FLIGHT: differences explained by unsettled transfers. INCOMPLETE: a wallet could not be read. MISMATCH: investigate."
+          },
+          "ledger": {
+            "$ref": "#/components/schemas/ReconLedgerChecksDto"
+          },
+          "provider": {
+            "$ref": "#/components/schemas/ReconProviderTotalsDto"
+          },
+          "accounts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReconAccountDto"
+            }
+          }
+        },
+        "required": [
+          "checkedAt",
+          "status",
+          "ledger",
+          "provider",
+          "accounts"
         ]
       },
       "PayinPreviewRuleDto": {
