@@ -1,9 +1,6 @@
 import type { NestExpressApplication } from '@nestjs/platform-express';
-import {
-  DocumentBuilder,
-  OpenAPIObject,
-  SwaggerModule,
-} from '@nestjs/swagger';
+import { DocumentBuilder, OpenAPIObject, SwaggerModule } from '@nestjs/swagger';
+import { json } from 'express';
 import helmet from 'helmet';
 import { bigintReplacer } from './common/json.js';
 import { createValidationPipe } from './common/validation.js';
@@ -45,12 +42,21 @@ export function setupApp(app: NestExpressApplication): void {
     methods: ['GET', 'POST', 'PATCH', 'PUT', 'DELETE'],
   });
 
+  // Selfies are base64 images (up to 5 MB decoded, about 6.7 MB encoded), so
+  // only that route accepts a large body; everything else is limited to
+  // 100 KB. Nest skips its own JSON parser once one is registered, so both
+  // are registered here, the specific one first.
+  app.use(`/${API_PREFIX}/kyc/liveness`, json({ limit: '7mb' }));
+  app.use(json({ limit: '100kb' }));
+
   app.setGlobalPrefix(API_PREFIX);
   app.useGlobalPipes(createValidationPipe());
   app.enableShutdownHooks();
 }
 
-export function buildOpenApiDocument(app: NestExpressApplication): OpenAPIObject {
+export function buildOpenApiDocument(
+  app: NestExpressApplication,
+): OpenAPIObject {
   const config = new DocumentBuilder()
     .setTitle('PaySplit API')
     .setDescription(API_DESCRIPTION)
