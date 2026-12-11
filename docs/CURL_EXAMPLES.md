@@ -30,6 +30,20 @@ curl -s -X POST $BASE/auth/refresh -H 'Content-Type: application/json' \
 
 AUTH="Authorization: Bearer $TOKEN"
 curl -s $BASE/me -H "$AUTH"
+
+# Profile: name, and salary income (employer, monthly salary in kobo, salary day)
+curl -s -X PATCH $BASE/me/name -H "$AUTH" -H 'Content-Type: application/json' -d '{"firstName": "Ada", "lastName": "Obi"}'
+curl -s -X PATCH $BASE/me/salary-income -H "$AUTH" -H 'Content-Type: application/json' \
+  -d '{"employerName": "Acme Ltd", "monthlySalaryAmount": 85000000, "expectedSalaryDay": 25}'
+
+# Signed-in devices; sign one out, or every device
+curl -s $BASE/me/sessions -H "$AUTH"
+curl -s -X DELETE $BASE/me/sessions/$SESSION_ID -H "$AUTH"
+curl -s -X POST $BASE/auth/logout-all -H "$AUTH"
+
+# Change the password: every device is signed out and the response is a new token pair for this one
+curl -s -X POST $BASE/me/password -H "$AUTH" -H 'Content-Type: application/json' \
+  -d '{"currentPassword": "Sup3rSecret", "newPassword": "N3wSecretPass", "confirmPassword": "N3wSecretPass"}'
 ```
 
 ## 2. Identity (KYC) and the salary account
@@ -83,6 +97,8 @@ An employer pays into the salary account; in the sandbox an admin sends a test s
 ```bash
 # What the rules would do with the money that is unallocated now (moves nothing)
 curl -s -X POST $BASE/split/preview -H "$AUTH" -H 'Content-Type: application/json' -d '{"basis": "UNALLOCATED"}'
+# The declared monthly salary, including draft rules (a plan before anything is active)
+curl -s -X POST $BASE/split/preview -H "$AUTH" -H 'Content-Type: application/json' -d '{"basis": "DECLARED_SALARY", "includeDrafts": true}'
 
 # Run Now: split what is unallocated. Needs an Idempotency-Key; repeating it returns the first result.
 KEY=$(uuidgen)
@@ -96,6 +112,10 @@ curl -s "$BASE/split/executions" -H "$AUTH"
 
 ```bash
 curl -s $BASE/dashboard -H "$AUTH"
+curl -s "$BASE/dashboard/cash-flow?from=2026-12-01&to=2026-12-31&granularity=day" -H "$AUTH"
+curl -s "$BASE/notifications?status=unread" -H "$AUTH"
+curl -s $BASE/notifications/unread-count -H "$AUTH"
+curl -s -X POST $BASE/notifications/read-all -H "$AUTH"
 curl -s "$BASE/transactions?direction=OUT&page=1&limit=20" -H "$AUTH"
 REF=$(curl -s "$BASE/transactions?status=SUCCESSFUL" -H "$AUTH" | jq -r '.data[0].reference')
 curl -s $BASE/transactions/$REF -H "$AUTH"
