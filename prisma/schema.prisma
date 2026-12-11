@@ -63,6 +63,9 @@ model User {
   ledgerAccounts    LedgerAccount[]
   transactions      Transaction[]
   salaryPayments    SalaryPayment[]
+  wallets           Wallet[]
+  beneficiaries     Beneficiary[]
+  splitRules        SplitRule[]
 
   @@index([role])
   @@index([kycStatus])
@@ -258,8 +261,9 @@ model LedgerAccount {
   userId    String?           @db.Uuid
   /// Never cascade: money history outlives everything else.
   user      User?             @relation(fields: [userId], references: [id], onDelete: Restrict)
-  /// Internal Wallet this account belongs to (USER_WALLET only; FK added with the Wallet model).
+  /// Internal Wallet this account belongs to (USER_WALLET only).
   walletId  String?           @unique @db.Uuid
+  wallet    Wallet?           @relation(fields: [walletId], references: [id], onDelete: Restrict)
   balance   BigInt            @default(0)
   createdAt DateTime          @default(now())
   entries   LedgerEntry[]
@@ -459,4 +463,126 @@ model IdempotencyRecord {
   createdAt      DateTime  @default(now())
 
   @@unique([userId, key])
+}
+
+// ---------------------------------------------------------------- wallets, beneficiaries, split rules
+
+enum WalletCategory {
+  SAVINGS
+  EMERGENCY
+  RENT
+  BILLS
+  EDUCATION
+  TRAVEL
+  INVESTMENT
+  OTHER
+}
+
+enum WalletStatus {
+  ACTIVE
+  ARCHIVED
+}
+
+/// An internal, ledger-only sub-account. The money stays in the user's
+/// HePaid wallet; the ledger records which portion belongs to which Wallet.
+/// The balance lives on its USER_WALLET ledger account, never here.
+model Wallet {
+  id            String         @id @default(uuid()) @db.Uuid
+  userId        String         @db.Uuid
+  user          User           @relation(fields: [userId], references: [id], onDelete: Restrict)
+  name          String
+  category      WalletCategory
+  /// Informational goal in kobo; never locks funds or changes splits.
+  targetAmount  BigInt?
+  description   String?
+  status        WalletStatus   @default(ACTIVE)
+  archivedAt    DateTime?
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  ledgerAccount LedgerAccount?
+  splitRules    SplitRule[]
+
+  @@index([userId, status, createdAt])
+}
+
+enum BeneficiaryCategory {
+  FAMILY
+  PERSONAL
+  RENT
+  UTILITIES
+  EDUCATION
+  BILLS
+  OTHER
+}
+
+/// A saved external bank account. Always resolved through HePaid before it
+/// is saved; the account number is encrypted at rest and shown masked.
+/// Removal is a soft delete so transfer history keeps its destination.
+model Beneficiary {
+  id                     String              @id @default(uuid()) @db.Uuid
+  userId                 String              @db.Uuid
+  user                   User                @relation(fields: [userId], references: [id], onDelete: Restrict)
+  name                   String
+  category               BeneficiaryCategory
+  bankCode               String
+  bankName               String
+  accountNumberEncrypted String
+  accountNumberMasked    String
+  /// Name the bank holds for the account (from the provider's name enquiry).
+  accountName            String
+  narration              String?
+  /// When the account details last passed the provider's name enquiry.
+  resolvedAt             DateTime
+  deletedAt              DateTime?
+  createdAt              DateTime            @default(now())
+  updatedAt              DateTime            @updatedAt
+  splitRules             SplitRule[]
+
+  @@index([userId, deletedAt, createdAt])
+}
+
+enum SplitDestinationType {
+  WALLET
+  BENEFICIARY
+}
+
+enum AllocationMethod {
+  FIXED
+  PERCENTAGE
+}
+
+enum SplitRuleStatus {
+  DRAFT
+  ACTIVE
+  PAUSED
+}
+
+/// One instruction: send a fixed amount or a percentage of salary to one
+/// destination. One live rule per destination (partial unique indexes in the
+/// migration, so a destination can get a new rule after the old one is deleted).
+model SplitRule {
+  id              String               @id @default(uuid()) @db.Uuid
+  userId          String               @db.Uuid
+  user            User                 @relation(fields: [userId], references: [id], onDelete: Restrict)
+  name            String
+  destinationType SplitDestinationType
+  walletId        String?              @db.Uuid
+  wallet          Wallet?              @relation(fields: [walletId], references: [id], onDelete: Restrict)
+  beneficiaryId   String?              @db.Uuid
+  beneficiary     Beneficiary?         @relation(fields: [beneficiaryId], references: [id], onDelete: Restrict)
+  method          AllocationMethod
+  /// Kobo, when method = FIXED.
+  fixedAmount     BigInt?
+  /// Basis points (1000 = 10%), when method = PERCENTAGE.
+  percentageBps   Int?
+  /// 1 = highest, 10 = lowest. Ties run in createdAt order.
+  priority        Int
+  status          SplitRuleStatus      @default(DRAFT)
+  activatedAt     DateTime?
+  pausedAt        DateTime?
+  deletedAt       DateTime?
+  createdAt       DateTime             @default(now())
+  updatedAt       DateTime             @updatedAt
+
+  @@index([userId, deletedAt, priority, createdAt])
 }

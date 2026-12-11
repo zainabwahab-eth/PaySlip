@@ -48,6 +48,9 @@ export async function deleteTestUsers(
     await tx.ledgerAccount.deleteMany({
       where: { id: { in: ledger.map((l) => l.id) } },
     });
+    await tx.splitRule.deleteMany({ where: { userId: { in: ids } } });
+    await tx.wallet.deleteMany({ where: { userId: { in: ids } } });
+    await tx.beneficiary.deleteMany({ where: { userId: { in: ids } } });
     await tx.job.deleteMany({
       where: {
         uniqueKey: { in: payments.map((p) => `process_salary:${p.id}`) },
