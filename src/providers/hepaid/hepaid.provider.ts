@@ -7,6 +7,9 @@ import type {
   MovementPage,
   FundingAccount,
   PaymentProvider,
+  ProviderTransfer,
+  ProviderTransferStatus,
+  CreateTransferInput,
   ProviderWallet,
   ProviderWalletStatus,
 } from '../payment-provider.js';
@@ -42,6 +45,39 @@ interface MovementDto {
   reference: string | null;
   createdAt: string;
   sender: { accountName: string | null } | null;
+}
+
+interface TransferDto {
+  id: string;
+  reference: string;
+  status: 'Pending' | 'Processing' | 'Succeeded' | 'Failed' | 'Reversed';
+  amount: number;
+  fee: number | null;
+  failureReason: string | null;
+  completedAt: string | null;
+}
+
+const TRANSFER_STATUS: Record<TransferDto['status'], ProviderTransferStatus> = {
+  Pending: 'PENDING',
+  Processing: 'PROCESSING',
+  Succeeded: 'SUCCEEDED',
+  Failed: 'FAILED',
+  Reversed: 'REVERSED',
+};
+
+function toTransfer(t: TransferDto): ProviderTransfer {
+  const status = TRANSFER_STATUS[t.status];
+  // An unknown status must never be read as an outcome.
+  if (!status) throw new Error(`Unknown HePaid transfer status: ${t.status}`);
+  return {
+    id: t.id,
+    reference: t.reference,
+    status,
+    amount: BigInt(t.amount),
+    fee: BigInt(t.fee ?? 0),
+    failureReason: t.failureReason ?? null,
+    completedAt: t.completedAt ? new Date(t.completedAt) : null,
+  };
 }
 
 /** Provider statuses mapped in one place. */
@@ -175,6 +211,39 @@ export class HePaidProvider implements PaymentProvider {
       );
     }
     return toWallet(res.data);
+  }
+
+  async createTransfer(input: CreateTransferInput): Promise<ProviderTransfer> {
+    const data = await this.client.post<TransferDto>(
+      '/transfers',
+      'create_transfer',
+      {
+        reference: input.reference,
+        amount: Number(input.amount),
+        currency: 'NGN',
+        recipient: input.recipient,
+        narration: input.narration,
+        sourceWallet: input.sourceWallet,
+      },
+      input.reference,
+    );
+    return toTransfer(data);
+  }
+
+  async getTransfer(reference: string): Promise<ProviderTransfer | null> {
+    const res = await this.client.get<TransferDto>(
+      `/transfers/${encodeURIComponent(reference)}`,
+      'get_transfer',
+    );
+    if (res.status === 404) return null;
+    if (res.error || !res.data) {
+      throw new ProviderUnavailableError(
+        'hepaid',
+        `get_transfer: ${res.error?.code ?? res.status}`,
+        res.status,
+      );
+    }
+    return toTransfer(res.data);
   }
 
   async listBanks(): Promise<Bank[]> {

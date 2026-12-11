@@ -84,7 +84,45 @@ export interface ResolvedAccount {
   bankName: string | null;
 }
 
+export type ProviderTransferStatus =
+  'PENDING' | 'PROCESSING' | 'SUCCEEDED' | 'FAILED' | 'REVERSED';
+
+export interface CreateTransferInput {
+  /** Our reference (prefixed); also the Idempotency-Key, so a retry never sends twice. */
+  reference: string;
+  amount: bigint;
+  recipient: {
+    bankCode: string;
+    bankName: string | null;
+    accountNumber: string;
+    accountName: string;
+  };
+  /** At most 100 characters (HePaid validation). */
+  narration: string;
+  /** The user's HePaid wallet reference the money leaves from. */
+  sourceWallet: string;
+}
+
+export interface ProviderTransfer {
+  id: string;
+  reference: string;
+  status: ProviderTransferStatus;
+  amount: bigint;
+  /** Fee taken on top of the amount (0 in test mode). */
+  fee: bigint;
+  failureReason: string | null;
+  completedAt: Date | null;
+}
+
 export interface PaymentProvider {
+  /**
+   * Sends money from a customer wallet to a bank account. Throws
+   * ProviderRejectedError for a definite refusal (nothing was sent) and
+   * ProviderUnavailableError when the outcome is unknown (GET before retrying).
+   */
+  createTransfer(input: CreateTransferInput): Promise<ProviderTransfer>;
+  /** Looks a transfer up by our reference. Null when the provider has no such transfer. */
+  getTransfer(reference: string): Promise<ProviderTransfer | null>;
   /** Banks transfers can go to (NGN). */
   listBanks(): Promise<Bank[]>;
   /**
