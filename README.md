@@ -92,6 +92,13 @@ This writes `docs/openapi.json` and regenerates `docs/postman/PaySplit.postman_c
 - **Idempotency.** Money endpoints require an `Idempotency-Key` header: a repeat with the same body returns the stored response (`Idempotent-Replayed: true`), and a different body gets `422 idempotency_key_reused`.
 - **Test money:** `npm run sandbox:credit -- <email> <kobo>` credits a user's salary account from the sandbox organisation balance (test environment only).
 
+## Wallets, beneficiaries and split rules
+
+- **Wallets** are ledger-only sub-accounts of the salary account (Savings, Rent, …). The money stays in the user's HePaid wallet; each Wallet has its own `USER_WALLET` ledger account, so its balance always comes from ledger entries. A target amount is informational only. A wallet holding money or with movements in progress can't be archived (`409 wallet_not_empty`).
+- **Beneficiaries** are saved bank accounts. Every one passes HePaid's name enquiry before it is saved; there is no "unverified" state. The bank's account name is stored, the account number is encrypted (AES-256-GCM) and only ever returned masked (`******7503`). Changing the bank details checks them again; removing a beneficiary hides it but keeps its history. `GET /banks` comes from HePaid and is cached for a day.
+- **Split rules** have one destination (a Wallet or a Beneficiary), a `FIXED` amount in kobo or a `PERCENTAGE` in basis points (`1000` = 10%), and a priority 1–10 (1 runs first; ties by creation time). Each destination has at most one live rule, enforced by a partial unique index, so a destination can get a new rule after its old one is deleted (`409 rule_exists_for_destination` returns the existing rule's id). Rules start as `DRAFT`; activating needs `TIER_2` and `confirm: true`, and editing the allocation of an active rule needs `confirm: true` too. Each rule reports `willRun` and `blockers` (draft, paused, KYC, removed destination, over the single-transfer limit), so it is never shown as working when it won't run. Saving or editing a rule never moves money.
+- **Ownership:** every query is scoped to the signed-in user; another user's wallet, beneficiary or rule is a `404`.
+
 ## Provider sandboxes
 
 ```bash
@@ -105,6 +112,7 @@ The HePaid test key is shared with other teams, so every HePaid `reference` and 
 **Sandbox limits that affect testing** (details in [`docs/provider-notes.md`](docs/provider-notes.md)):
 - The Dojah sandbox approves every selfie (liveness and face match return a fixed pass), so the liveness failure and rejection paths are built to the rules above but cannot be triggered with real sandbox responses.
 - All test users share Dojah's published sandbox NIN `70123456789` and BVN `22222222222`; these two numbers alone are exempt from the one-account-per-ID rule, and only while `DOJAH_BASE_URL` is the sandbox.
+- **Only one bank account resolves in the HePaid sandbox:** Sterling (`232`) `0068687503` ("DAMILARE SAMUEL OGUNNAIKE"). Every sandbox and demo beneficiary uses it, which is why several beneficiaries may share one account number. Other numbers answer `422 account_not_resolved`.
 - The end-to-end tests open one real HePaid sandbox wallet per run (prefixed reference). HePaid has no delete for wallets, so these stay in the shared sandbox.
 
 ## Deploy (Google Cloud Run)

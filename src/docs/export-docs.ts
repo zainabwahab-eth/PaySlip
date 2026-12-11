@@ -32,7 +32,12 @@ interface PostmanItem {
   name: string;
   item?: PostmanItem[];
   request?: {
-    url?: { raw?: string; path?: string[] };
+    method?: string;
+    url?: {
+      raw?: string;
+      path?: string[];
+      variable?: { key: string; value: string }[];
+    };
     body?: { raw?: string };
   };
   event?: { listen: string; script: { type: string; exec: string[] } }[];
@@ -66,6 +71,19 @@ const SAVE_TOKENS_SCRIPT = [
   '}',
 ];
 
+/** Saves the id of a created resource into a collection variable. */
+const saveIdScript = (variable: string) => [
+  'const body = pm.response.json();',
+  `if (body && body.success && body.data && body.data.id) pm.collectionVariables.set("${variable}", body.data.id);`,
+];
+
+/** Collection variable that holds the id for each resource path. */
+const ID_VARIABLES: [RegExp, string][] = [
+  [/wallets(\/:id)?$/, 'walletId'],
+  [/beneficiaries(\/:id)?$/, 'beneficiaryId'],
+  [/split-rules(\/:id(\/(activate|pause|resume))?)?$/, 'ruleId'],
+];
+
 function visit(items: PostmanItem[], fn: (item: PostmanItem) => void): void {
   for (const item of items) {
     fn(item);
@@ -82,6 +100,7 @@ function postProcess(collection: PostmanCollection): PostmanCollection {
     { key: 'baseUrl', value: LOCAL_BASE_URL, type: 'string' },
     { key: 'accessToken', value: '', type: 'string' },
     { key: 'refreshToken', value: '', type: 'string' },
+    ...ID_VARIABLES.map(([, key]) => ({ key, value: '', type: 'string' })),
   ];
   collection.auth = {
     type: 'bearer',
@@ -100,7 +119,54 @@ function postProcess(collection: PostmanCollection): PostmanCollection {
         },
       ];
     }
+    // Created ids are saved and reused, so the flow runs without copying ids.
+    const idVariable = ID_VARIABLES.find(([re]) => re.test(path))?.[1];
+    if (idVariable && item.request) {
+      for (const v of item.request.url?.variable ?? []) {
+        if (v.key === 'id') v.value = `{{${idVariable}}}`;
+      }
+      if (
+        item.request.method === 'POST' &&
+        !path.endsWith(':id') &&
+        !/\/(activate|pause|resume)$/.test(path)
+      ) {
+        item.event = [
+          ...(item.event ?? []).filter((e) => e.listen !== 'test'),
+          {
+            listen: 'test',
+            script: { type: 'text/javascript', exec: saveIdScript(idVariable) },
+          },
+        ];
+      }
+    }
     const body = item.request?.body;
+    // Rule examples list both allocation fields; send a valid FIXED rule for
+    // the beneficiary created just before, and a small confirmed edit.
+    if (
+      path.endsWith('split-rules') &&
+      item.request?.method === 'POST' &&
+      body
+    ) {
+      body.raw = JSON.stringify(
+        {
+          name: 'Mum monthly',
+          destinationType: 'BENEFICIARY',
+          destinationId: '{{beneficiaryId}}',
+          method: 'FIXED',
+          fixedAmount: 10000000,
+          priority: 1,
+        },
+        null,
+        2,
+      );
+    }
+    if (
+      path.endsWith('split-rules/:id') &&
+      item.request?.method === 'PATCH' &&
+      body
+    ) {
+      body.raw = JSON.stringify({ priority: 2, confirm: true }, null, 2);
+    }
     // The selfie request carries a small real JPEG (random noise, not a face)
     // so it can be sent as is. The Dojah sandbox ignores image content; in
     // production a real selfie is required.

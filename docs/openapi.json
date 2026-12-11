@@ -1510,6 +1510,1962 @@
           "Salary account"
         ]
       }
+    },
+    "/api/v1/wallets": {
+      "post": {
+        "description": "A wallet is a named portion of your salary account (Savings, Rent, …). It starts at ₦0 and receives money only through split rules. Amounts are integer kobo. Any verified email can create wallets (no KYC needed).",
+        "operationId": "WalletsController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateWalletDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/WalletDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed (`validation_failed`) or malformed request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token (`unauthorized`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authenticated but not allowed (`forbidden`, `email_not_verified`, `kyc_required`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Create a wallet",
+        "tags": [
+          "Wallets"
+        ]
+      },
+      "get": {
+        "description": "Oldest first, with balance, target progress and linked rule. `?status=archived` lists archived wallets.",
+        "operationId": "WalletsController_list",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "example": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "example": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "description": "Archived wallets are kept for history.",
+            "schema": {
+              "default": "active",
+              "type": "string",
+              "enum": [
+                "active",
+                "archived"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/WalletDto"
+                      }
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/PageMetaDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed (`validation_failed`) or malformed request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token (`unauthorized`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authenticated but not allowed (`forbidden`, `email_not_verified`, `kyc_required`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "List my wallets",
+        "tags": [
+          "Wallets"
+        ]
+      }
+    },
+    "/api/v1/wallets/{id}": {
+      "get": {
+        "description": "Balance, target progress, total allocated, total moved back to salary, pending amount, linked rule and the 10 most recent movements.",
+        "operationId": "WalletsController_detail",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/WalletDetailDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed (`validation_failed`) or malformed request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token (`unauthorized`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authenticated but not allowed (`forbidden`, `email_not_verified`, `kyc_required`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found, or not yours (`not_found`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Wallet details",
+        "tags": [
+          "Wallets"
+        ]
+      },
+      "patch": {
+        "description": "Name, category, description and target. Send `targetAmount: null` to remove the target.",
+        "operationId": "WalletsController_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateWalletDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/WalletDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed (`validation_failed`) or malformed request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token (`unauthorized`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authenticated but not allowed (`forbidden`, `email_not_verified`, `kyc_required`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found, or not yours (`not_found`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Update a wallet",
+        "tags": [
+          "Wallets"
+        ]
+      },
+      "delete": {
+        "description": "Only an empty wallet with nothing in progress can be archived; otherwise `409 wallet_not_empty`. Its split rule is deleted with it. History is kept.",
+        "operationId": "WalletsController_archive",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Validation failed (`validation_failed`) or malformed request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token (`unauthorized`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authenticated but not allowed (`forbidden`, `email_not_verified`, `kyc_required`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found, or not yours (`not_found`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicts with existing state (`conflict` or a specific code).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Archive a wallet",
+        "tags": [
+          "Wallets"
+        ]
+      }
+    },
+    "/api/v1/banks": {
+      "get": {
+        "description": "Banks a beneficiary can use, with the `code` to send. From the payment partner, cached for a day.",
+        "operationId": "BeneficiariesController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/BankDto"
+                      }
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/PageMetaDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token (`unauthorized`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authenticated but not allowed (`forbidden`, `email_not_verified`, `kyc_required`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "A dependency is unavailable (`service_unavailable`, `provider_unavailable`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Supported banks",
+        "tags": [
+          "Beneficiaries"
+        ]
+      }
+    },
+    "/api/v1/beneficiaries/resolve": {
+      "post": {
+        "description": "Asks the bank for the name on an account, to show for confirmation before saving. `422 account_not_resolved` when no account matches; `422 bank_not_supported` for an unknown bank code. **Sandbox:** only Sterling (`232`) `0068687503` resolves.",
+        "operationId": "BeneficiariesController_resolve",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResolveAccountDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ResolvedAccountDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed (`validation_failed`) or malformed request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token (`unauthorized`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authenticated but not allowed (`forbidden`, `email_not_verified`, `kyc_required`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Understood but cannot be carried out; see the specific `error.code`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded (`rate_limited`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "A dependency is unavailable (`service_unavailable`, `provider_unavailable`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Look up an account name",
+        "tags": [
+          "Beneficiaries"
+        ]
+      }
+    },
+    "/api/v1/beneficiaries": {
+      "post": {
+        "description": "Checks the account with the bank and saves the name the bank returns; an account that does not resolve is refused (`422 account_not_resolved`). Several beneficiaries may share one account. Does not send money. **Sandbox:** use Sterling (`232`) `0068687503`, the only account that resolves.",
+        "operationId": "BeneficiariesController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateBeneficiaryDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/BeneficiaryDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed (`validation_failed`) or malformed request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token (`unauthorized`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authenticated but not allowed (`forbidden`, `email_not_verified`, `kyc_required`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Understood but cannot be carried out; see the specific `error.code`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded (`rate_limited`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "A dependency is unavailable (`service_unavailable`, `provider_unavailable`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Add a beneficiary",
+        "tags": [
+          "Beneficiaries"
+        ]
+      },
+      "get": {
+        "description": "By name. Account numbers are masked.",
+        "operationId": "BeneficiariesController_findAll",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "example": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "example": 20,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/BeneficiaryDto"
+                      }
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/PageMetaDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed (`validation_failed`) or malformed request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token (`unauthorized`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authenticated but not allowed (`forbidden`, `email_not_verified`, `kyc_required`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "List my beneficiaries",
+        "tags": [
+          "Beneficiaries"
+        ]
+      }
+    },
+    "/api/v1/beneficiaries/{id}": {
+      "get": {
+        "description": "Masked account, linked rule, total sent and the 10 most recent transfers.",
+        "operationId": "BeneficiariesController_detail",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/BeneficiaryDetailDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed (`validation_failed`) or malformed request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token (`unauthorized`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authenticated but not allowed (`forbidden`, `email_not_verified`, `kyc_required`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found, or not yours (`not_found`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Beneficiary details",
+        "tags": [
+          "Beneficiaries"
+        ]
+      },
+      "patch": {
+        "description": "Name, category and narration change directly. Changing `bankCode`/`accountNumber` (send both) re-checks the account with the bank, and is refused while a transfer is in progress (`409 beneficiary_has_pending_transfers`).",
+        "operationId": "BeneficiariesController_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateBeneficiaryDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/BeneficiaryDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed (`validation_failed`) or malformed request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token (`unauthorized`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authenticated but not allowed (`forbidden`, `email_not_verified`, `kyc_required`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found, or not yours (`not_found`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicts with existing state (`conflict` or a specific code).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Understood but cannot be carried out; see the specific `error.code`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded (`rate_limited`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "A dependency is unavailable (`service_unavailable`, `provider_unavailable`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Update a beneficiary",
+        "tags": [
+          "Beneficiaries"
+        ]
+      },
+      "delete": {
+        "description": "Hides it and deletes its split rule; past transfers keep their history. Refused while a transfer is in progress (`409 beneficiary_has_pending_transfers`).",
+        "operationId": "BeneficiariesController_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Validation failed (`validation_failed`) or malformed request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token (`unauthorized`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authenticated but not allowed (`forbidden`, `email_not_verified`, `kyc_required`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found, or not yours (`not_found`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicts with existing state (`conflict` or a specific code).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Remove a beneficiary",
+        "tags": [
+          "Beneficiaries"
+        ]
+      }
+    },
+    "/api/v1/split-rules": {
+      "post": {
+        "description": "One destination (your wallet or beneficiary), FIXED kobo or PERCENTAGE basis points of the original salary, and a priority 1–10 (1 runs first). Starts as `DRAFT` and moves no money. A destination can have only one rule: a second create returns `409 rule_exists_for_destination` with `details.ruleId`. No KYC needed for drafts.",
+        "operationId": "SplitRulesController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateSplitRuleDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SplitRuleDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed (`validation_failed`) or malformed request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token (`unauthorized`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authenticated but not allowed (`forbidden`, `email_not_verified`, `kyc_required`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found, or not yours (`not_found`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicts with existing state (`conflict` or a specific code).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Create a split rule (draft)",
+        "tags": [
+          "Split rules"
+        ]
+      },
+      "get": {
+        "description": "In execution order (priority, then oldest first). Filter with `?status=all|active|paused|draft`. `willRun` and `blockers` say whether each rule will actually run on the next salary.",
+        "operationId": "SplitRulesController_list",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "example": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "example": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "all",
+              "type": "string",
+              "enum": [
+                "all",
+                "active",
+                "paused",
+                "draft"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/SplitRuleDto"
+                      }
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/PageMetaDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed (`validation_failed`) or malformed request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token (`unauthorized`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authenticated but not allowed (`forbidden`, `email_not_verified`, `kyc_required`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "List my split rules",
+        "tags": [
+          "Split rules"
+        ]
+      }
+    },
+    "/api/v1/split-rules/{id}": {
+      "get": {
+        "description": "Full configuration, destination and execution history.",
+        "operationId": "SplitRulesController_detail",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SplitRuleDetailDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed (`validation_failed`) or malformed request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token (`unauthorized`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authenticated but not allowed (`forbidden`, `email_not_verified`, `kyc_required`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found, or not yours (`not_found`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Split rule details",
+        "tags": [
+          "Split rules"
+        ]
+      },
+      "patch": {
+        "description": "Name, method and value, priority. The destination cannot change (delete and create a new rule). Changing the allocation or priority of an ACTIVE rule needs `confirm: true` (`422 confirmation_required` otherwise).",
+        "operationId": "SplitRulesController_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateSplitRuleDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SplitRuleDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed (`validation_failed`) or malformed request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token (`unauthorized`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authenticated but not allowed (`forbidden`, `email_not_verified`, `kyc_required`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found, or not yours (`not_found`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicts with existing state (`conflict` or a specific code).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Understood but cannot be carried out; see the specific `error.code`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Edit a split rule",
+        "tags": [
+          "Split rules"
+        ]
+      },
+      "delete": {
+        "description": "The rule stops running and disappears from lists; past executions and transactions are kept.",
+        "operationId": "SplitRulesController_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Validation failed (`validation_failed`) or malformed request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token (`unauthorized`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authenticated but not allowed (`forbidden`, `email_not_verified`, `kyc_required`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found, or not yours (`not_found`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Delete a split rule",
+        "tags": [
+          "Split rules"
+        ]
+      }
+    },
+    "/api/v1/split-rules/{id}/activate": {
+      "post": {
+        "description": "Turns a reviewed `DRAFT` into `ACTIVE`, so it runs on your next salary. Requires full verification (`TIER_2`; otherwise `403 kyc_required` with the next step) and `confirm: true`. Activating an active rule is a no-op.",
+        "operationId": "SplitRulesController_activate",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ActivateSplitRuleDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SplitRuleDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed (`validation_failed`) or malformed request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token (`unauthorized`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authenticated but not allowed (`forbidden`, `email_not_verified`, `kyc_required`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found, or not yours (`not_found`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicts with existing state (`conflict` or a specific code).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Activate a split rule",
+        "tags": [
+          "Split rules"
+        ]
+      }
+    },
+    "/api/v1/split-rules/{id}/pause": {
+      "post": {
+        "description": "An `ACTIVE` rule stops running from the next salary on. Pausing a paused rule is a no-op.",
+        "operationId": "SplitRulesController_pause",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SplitRuleDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed (`validation_failed`) or malformed request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token (`unauthorized`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authenticated but not allowed (`forbidden`, `email_not_verified`, `kyc_required`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found, or not yours (`not_found`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicts with existing state (`conflict` or a specific code).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Pause a split rule",
+        "tags": [
+          "Split rules"
+        ]
+      }
+    },
+    "/api/v1/split-rules/{id}/resume": {
+      "post": {
+        "description": "`PAUSED` → `ACTIVE`. Requires `TIER_2`. Resuming an active rule is a no-op.",
+        "operationId": "SplitRulesController_resume",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SplitRuleDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed (`validation_failed`) or malformed request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token (`unauthorized`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authenticated but not allowed (`forbidden`, `email_not_verified`, `kyc_required`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found, or not yours (`not_found`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicts with existing state (`conflict` or a specific code).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Resume a paused split rule",
+        "tags": [
+          "Split rules"
+        ]
+      }
     }
   },
   "info": {
@@ -1577,10 +3533,16 @@
               "salary_account_not_retryable",
               "invalid_signature",
               "idempotency_in_progress",
-              "insufficient_funds",
-              "rule_exists_for_destination",
               "idempotency_key_required",
-              "idempotency_key_reused"
+              "idempotency_key_reused",
+              "wallet_not_empty",
+              "bank_not_supported",
+              "account_not_resolved",
+              "beneficiary_has_pending_transfers",
+              "rule_exists_for_destination",
+              "rule_state_invalid",
+              "confirmation_required",
+              "insufficient_funds"
             ],
             "example": "validation_failed"
           },
@@ -2298,6 +4260,1215 @@
         },
         "required": [
           "selfieImage"
+        ]
+      },
+      "LinkedRuleDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "b7c2a3f4-1d2e-4f5a-9b8c-7d6e5f4a3b2c"
+          },
+          "name": {
+            "type": "string",
+            "example": "Trip savings"
+          },
+          "method": {
+            "type": "string",
+            "enum": [
+              "FIXED",
+              "PERCENTAGE"
+            ],
+            "example": "PERCENTAGE"
+          },
+          "fixedAmount": {
+            "type": "number",
+            "example": null,
+            "nullable": true,
+            "description": "Kobo, for FIXED rules."
+          },
+          "percentageBps": {
+            "type": "number",
+            "example": 2000,
+            "nullable": true,
+            "description": "Basis points (2000 = 20%), for PERCENTAGE rules."
+          },
+          "priority": {
+            "type": "number",
+            "example": 2
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "DRAFT",
+              "ACTIVE",
+              "PAUSED"
+            ],
+            "example": "ACTIVE"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string",
+            "example": "2026-12-11T10:00:00.000Z",
+            "description": "Last modified."
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "method",
+          "priority",
+          "status",
+          "updatedAt"
+        ]
+      },
+      "WalletDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "0f8b2c7e-4b8a-4a51-9a51-3c1e1d2f9a10"
+          },
+          "name": {
+            "type": "string",
+            "example": "Dec Trip Fund"
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "SAVINGS",
+              "EMERGENCY",
+              "RENT",
+              "BILLS",
+              "EDUCATION",
+              "TRAVEL",
+              "INVESTMENT",
+              "OTHER"
+            ],
+            "example": "TRAVEL"
+          },
+          "description": {
+            "type": "string",
+            "example": "Flights and hotel",
+            "nullable": true
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ACTIVE",
+              "ARCHIVED"
+            ],
+            "example": "ACTIVE"
+          },
+          "currency": {
+            "type": "string",
+            "example": "NGN"
+          },
+          "balance": {
+            "format": "int64",
+            "type": "integer",
+            "example": 161000000,
+            "description": "Available balance in kobo (from the ledger)."
+          },
+          "targetAmount": {
+            "type": "number",
+            "example": 200000000,
+            "nullable": true,
+            "description": "Kobo."
+          },
+          "targetProgressPercent": {
+            "type": "number",
+            "example": 80,
+            "nullable": true,
+            "description": "Whole percent of the target reached, rounded down; can pass 100. Null without a target."
+          },
+          "targetRemaining": {
+            "type": "number",
+            "example": 39000000,
+            "nullable": true,
+            "description": "Kobo still needed; 0 once reached."
+          },
+          "linkedRule": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LinkedRuleDto"
+              }
+            ]
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string",
+            "example": "2026-12-11T10:00:00.000Z"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string",
+            "example": "2026-12-11T10:00:00.000Z"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "category",
+          "status",
+          "currency",
+          "balance",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "CreateWalletDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "Dec Trip Fund",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "SAVINGS",
+              "EMERGENCY",
+              "RENT",
+              "BILLS",
+              "EDUCATION",
+              "TRAVEL",
+              "INVESTMENT",
+              "OTHER"
+            ],
+            "example": "TRAVEL"
+          },
+          "targetAmount": {
+            "type": "number",
+            "example": 150000000,
+            "description": "Optional goal in kobo (integer; 150000000 = ₦1,500,000.00). Informational only: it never locks funds or changes splits.",
+            "minimum": 1,
+            "maximum": 100000000000
+          },
+          "description": {
+            "type": "string",
+            "example": "Flights and hotel for December",
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "name",
+          "category"
+        ]
+      },
+      "WalletActivityDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "a1b2c3d4-0000-4000-8000-000000000001"
+          },
+          "reference": {
+            "type": "string",
+            "example": "PS20261211K3F9Q2ZD"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "SALARY_IN",
+              "WALLET_ALLOCATION",
+              "BENEFICIARY_TRANSFER",
+              "WALLET_TO_SALARY",
+              "FEE",
+              "REVERSAL"
+            ],
+            "example": "WALLET_ALLOCATION"
+          },
+          "direction": {
+            "type": "string",
+            "enum": [
+              "IN",
+              "OUT"
+            ],
+            "example": "IN",
+            "description": "Into or out of this wallet."
+          },
+          "amount": {
+            "format": "int64",
+            "type": "integer",
+            "example": 17000000,
+            "description": "Kobo."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "PROCESSING",
+              "SUCCESSFUL",
+              "FAILED",
+              "REVERSED"
+            ],
+            "example": "SUCCESSFUL"
+          },
+          "description": {
+            "type": "string",
+            "example": "Split from salary",
+            "nullable": true
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string",
+            "example": "2026-12-11T10:00:00.000Z"
+          }
+        },
+        "required": [
+          "id",
+          "reference",
+          "type",
+          "direction",
+          "amount",
+          "status",
+          "createdAt"
+        ]
+      },
+      "WalletDetailDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "0f8b2c7e-4b8a-4a51-9a51-3c1e1d2f9a10"
+          },
+          "name": {
+            "type": "string",
+            "example": "Dec Trip Fund"
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "SAVINGS",
+              "EMERGENCY",
+              "RENT",
+              "BILLS",
+              "EDUCATION",
+              "TRAVEL",
+              "INVESTMENT",
+              "OTHER"
+            ],
+            "example": "TRAVEL"
+          },
+          "description": {
+            "type": "string",
+            "example": "Flights and hotel",
+            "nullable": true
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ACTIVE",
+              "ARCHIVED"
+            ],
+            "example": "ACTIVE"
+          },
+          "currency": {
+            "type": "string",
+            "example": "NGN"
+          },
+          "balance": {
+            "format": "int64",
+            "type": "integer",
+            "example": 161000000,
+            "description": "Available balance in kobo (from the ledger)."
+          },
+          "targetAmount": {
+            "type": "number",
+            "example": 200000000,
+            "nullable": true,
+            "description": "Kobo."
+          },
+          "targetProgressPercent": {
+            "type": "number",
+            "example": 80,
+            "nullable": true,
+            "description": "Whole percent of the target reached, rounded down; can pass 100. Null without a target."
+          },
+          "targetRemaining": {
+            "type": "number",
+            "example": 39000000,
+            "nullable": true,
+            "description": "Kobo still needed; 0 once reached."
+          },
+          "linkedRule": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LinkedRuleDto"
+              }
+            ]
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string",
+            "example": "2026-12-11T10:00:00.000Z"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string",
+            "example": "2026-12-11T10:00:00.000Z"
+          },
+          "totalAllocated": {
+            "format": "int64",
+            "type": "integer",
+            "example": 170000000,
+            "description": "Kobo ever allocated into this wallet (successful)."
+          },
+          "totalMovedToSalary": {
+            "format": "int64",
+            "type": "integer",
+            "example": 9000000,
+            "description": "Kobo moved back to the salary account (successful)."
+          },
+          "pendingAmount": {
+            "format": "int64",
+            "type": "integer",
+            "example": 0,
+            "description": "Kobo in movements not yet final (pending or processing)."
+          },
+          "recentActivity": {
+            "description": "The 10 most recent movements.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WalletActivityDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "category",
+          "status",
+          "currency",
+          "balance",
+          "createdAt",
+          "updatedAt",
+          "totalAllocated",
+          "totalMovedToSalary",
+          "pendingAmount",
+          "recentActivity"
+        ]
+      },
+      "UpdateWalletDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "Dec Trip Fund",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "SAVINGS",
+              "EMERGENCY",
+              "RENT",
+              "BILLS",
+              "EDUCATION",
+              "TRAVEL",
+              "INVESTMENT",
+              "OTHER"
+            ],
+            "example": "TRAVEL"
+          },
+          "targetAmount": {
+            "type": "number",
+            "example": 200000000,
+            "nullable": true,
+            "description": "Goal in kobo. Send `null` to remove the target."
+          },
+          "description": {
+            "type": "string",
+            "example": "Flights and hotel",
+            "nullable": true,
+            "description": "Send `null` to clear it."
+          }
+        }
+      },
+      "BankDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "232"
+          },
+          "name": {
+            "type": "string",
+            "example": "Sterling bank"
+          },
+          "logoUrl": {
+            "type": "string",
+            "example": "https://…/sterling.png",
+            "nullable": true
+          }
+        },
+        "required": [
+          "code",
+          "name"
+        ]
+      },
+      "ResolvedAccountDto": {
+        "type": "object",
+        "properties": {
+          "bankCode": {
+            "type": "string",
+            "example": "232"
+          },
+          "bankName": {
+            "type": "string",
+            "example": "Sterling bank"
+          },
+          "accountNumber": {
+            "type": "string",
+            "example": "0068687503",
+            "description": "The number you sent, echoed back for the confirmation screen."
+          },
+          "accountName": {
+            "type": "string",
+            "example": "DAMILARE SAMUEL OGUNNAIKE",
+            "description": "Name the bank holds. Show it for confirmation before saving."
+          }
+        },
+        "required": [
+          "bankCode",
+          "bankName",
+          "accountNumber",
+          "accountName"
+        ]
+      },
+      "ResolveAccountDto": {
+        "type": "object",
+        "properties": {
+          "bankCode": {
+            "type": "string",
+            "example": "232",
+            "description": "A `code` from GET /banks."
+          },
+          "accountNumber": {
+            "type": "string",
+            "example": "0068687503",
+            "description": "10-digit account number (NUBAN)."
+          }
+        },
+        "required": [
+          "bankCode",
+          "accountNumber"
+        ]
+      },
+      "BeneficiaryDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "6a1f0c1e-9a8b-4c7d-8e6f-5a4b3c2d1e0f"
+          },
+          "name": {
+            "type": "string",
+            "example": "Mum"
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "FAMILY",
+              "PERSONAL",
+              "RENT",
+              "UTILITIES",
+              "EDUCATION",
+              "BILLS",
+              "OTHER"
+            ],
+            "example": "FAMILY"
+          },
+          "bankCode": {
+            "type": "string",
+            "example": "232"
+          },
+          "bankName": {
+            "type": "string",
+            "example": "Sterling bank"
+          },
+          "accountNumberMasked": {
+            "type": "string",
+            "example": "******7503",
+            "description": "Always masked."
+          },
+          "accountName": {
+            "type": "string",
+            "example": "DAMILARE SAMUEL OGUNNAIKE"
+          },
+          "narration": {
+            "type": "string",
+            "example": "Monthly support",
+            "nullable": true
+          },
+          "linkedRule": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LinkedRuleDto"
+              }
+            ]
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string",
+            "example": "2026-12-11T10:00:00.000Z",
+            "description": "Date added."
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string",
+            "example": "2026-12-11T10:00:00.000Z"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "category",
+          "bankCode",
+          "bankName",
+          "accountNumberMasked",
+          "accountName",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "CreateBeneficiaryDto": {
+        "type": "object",
+        "properties": {
+          "bankCode": {
+            "type": "string",
+            "example": "232",
+            "description": "A `code` from GET /banks."
+          },
+          "accountNumber": {
+            "type": "string",
+            "example": "0068687503",
+            "description": "10-digit account number (NUBAN)."
+          },
+          "name": {
+            "type": "string",
+            "example": "Mum",
+            "minLength": 1,
+            "maxLength": 60,
+            "description": "Your label for this person."
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "FAMILY",
+              "PERSONAL",
+              "RENT",
+              "UTILITIES",
+              "EDUCATION",
+              "BILLS",
+              "OTHER"
+            ],
+            "example": "FAMILY"
+          },
+          "narration": {
+            "type": "string",
+            "example": "Monthly support",
+            "maxLength": 100,
+            "description": "Shown on the recipient’s statement."
+          }
+        },
+        "required": [
+          "bankCode",
+          "accountNumber",
+          "name",
+          "category"
+        ]
+      },
+      "BeneficiaryTransferDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "a1b2c3d4-0000-4000-8000-000000000002"
+          },
+          "reference": {
+            "type": "string",
+            "example": "PS20261211K3F9Q2ZD"
+          },
+          "amount": {
+            "format": "int64",
+            "type": "integer",
+            "example": 10000000,
+            "description": "Kobo."
+          },
+          "fee": {
+            "format": "int64",
+            "type": "integer",
+            "example": 0,
+            "description": "Kobo."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "PROCESSING",
+              "SUCCESSFUL",
+              "FAILED",
+              "REVERSED"
+            ],
+            "example": "SUCCESSFUL"
+          },
+          "description": {
+            "type": "string",
+            "example": "Monthly support",
+            "nullable": true
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string",
+            "example": "2026-12-11T10:00:00.000Z"
+          }
+        },
+        "required": [
+          "id",
+          "reference",
+          "amount",
+          "fee",
+          "status",
+          "createdAt"
+        ]
+      },
+      "BeneficiaryDetailDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "6a1f0c1e-9a8b-4c7d-8e6f-5a4b3c2d1e0f"
+          },
+          "name": {
+            "type": "string",
+            "example": "Mum"
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "FAMILY",
+              "PERSONAL",
+              "RENT",
+              "UTILITIES",
+              "EDUCATION",
+              "BILLS",
+              "OTHER"
+            ],
+            "example": "FAMILY"
+          },
+          "bankCode": {
+            "type": "string",
+            "example": "232"
+          },
+          "bankName": {
+            "type": "string",
+            "example": "Sterling bank"
+          },
+          "accountNumberMasked": {
+            "type": "string",
+            "example": "******7503",
+            "description": "Always masked."
+          },
+          "accountName": {
+            "type": "string",
+            "example": "DAMILARE SAMUEL OGUNNAIKE"
+          },
+          "narration": {
+            "type": "string",
+            "example": "Monthly support",
+            "nullable": true
+          },
+          "linkedRule": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LinkedRuleDto"
+              }
+            ]
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string",
+            "example": "2026-12-11T10:00:00.000Z",
+            "description": "Date added."
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string",
+            "example": "2026-12-11T10:00:00.000Z"
+          },
+          "totalSent": {
+            "format": "int64",
+            "type": "integer",
+            "example": 161000000,
+            "description": "Kobo successfully sent to this beneficiary so far."
+          },
+          "recentTransfers": {
+            "description": "The 10 most recent transfers.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BeneficiaryTransferDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "category",
+          "bankCode",
+          "bankName",
+          "accountNumberMasked",
+          "accountName",
+          "createdAt",
+          "updatedAt",
+          "totalSent",
+          "recentTransfers"
+        ]
+      },
+      "UpdateBeneficiaryDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "Mum",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "FAMILY",
+              "PERSONAL",
+              "RENT",
+              "UTILITIES",
+              "EDUCATION",
+              "BILLS",
+              "OTHER"
+            ],
+            "example": "FAMILY"
+          },
+          "narration": {
+            "type": "string",
+            "example": "Monthly support",
+            "nullable": true,
+            "description": "Send `null` to clear it."
+          },
+          "bankCode": {
+            "type": "string",
+            "example": "232",
+            "description": "Changing bank details re-checks the account with the bank. Send both fields."
+          },
+          "accountNumber": {
+            "type": "string",
+            "example": "0068687503"
+          }
+        }
+      },
+      "RuleDestinationDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "WALLET",
+              "BENEFICIARY"
+            ],
+            "example": "BENEFICIARY"
+          },
+          "id": {
+            "type": "string",
+            "example": "6a1f0c1e-9a8b-4c7d-8e6f-5a4b3c2d1e0f"
+          },
+          "name": {
+            "type": "string",
+            "example": "Mum"
+          },
+          "category": {
+            "type": "string",
+            "example": "FAMILY",
+            "enum": [
+              "SAVINGS",
+              "EMERGENCY",
+              "RENT",
+              "BILLS",
+              "EDUCATION",
+              "TRAVEL",
+              "INVESTMENT",
+              "OTHER",
+              "FAMILY",
+              "PERSONAL",
+              "UTILITIES"
+            ]
+          },
+          "bankName": {
+            "type": "string",
+            "example": "Sterling bank",
+            "nullable": true,
+            "description": "Beneficiaries only."
+          },
+          "accountNumberMasked": {
+            "type": "string",
+            "example": "******7503",
+            "nullable": true,
+            "description": "Beneficiaries only; masked."
+          },
+          "removed": {
+            "type": "boolean",
+            "example": false,
+            "description": "The wallet was archived or the beneficiary removed."
+          }
+        },
+        "required": [
+          "type",
+          "id",
+          "name",
+          "category",
+          "removed"
+        ]
+      },
+      "SplitRuleDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "b7c2a3f4-1d2e-4f5a-9b8c-7d6e5f4a3b2c"
+          },
+          "name": {
+            "type": "string",
+            "example": "Mum monthly"
+          },
+          "destination": {
+            "$ref": "#/components/schemas/RuleDestinationDto"
+          },
+          "method": {
+            "type": "string",
+            "enum": [
+              "FIXED",
+              "PERCENTAGE"
+            ],
+            "example": "FIXED"
+          },
+          "fixedAmount": {
+            "type": "number",
+            "example": 10000000,
+            "nullable": true,
+            "description": "Kobo, for FIXED."
+          },
+          "percentageBps": {
+            "type": "number",
+            "example": null,
+            "nullable": true,
+            "description": "Basis points, for PERCENTAGE."
+          },
+          "currency": {
+            "type": "string",
+            "example": "NGN"
+          },
+          "priority": {
+            "type": "number",
+            "example": 1
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "DRAFT",
+              "ACTIVE",
+              "PAUSED"
+            ],
+            "example": "ACTIVE"
+          },
+          "willRun": {
+            "type": "boolean",
+            "example": true,
+            "description": "Whether the rule will run on the next salary. False when any `blockers` apply."
+          },
+          "blockers": {
+            "type": "array",
+            "example": [],
+            "description": "Why it will not run. `over_single_transfer_limit`: a fixed beneficiary amount above the per-transfer limit is skipped with `LIMIT_EXCEEDED`. Lack of funds is reported per execution instead.",
+            "items": {
+              "type": "string",
+              "enum": [
+                "draft",
+                "paused",
+                "kyc_required",
+                "destination_removed",
+                "over_single_transfer_limit"
+              ]
+            }
+          },
+          "activatedAt": {
+            "type": "string",
+            "example": "2026-12-11T10:00:00.000Z",
+            "nullable": true
+          },
+          "pausedAt": {
+            "type": "string",
+            "example": null,
+            "nullable": true
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string",
+            "example": "2026-12-11T10:00:00.000Z"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string",
+            "example": "2026-12-11T10:00:00.000Z",
+            "description": "Last modified."
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "destination",
+          "method",
+          "currency",
+          "priority",
+          "status",
+          "willRun",
+          "blockers",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "CreateSplitRuleDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "Mum monthly",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "destinationType": {
+            "type": "string",
+            "enum": [
+              "WALLET",
+              "BENEFICIARY"
+            ],
+            "example": "BENEFICIARY"
+          },
+          "destinationId": {
+            "type": "string",
+            "example": "6a1f0c1e-9a8b-4c7d-8e6f-5a4b3c2d1e0f",
+            "description": "Id of one of your wallets or beneficiaries (matching `destinationType`)."
+          },
+          "method": {
+            "type": "string",
+            "enum": [
+              "FIXED",
+              "PERCENTAGE"
+            ],
+            "example": "FIXED"
+          },
+          "fixedAmount": {
+            "type": "number",
+            "example": 10000000,
+            "description": "Kobo, for FIXED (10000000 = ₦100,000.00). Integer from 100 (₦1) to 100000000000."
+          },
+          "percentageBps": {
+            "type": "number",
+            "example": 1000,
+            "description": "Basis points, for PERCENTAGE: 1000 = 10%, 1250 = 12.5%, 10000 = 100%. Of the original salary amount."
+          },
+          "priority": {
+            "type": "number",
+            "example": 1,
+            "minimum": 1,
+            "maximum": 10,
+            "description": "1 runs first; ties run in creation order."
+          }
+        },
+        "required": [
+          "name",
+          "destinationType",
+          "destinationId",
+          "method",
+          "priority"
+        ]
+      },
+      "SplitRuleDetailDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "b7c2a3f4-1d2e-4f5a-9b8c-7d6e5f4a3b2c"
+          },
+          "name": {
+            "type": "string",
+            "example": "Mum monthly"
+          },
+          "destination": {
+            "$ref": "#/components/schemas/RuleDestinationDto"
+          },
+          "method": {
+            "type": "string",
+            "enum": [
+              "FIXED",
+              "PERCENTAGE"
+            ],
+            "example": "FIXED"
+          },
+          "fixedAmount": {
+            "type": "number",
+            "example": 10000000,
+            "nullable": true,
+            "description": "Kobo, for FIXED."
+          },
+          "percentageBps": {
+            "type": "number",
+            "example": null,
+            "nullable": true,
+            "description": "Basis points, for PERCENTAGE."
+          },
+          "currency": {
+            "type": "string",
+            "example": "NGN"
+          },
+          "priority": {
+            "type": "number",
+            "example": 1
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "DRAFT",
+              "ACTIVE",
+              "PAUSED"
+            ],
+            "example": "ACTIVE"
+          },
+          "willRun": {
+            "type": "boolean",
+            "example": true,
+            "description": "Whether the rule will run on the next salary. False when any `blockers` apply."
+          },
+          "blockers": {
+            "type": "array",
+            "example": [],
+            "description": "Why it will not run. `over_single_transfer_limit`: a fixed beneficiary amount above the per-transfer limit is skipped with `LIMIT_EXCEEDED`. Lack of funds is reported per execution instead.",
+            "items": {
+              "type": "string",
+              "enum": [
+                "draft",
+                "paused",
+                "kyc_required",
+                "destination_removed",
+                "over_single_transfer_limit"
+              ]
+            }
+          },
+          "activatedAt": {
+            "type": "string",
+            "example": "2026-12-11T10:00:00.000Z",
+            "nullable": true
+          },
+          "pausedAt": {
+            "type": "string",
+            "example": null,
+            "nullable": true
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string",
+            "example": "2026-12-11T10:00:00.000Z"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string",
+            "example": "2026-12-11T10:00:00.000Z",
+            "description": "Last modified."
+          },
+          "history": {
+            "example": [],
+            "description": "Past allocations made by this rule, newest first. Empty until a split has run with this rule.",
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "destination",
+          "method",
+          "currency",
+          "priority",
+          "status",
+          "willRun",
+          "blockers",
+          "createdAt",
+          "updatedAt",
+          "history"
+        ]
+      },
+      "UpdateSplitRuleDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "Mum monthly",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "method": {
+            "type": "string",
+            "enum": [
+              "FIXED",
+              "PERCENTAGE"
+            ],
+            "example": "PERCENTAGE",
+            "description": "Send with the matching value."
+          },
+          "fixedAmount": {
+            "type": "number",
+            "example": 10000000,
+            "description": "Kobo, for FIXED."
+          },
+          "percentageBps": {
+            "type": "number",
+            "example": 1500,
+            "description": "Basis points, for PERCENTAGE."
+          },
+          "priority": {
+            "type": "number",
+            "example": 2,
+            "minimum": 1,
+            "maximum": 10
+          },
+          "confirm": {
+            "type": "boolean",
+            "example": true,
+            "description": "Required (`true`) when changing the method, value or priority of an ACTIVE rule, because the change takes effect on the next salary. Otherwise `422 confirmation_required`."
+          }
+        }
+      },
+      "ActivateSplitRuleDto": {
+        "type": "object",
+        "properties": {
+          "confirm": {
+            "type": "boolean",
+            "example": true,
+            "description": "Must be `true`: you reviewed the rule and want it to run on your salary."
+          }
+        },
+        "required": [
+          "confirm"
         ]
       }
     }

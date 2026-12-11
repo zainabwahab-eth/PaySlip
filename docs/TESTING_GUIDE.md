@@ -130,3 +130,30 @@ Incoming salary is detected by a background job. In production Cloud Scheduler c
 | 9 | Postman: `POST {{baseUrl}}/api/v1/webhooks/hepaid` with any body | `404` while `HEPAID_WEBHOOK_SECRET` is empty (webhooks are off; polling is the source of truth). With a secret set, an unsigned or wrongly signed body gets `400 invalid_signature`. |
 
 The webhook path, duplicate deliveries, the ledger guards and the `Idempotency-Key` behaviour are covered by the end-to-end tests (`npm run test:e2e`), because HePaid can't send webhooks to us from the shared sandbox and no customer money endpoint exists yet.
+
+## Task 4: Wallets, beneficiaries and split rules (local)
+
+Task 4 is also tested **locally** (`npm run start:dev`, *PaySplit Local* environment). The requests are in the **Wallets**, **Beneficiaries** and **Split rules** folders. Created ids are saved automatically into `walletId`, `beneficiaryId` and `ruleId`, so run the requests in this order. Amounts are integer **kobo** (`10000000` = ₦100,000.00) and percentages are **basis points** (`1000` = 10%).
+
+**You need** a signed-in customer. Wallets, beneficiaries and draft rules only need a verified email; activating a rule needs a Task 2 customer (`TIER_2`).
+
+| Step | Request | Expect |
+|---|---|---|
+| 1 | `POST /wallets` | `201`, `balance 0`, `targetProgressPercent 0`, `linkedRule null`. |
+| 2 | `GET /wallets`, then `GET /wallets/{{walletId}}` | The wallet; details add `totalAllocated 0`, `pendingAmount 0`, `recentActivity []`. |
+| 3 | `PATCH /wallets/{{walletId}}` | `200` with the new target. Send `"targetAmount": null` to remove it. |
+| 4 | `GET /banks` | About 370 banks, including `232` Sterling bank. |
+| 5 | `POST /beneficiaries/resolve` with `232` / `0068687503` | `200`, `accountName` `DAMILARE SAMUEL OGUNNAIKE`. Try `058` / `0123456789`: `422 account_not_resolved`. Try bank `999`: `422 bank_not_supported`. |
+| 6 | `POST /beneficiaries` | `201`, `accountNumberMasked` `******7503` (the full number is never returned). **Sandbox: only Sterling `232` / `0068687503` resolves**, so use it for every beneficiary; several may share it. |
+| 7 | `GET /beneficiaries/{{beneficiaryId}}` | Masked account, `linkedRule null`, `totalSent 0`, `recentTransfers []`. |
+| 8 | `POST /split-rules` | `201` `DRAFT` rule for the beneficiary, `willRun false`, `blockers` include `draft`. Send it again: `409 rule_exists_for_destination` with `details.ruleId`. |
+| 9 | `POST /split-rules/{{ruleId}}/activate` (`"confirm": true`) | As a `TIER_0`/`TIER_1` customer: `403 kyc_required` with the next step. As a `TIER_2` customer: `200`, `ACTIVE`, `willRun true`. Without `confirm: true`: `400`. |
+| 10 | `PATCH /split-rules/{{ruleId}}` (`priority 2`, `confirm true`) | `200`. Without `confirm` on an active rule: `422 confirmation_required`. |
+| 11 | `POST …/pause`, then `…/resume` | `PAUSED` (`blockers: ["paused"]`), then `ACTIVE` again. |
+| 12 | `GET /split-rules?status=active` (also `paused`, `draft`, `all`) | Rules in execution order: priority, then oldest first. |
+| 13 | `DELETE /split-rules/{{ruleId}}` | `204`. The destination can now get a new rule. |
+| 14 | `DELETE /beneficiaries/{{beneficiaryId}}` and `DELETE /wallets/{{walletId}}` | `204`; a beneficiary's or wallet's rule is deleted with it. A wallet holding money gets `409 wallet_not_empty` (wallets get money from splits in Task 5). |
+| 15 | Ownership | Sign in as a second customer and open the first customer's `/wallets/{id}`, `/beneficiaries/{id}` or `/split-rules/{id}`: `404`. |
+
+Not testable yet: wallet balances and activity, beneficiary transfers and rule history stay empty until the split engine runs (Task 5).
+
