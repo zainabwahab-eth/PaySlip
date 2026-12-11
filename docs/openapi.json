@@ -9696,11 +9696,11 @@
         "properties": {
           "firstName": {
             "type": "string",
-            "example": "Zainab"
+            "example": "Ada"
           },
           "lastName": {
             "type": "string",
-            "example": "Wahab"
+            "example": "Obi"
           },
           "phone": {
             "type": "string",

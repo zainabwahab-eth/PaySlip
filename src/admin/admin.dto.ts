@@ -553,7 +553,7 @@ export class PayinRunDetailDto extends PayinRunDto {
 // ---------------------------------------------------------------- admin profile
 
 export class UpdateAdminProfileDto {
-  @ApiPropertyOptional({ example: 'Zainab' })
+  @ApiPropertyOptional({ example: 'Ada' })
   @IsOptional()
   @Transform(trim)
   @IsString()
@@ -561,7 +561,7 @@ export class UpdateAdminProfileDto {
   @MaxLength(60)
   firstName?: string;
 
-  @ApiPropertyOptional({ example: 'Wahab' })
+  @ApiPropertyOptional({ example: 'Obi' })
   @IsOptional()
   @Transform(trim)
   @IsString()
