@@ -110,6 +110,23 @@ This writes `docs/openapi.json` and regenerates `docs/postman/PaySplit.postman_c
 - **History:** `GET /split/executions` and `GET /split/executions/:id` give the allocation breakdown (requested and actual amounts, status, skip reason, transaction reference, transfer). `GET /split-rules/:id` shows each rule's recent allocations.
 - **Tested against the real sandbox** (`test/split.e2e-spec.ts`): salary → automatic split → wallets credited and transfer pending → settled → `SUCCESSFUL`, with our ledger equal to HePaid's real wallet balance. Also covered: processing the same salary again creates nothing; Run Now with nothing to split is refused, and an `Idempotency-Key` replay doesn't run twice. Three failures come from the sandbox itself, and each releases the funds and emails the user: `validation_failed` (a transfer under ₦1) and `insufficient_balance` (money taken out of the HePaid wallet outside PaySplit), both refused at create; and a transfer the gateway accepts and later fails (two identical transfers to the same account in a row: the second ends `Failed`, "Duplicate request"). **Not exercised against the provider:** a transfer reversed by the bank after success, and `wallet_not_active` (the sandbox produces neither). They follow the same rules and code path.
 
+## History, receipts, statements and dashboard
+
+- **Transaction history:** `GET /transactions`, newest first and paginated. Filters: `type`, `status`, `direction` (`IN` salary and returned transfers, `OUT` transfers and fees, `INTERNAL` wallet moves), `walletId`, `beneficiaryId`, and `from`/`to` (Lagos days, inclusive). `q` searches the reference and description. Each item names its counterparty (wallet, beneficiary, salary sender). `GET /transactions/:reference` adds the split and rule that created it, the provider reference, the transfer (bank, masked account), the failure reason in plain words and what happens next. Another user's reference returns 404. A transfer whose outcome is unknown stays `PENDING`/`PROCESSING` and is never shown as failed.
+- **Receipts:** `GET /transactions/:reference/receipt` returns JSON, and `?format=pdf` returns a one-page PDF (pdfkit). Receipts exist only for `SUCCESSFUL` transactions; anything else gets `422 receipt_unavailable`. The built-in PDF fonts have no naira sign, so PDFs write `NGN`.
+- **Statements:** `GET /statements?from=&to=` covers the salary balance, or one wallet with `walletId`. It is built from ledger entries: the opening balance (entries before the period), each entry with a running balance, totals, and the closing balance (opening + credits - debits). The totals therefore reconcile with the ledger. `format=csv` downloads a CSV with amounts in naira. Text cells are protected against spreadsheet formulas. The period can be at most 366 days.
+- **Dashboard:** `GET /dashboard` shows:
+  - the salary account;
+  - balances: unallocated salary, wallets, and money in transit to the bank;
+  - this month and the last six months: salary received, to wallets, to beneficiaries, fees, returned;
+  - the next expected salary date (labelled `expected`);
+  - `canRunNow` with the reason when it is false;
+  - the setup checklist, wallets, and the latest splits and transactions.
+
+  All amounts come from one grouped ledger query. Moves into wallets are not income, and a transfer counts as sent only once the bank confirms it.
+- **Email preferences:** `GET/PATCH /me/notification-preferences`. Optional emails can be turned off: salary received, split summary, transfer receipt, failed or returned transfer. Security emails (verification and reset codes, password changed, identity result, sign-up attempt) are always sent. The check is in `NotificationsService.send`, so every sender respects it.
+- **Tested against the real sandbox** (`test/history.e2e-spec.ts`): a real salary and an automatic split with one real transfer. Covers filters, detail, 404 for another user's data, JSON and PDF receipts, and statements and the dashboard equal to the ledger, both while the transfer is pending and after the bank confirms it. With the split summary turned off, the summary email is not sent but the transfer receipt is.
+
 ## Provider sandboxes
 
 ```bash

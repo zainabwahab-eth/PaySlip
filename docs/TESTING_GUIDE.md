@@ -182,3 +182,21 @@ The requests are in the **Split** folder. `{{executionId}}` is saved automatical
 | 12 | Credit a second salary in the same month (step 3 with `10000`), wait, then `GET /split/executions` | Still one `AUTO` execution: one automatic split per pay cycle. The ₦100 stays unallocated for Run Now. |
 
 **Failures, live in the sandbox.** A beneficiary rule worth under ₦1 (e.g. PERCENTAGE `1` on a small balance) makes HePaid answer `validation_failed`. The transfer is `FAILED`, the money returns to the salary balance, and you get a "Transfer … failed" email. The end-to-end tests also produce `insufficient_balance` (they take money out of the HePaid wallet outside PaySplit first). A bank reversal can't be produced in the sandbox; it is covered by the same reconciliation code (see README).
+
+## Task 6: History, receipts, statements, dashboard and email preferences (local)
+
+Run locally with `npm run start:dev` and pick the *PaySplit Local* environment (this task goes to Cloud Run with the final deploy). Use the customer from Task 5, after their split has run. The requests are in the **Transactions**, **Dashboard** and **Me** folders. Amounts are **kobo**.
+
+| Step | Request | Expect |
+|---|---|---|
+| 1 | `GET /dashboard` | `balances` (`salary` = unallocated, `wallets`, `inTransit` = transfers the bank hasn't confirmed, `total`) and `thisMonth`: `salaryReceived` is the salary only (wallet moves are not income), `toBeneficiaries` counts confirmed transfers only. Also `monthly` (6 months for the chart), `nextExpectedSalaryDate` with `label: "expected"`, `canRunNow` / `runNowBlocker`, `setup` (checklist and percent), `wallets`, `recentExecutions` and `recentTransactions`. |
+| 2 | `GET /transactions` | Every movement, newest first, with `direction` (`IN`, `OUT`, `INTERNAL`), `statusLabel` and `counterparty`. The newest reference is saved as `{{transactionReference}}`. |
+| 3 | Same request, ticking one filter at a time in the Params tab: `direction=INTERNAL` (the Wallets tab), `direction=OUT` (Transfer tab), `walletId`, `beneficiaryId` (both use the saved ids), `type`, `status`, `from`/`to`, `q` (part of a reference, or e.g. `Rent`) | Only matching rows; `meta.total` changes with them. `from` after `to` gives `400 invalid_date_range`. |
+| 4 | `GET /transactions/{{transactionReference}}` | Full detail. For a split movement: `split` (execution reference, trigger, rule name); for a transfer: `transfer` (bank, `******7503`), `providerReference`, `fee`; for a failed transfer: `failureReason` in plain words and `nextStep`. |
+| 5 | `GET /transactions/{{transactionReference}}/receipt` | A receipt (`from`, `to`, `amount`, `fee`, `total`, `completedAtLocal` in WAT) for a `SUCCESSFUL` transaction; otherwise `422 receipt_unavailable`. |
+| 6 | Step 5 with `format=pdf` ticked (Params) and **Send and Download** | A one-page PDF receipt. |
+| 7 | `GET /statements` (dates prefilled to December 2026) | `openingBalance`, `lines` (each ledger entry and the running `balance`), `totalCredits`, `totalDebits`, `closingBalance` = opening + credits - debits = your salary balance on the dashboard (for a period ending today). A transfer appears as money held (amount + fee) and, if it failed, the release back. |
+| 8 | Step 7 with `walletId` ticked | The statement for that wallet; its closing balance equals the wallet balance. |
+| 9 | Step 7 with `format=csv` ticked, **Send and Download** | A CSV that opens in a spreadsheet: header rows, the entries with Debit/Credit/Balance in naira, totals and closing balance. |
+| 10 | Sign in as another customer and repeat step 4 with the first customer's reference | `404 not_found`. |
+| 11 | `GET /me/notification-preferences`, then `PATCH` with `{"splitSummary": false}` | All optional emails start on; after the PATCH the split summary is off. `mandatory` lists the security emails that are always sent. Run another split: no summary email arrives, but the transfer receipt does. |
