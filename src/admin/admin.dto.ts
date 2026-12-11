@@ -84,6 +84,26 @@ export class AdminOverviewDto {
       'Customers who have received at least one salary (employer or test pay-in): "disbursed to N employees".',
   })
   salaryRecipients!: number;
+  @ApiProperty({
+    example: 40,
+    description:
+      '"Verification rate": verified customers out of all, whole percent.',
+  })
+  verificationRatePercent!: number;
+  @ApiProperty({
+    type: () => AdminUserDto,
+    isArray: true,
+    description:
+      '"Recent Users": the 5 newest customers (same rows as GET /admin/users).',
+  })
+  recentUsers!: AdminUserDto[];
+  @ApiProperty({
+    type: () => SalaryTransactionDto,
+    isArray: true,
+    description:
+      '"Recent Salary payment": the 5 latest confirmed salaries (same rows as GET /admin/salary-transactions).',
+  })
+  recentSalaryPayments!: SalaryTransactionDto[];
 }
 
 // ---------------------------------------------------------------- users
@@ -329,6 +349,14 @@ export class AdminBeneficiaryDto {
   @ApiProperty({ example: '******7503' }) accountNumberMasked!: string;
   @ApiProperty({ example: 'DAMILARE SAMUEL OGUNNAIKE' }) accountName!: string;
   @ApiProperty({ example: false }) deleted!: boolean;
+  @ApiPropertyOptional({
+    example: '2026-12-25',
+    nullable: true,
+    type: String,
+    description:
+      '"Next split": the next expected salary date when its rule is active.',
+  })
+  nextSplitDate!: string | null;
   @ApiProperty() createdAt!: Date;
 }
 
@@ -354,7 +382,34 @@ export class AdminRuleDto {
   @ApiProperty() createdAt!: Date;
 }
 
+export class AdminUserSummaryDto {
+  @ApiProperty({ example: 3, description: '"Active Wallet".' })
+  activeWallets!: number;
+  @ApiProperty({
+    example: 278000000,
+    description: '"Cumulative balance" of the active wallets (ledger), kobo.',
+  })
+  walletsBalance!: bigint;
+  @ApiProperty({ example: 4, description: '"Saved Beneficiaries".' })
+  beneficiaries!: number;
+  @ApiProperty({ example: 3, description: '"Across 3 categories".' })
+  beneficiaryCategories!: number;
+  @ApiProperty({ example: 3, description: '"Active Split Rule".' })
+  activeRules!: number;
+  @ApiPropertyOptional({
+    example: 25,
+    nullable: true,
+    type: Number,
+    description: '"Expected Salary Date": day of the month.',
+  })
+  expectedSalaryDay!: number | null;
+  @ApiPropertyOptional({ example: '2026-12-25', nullable: true, type: String })
+  nextExpectedSalaryDate!: string | null;
+}
+
 export class AdminUserDetailDto extends AdminUserDto {
+  @ApiProperty({ type: AdminUserSummaryDto, description: 'The header cards.' })
+  summary!: AdminUserSummaryDto;
   @ApiPropertyOptional({ nullable: true, example: '+234803****567' })
   phoneMasked!: string | null;
   @ApiPropertyOptional({ nullable: true })

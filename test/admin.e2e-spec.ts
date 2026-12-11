@@ -308,6 +308,14 @@ describe('Admin: customers, salary transactions and test pay-ins (e2e, live sand
     const after = (await as(admin).get('/admin/overview')).body.data;
     expect(after.totalTestSalary - before.totalTestSalary).toBe(SALARY);
     expect(after.totalConfirmedSalary).toBe(before.totalConfirmedSalary);
+    expect(after.recentUsers.length).toBeLessThanOrEqual(5);
+    expect(after.recentSalaryPayments[0]).toMatchObject({
+      id: payment.id,
+      user: { id: ada.id },
+    });
+    expect(after.verificationRatePercent).toBe(
+      Math.floor((after.verifiedUsers * 100) / after.totalUsers),
+    );
 
     const txns = await as(admin).get(
       `/admin/salary-transactions?userId=${ada.id}&source=ADMIN&isTest=true`,
@@ -335,6 +343,11 @@ describe('Admin: customers, salary transactions and test pay-ins (e2e, live sand
     expect(user.body.data.balances).toMatchObject({
       salary: SALARY - Math.floor(SALARY / 10),
       wallets: Math.floor(SALARY / 10),
+    });
+    expect(user.body.data.summary).toMatchObject({
+      activeWallets: 1,
+      walletsBalance: Math.floor(SALARY / 10),
+      activeRules: 1,
     });
     expect(
       await prisma.auditLog.count({

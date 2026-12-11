@@ -6,6 +6,7 @@ import { ErrorCode } from '../common/errors/error-codes.js';
 import { endOfLagosDate, startOfLagosDate } from '../common/lagos-time.js';
 import { maskTail } from '../common/masking.js';
 import { payCycleOf } from '../common/money.js';
+import { nextExpectedSalaryDate } from '../users/salary-date.js';
 import { accountId } from '../users/user.dto.js';
 import { allocatedThisMonth } from '../split-rules/allocated-this-month.js';
 import type { RequestMeta } from '../common/request-meta.js';
@@ -13,15 +14,17 @@ import { LedgerService } from '../ledger/ledger.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { ExecutionsService } from '../split-engine/executions.service.js';
 import { ExecutionListQueryDto } from '../split-engine/split.dto.js';
+import {
+  AdminUserListQueryDto,
+  SalaryTransactionQueryDto,
+} from './admin.dto.js';
 import type {
   AdminOverviewDto,
   AdminSalaryPaymentDto,
   AdminUserDetailDto,
   AdminUserDto,
-  AdminUserListQueryDto,
   SalaryTransactionDetailDto,
   SalaryTransactionDto,
-  SalaryTransactionQueryDto,
   Fields,
 } from './admin.dto.js';
 import { notSplitText, payinEligibility } from './payin-rules.js';
@@ -32,6 +35,9 @@ const ELIGIBLE: Prisma.UserWhereInput = {
   tier: 'TIER_2',
   salaryAccount: { status: 'ACTIVE' },
 };
+
+/** Rows in the overview's Recent Users and Recent Salary payment tables. */
+const RECENT = 5;
 
 const USER_INCLUDE = {
   salaryAccount: {
@@ -113,6 +119,17 @@ export class AdminUsersService {
         where: { ...customers, salaryPayments: { some: {} } },
       }),
     ]);
+    const [recentUsers, recentPayments] = await Promise.all([
+      this.listUsers(
+        Object.assign(new AdminUserListQueryDto(), { page: 1, limit: RECENT }),
+      ),
+      this.listSalaryTransactions(
+        Object.assign(new SalaryTransactionQueryDto(), {
+          page: 1,
+          limit: RECENT,
+        }),
+      ),
+    ]);
     return {
       totalUsers: total,
       verifiedUsers: verified,
@@ -124,6 +141,9 @@ export class AdminUsersService {
       totalTestSalary: test._sum.amount ?? 0n,
       salaryPayments: payments,
       payinRuns: runs,
+      verificationRatePercent: total ? Math.floor((verified * 100) / total) : 0,
+      recentUsers: recentUsers.items,
+      recentSalaryPayments: recentPayments.items,
     };
   }
 
@@ -218,8 +238,35 @@ export class AdminUsersService {
     });
 
     const k = user.kycVerification;
+    const now = new Date();
+    const nextSalary = user.expectedSalaryDay
+      ? nextExpectedSalaryDate(user.expectedSalaryDay, now)
+      : null;
+    const liveRules = user.splitRules.filter((r) => r.deletedAt === null);
+    const activeWallets = user.wallets.filter((w) => w.status === 'ACTIVE');
+    const liveBeneficiaries = user.beneficiaries.filter(
+      (b) => b.deletedAt === null,
+    );
+    const activeRuleFor = new Set(
+      liveRules
+        .filter((r) => r.status === 'ACTIVE' && r.beneficiaryId)
+        .map((r) => r.beneficiaryId),
+    );
     return {
       ...toAdminUser(user, totals),
+      summary: {
+        activeWallets: activeWallets.length,
+        walletsBalance: activeWallets.reduce(
+          (sum, w) => sum + (w.ledgerAccount?.balance ?? 0n),
+          0n,
+        ),
+        beneficiaries: liveBeneficiaries.length,
+        beneficiaryCategories: new Set(liveBeneficiaries.map((b) => b.category))
+          .size,
+        activeRules: liveRules.filter((r) => r.status === 'ACTIVE').length,
+        expectedSalaryDay: user.expectedSalaryDay,
+        nextExpectedSalaryDate: nextSalary,
+      },
       phoneMasked: user.phone ? maskTail(user.phone, 3) : null,
       lastLoginAt: user.lastLoginAt,
       kyc: {
@@ -256,6 +303,8 @@ export class AdminUsersService {
         accountNumberMasked: b.accountNumberMasked,
         accountName: b.accountName,
         deleted: b.deletedAt !== null,
+        nextSplitDate:
+          b.deletedAt === null && activeRuleFor.has(b.id) ? nextSalary : null,
         createdAt: b.createdAt,
       })),
       rules: user.splitRules.map((r) => ({
