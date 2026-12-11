@@ -166,6 +166,49 @@ describe('KYC and salary account (e2e)', () => {
     expect(got.body.data).toEqual(set.body.data);
   });
 
+  it('saves the salary income source (employer, monthly salary, payday)', async () => {
+    const empty = await call('get', '/me/salary-income').expect(200);
+    expect(empty.body.data).toMatchObject({
+      employerName: null,
+      monthlySalaryAmount: null,
+      complete: false,
+    });
+    await call('patch', '/me/salary-income', {}).expect(400);
+    await call('patch', '/me/salary-income', {
+      monthlySalaryAmount: 12.5,
+    }).expect(400); // kobo are whole numbers
+    await call('patch', '/me/salary-income', {
+      monthlySalaryAmount: 0,
+    }).expect(400);
+    const set = await call('patch', '/me/salary-income', {
+      employerName: '  Talent Nation ',
+      monthlySalaryAmount: 60000000,
+      expectedSalaryDay: 25,
+    }).expect(200);
+    expect(set.body.data).toMatchObject({
+      employerName: 'Talent Nation',
+      monthlySalaryAmount: 60000000,
+      expectedSalaryDay: 25,
+      complete: true,
+      isEstimate: true,
+    });
+    // A partial update keeps the other fields.
+    const partial = await call('patch', '/me/salary-income', {
+      expectedSalaryDay: 28,
+    }).expect(200);
+    expect(partial.body.data).toMatchObject({
+      employerName: 'Talent Nation',
+      monthlySalaryAmount: 60000000,
+      expectedSalaryDay: 28,
+    });
+    const me = await call('get', '/me').expect(200);
+    expect(me.body.data).toMatchObject({
+      employerName: 'Talent Nation',
+      monthlySalaryAmount: 60000000,
+      expectedSalaryDay: 28,
+    });
+  });
+
   it('the selfie step is not available before the ID is verified', async () => {
     const res = await call('post', '/kyc/liveness', {
       selfieImage: SELFIE,

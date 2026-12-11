@@ -33,27 +33,31 @@ enum Tier {
 }
 
 model User {
-  id                String    @id @default(uuid()) @db.Uuid
-  firstName         String
-  lastName          String
+  id                  String    @id @default(uuid()) @db.Uuid
+  firstName           String
+  lastName            String
   /// Stored lowercase.
-  email             String    @unique
-  passwordHash      String
-  role              UserRole  @default(USER)
-  emailVerifiedAt   DateTime?
+  email               String    @unique
+  passwordHash        String
+  role                UserRole  @default(USER)
+  emailVerifiedAt     DateTime?
   /// ISO 3166-1 alpha-2, e.g. "NG".
-  country           String?
+  country             String?
   /// E.164, e.g. "+2348031234567".
-  phone             String?
+  phone               String?
   /// Day of month 1-31; display only, never triggers a split.
-  expectedSalaryDay Int?
-  kycStatus         KycStatus @default(NOT_STARTED)
-  tier              Tier      @default(TIER_0)
-  lastLoginAt       DateTime?
+  expectedSalaryDay   Int?
+  /// Declared by the user (salary setup step 1). Informational: splits always use the amount that arrives.
+  employerName        String?
+  /// Kobo. Declared monthly salary; informational, used for previews before the first salary arrives.
+  monthlySalaryAmount BigInt?
+  kycStatus           KycStatus @default(NOT_STARTED)
+  tier                Tier      @default(TIER_0)
+  lastLoginAt         DateTime?
   /// Bumped on password reset; access tokens issued before it are rejected.
-  passwordChangedAt DateTime?
-  createdAt         DateTime  @default(now())
-  updatedAt         DateTime  @updatedAt
+  passwordChangedAt   DateTime?
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
 
   verificationCodes      VerificationCode[]
   refreshTokens          RefreshToken[]

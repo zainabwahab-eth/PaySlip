@@ -1,6 +1,15 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
-import { IsInt, IsString, Matches, Max, MaxLength, Min } from 'class-validator';
+import {
+  IsInt,
+  IsOptional,
+  IsString,
+  Matches,
+  Max,
+  MaxLength,
+  Min,
+  MinLength,
+} from 'class-validator';
 
 export class UpdateProfileDto {
   @ApiProperty({
@@ -65,4 +74,71 @@ export class NextSalaryDateDto {
   })
   isEstimate!: boolean;
   @ApiProperty({ example: 'Africa/Lagos' }) timeZone!: string;
+}
+
+/** ₦1,000,000,000 in kobo: a generous ceiling that still catches a typo in units. */
+export const MAX_MONTHLY_SALARY_KOBO = 100_000_000_000;
+
+export class UpdateSalaryIncomeDto {
+  @ApiPropertyOptional({
+    example: 'Talent Nation',
+    description: 'Who pays the salary (salary setup, "Employer").',
+  })
+  @IsOptional()
+  @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
+  @IsString()
+  @MinLength(2)
+  @MaxLength(100)
+  employerName?: string;
+
+  @ApiPropertyOptional({
+    example: 60000000,
+    minimum: 100,
+    maximum: MAX_MONTHLY_SALARY_KOBO,
+    description:
+      'Usual monthly salary in kobo (60000000 = ₦600,000.00). Informational: previews use it until the first ' +
+      'salary arrives, but splits always use the amount that actually arrives.',
+  })
+  @IsOptional()
+  @IsInt()
+  @Min(100)
+  @Max(MAX_MONTHLY_SALARY_KOBO)
+  monthlySalaryAmount?: number;
+
+  @ApiPropertyOptional({
+    example: 25,
+    minimum: 1,
+    maximum: 31,
+    description:
+      'Expected payday of the month. Months without that day use their last day.',
+  })
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(31)
+  expectedSalaryDay?: number;
+}
+
+export class SalaryIncomeDto extends NextSalaryDateDto {
+  @ApiPropertyOptional({
+    example: 'Talent Nation',
+    nullable: true,
+    type: String,
+  })
+  employerName!: string | null;
+
+  @ApiPropertyOptional({
+    example: 60000000,
+    nullable: true,
+    type: Number,
+    description: 'Kobo. As declared by the user.',
+  })
+  monthlySalaryAmount!: bigint | null;
+
+  @ApiProperty({
+    example: true,
+    description:
+      'Employer, monthly salary amount and payday are all set (salary setup step 1 done).',
+  })
+  complete!: boolean;
 }

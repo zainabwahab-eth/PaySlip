@@ -11,8 +11,10 @@ import type { RequestMeta } from '../common/request-meta.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import {
   NextSalaryDateDto,
+  SalaryIncomeDto,
   UpdateProfileDto,
   UpdateSalaryDateDto,
+  UpdateSalaryIncomeDto,
 } from './profile.dto.js';
 import { toUserDto, UserDto } from './user.dto.js';
 import { UsersService } from './users.service.js';
@@ -72,6 +74,37 @@ export class MeController {
     @Body() dto: UpdateSalaryDateDto,
   ): Promise<NextSalaryDateDto> {
     return this.users.setSalaryDay(user.id, dto.expectedSalaryDay);
+  }
+
+  @Get('salary-income')
+  @ApiOperation({
+    summary: 'Salary income source',
+    description:
+      'Salary setup step 1 ("Salary Income Source"): employer, usual monthly salary (kobo) and expected payday, ' +
+      'with the next expected salary date. `complete` is true once all three are set. All informational: splits ' +
+      'run when salary actually arrives, on the amount that arrives.',
+  })
+  @ApiOkEnvelope(SalaryIncomeDto)
+  @ApiErrorResponses(401, 403)
+  salaryIncome(@CurrentUser() user: AuthUser): Promise<SalaryIncomeDto> {
+    return this.users.salaryIncome(user.id);
+  }
+
+  @Patch('salary-income')
+  @ApiOperation({
+    summary: 'Set salary income source',
+    description:
+      'Saves the employer, usual monthly salary (kobo) and expected payday of month. Send any of the three; at ' +
+      'least one is required. The salary setup screen sends all three.',
+  })
+  @ApiOkEnvelope(SalaryIncomeDto)
+  @ApiErrorResponses(400, 401, 403)
+  updateSalaryIncome(
+    @CurrentUser() user: AuthUser,
+    @Body() dto: UpdateSalaryIncomeDto,
+    @ReqMeta() meta: RequestMeta,
+  ): Promise<SalaryIncomeDto> {
+    return this.users.updateSalaryIncome(user.id, dto, meta);
   }
 
   @Get('next-salary-date')

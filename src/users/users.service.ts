@@ -3,10 +3,14 @@ import { AuditAction, AuditService } from '../audit/audit.service.js';
 import { AppException } from '../common/errors/app.exception.js';
 import { ErrorCode } from '../common/errors/error-codes.js';
 import type { RequestMeta } from '../common/request-meta.js';
-import type { User } from '../generated/prisma/client.js';
+import type { Prisma, User } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { normalisePhone } from './phone.js';
-import type { NextSalaryDateDto } from './profile.dto.js';
+import type {
+  NextSalaryDateDto,
+  SalaryIncomeDto,
+  UpdateSalaryIncomeDto,
+} from './profile.dto.js';
 import { nextExpectedSalaryDate, SALARY_TIME_ZONE } from './salary-date.js';
 
 @Injectable()
@@ -87,6 +91,50 @@ export class UsersService {
     return toNextSalaryDate(day);
   }
 
+  async salaryIncome(userId: string): Promise<SalaryIncomeDto> {
+    const user = await this.prisma.user.findUniqueOrThrow({
+      where: { id: userId },
+    });
+    return toSalaryIncome(user);
+  }
+
+  async updateSalaryIncome(
+    userId: string,
+    dto: UpdateSalaryIncomeDto,
+    meta: RequestMeta,
+  ): Promise<SalaryIncomeDto> {
+    const data: Prisma.UserUpdateInput = {};
+    if (dto.employerName !== undefined) data.employerName = dto.employerName;
+    if (dto.monthlySalaryAmount !== undefined)
+      data.monthlySalaryAmount = BigInt(dto.monthlySalaryAmount);
+    if (dto.expectedSalaryDay !== undefined)
+      data.expectedSalaryDay = dto.expectedSalaryDay;
+    if (!Object.keys(data).length) {
+      throw new AppException(
+        ErrorCode.VALIDATION_FAILED,
+        'Send at least one of employerName, monthlySalaryAmount, expectedSalaryDay.',
+        HttpStatus.BAD_REQUEST,
+      );
+    }
+    const user = await this.prisma.$transaction(async (tx) => {
+      const updated = await tx.user.update({ where: { id: userId }, data });
+      await this.audit.record(
+        {
+          action: AuditAction.PROFILE_UPDATED,
+          actorId: userId,
+          actorRole: 'USER',
+          targetType: 'User',
+          targetId: userId,
+          metadata: { fields: Object.keys(data) },
+          meta,
+        },
+        tx,
+      );
+      return updated;
+    });
+    return toSalaryIncome(user);
+  }
+
   async nextSalaryDate(userId: string): Promise<NextSalaryDateDto> {
     const user = await this.prisma.user.findUniqueOrThrow({
       where: { id: userId },
@@ -95,10 +143,26 @@ export class UsersService {
   }
 }
 
+export function toSalaryIncome(user: {
+  employerName: string | null;
+  monthlySalaryAmount: bigint | null;
+  expectedSalaryDay: number | null;
+}): SalaryIncomeDto {
+  return {
+    ...toNextSalaryDate(user.expectedSalaryDay),
+    employerName: user.employerName,
+    monthlySalaryAmount: user.monthlySalaryAmount,
+    complete:
+      user.employerName !== null &&
+      user.monthlySalaryAmount !== null &&
+      user.expectedSalaryDay !== null,
+  };
+}
+
 export function toNextSalaryDate(
   day: number | null,
   now = new Date(),
-): NextSalaryDateDto {
+): { [K in keyof NextSalaryDateDto]: NextSalaryDateDto[K] } {
   const next = day ? nextExpectedSalaryDate(day, now) : null;
   return {
     expectedSalaryDay: day,

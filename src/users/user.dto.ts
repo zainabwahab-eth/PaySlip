@@ -25,6 +25,19 @@ export class UserDto {
       'Expected salary day of month (1-31). Display only; never triggers a split.',
   })
   expectedSalaryDay!: number | null;
+  @ApiPropertyOptional({
+    example: 'Talent Nation',
+    nullable: true,
+    type: String,
+  })
+  employerName!: string | null;
+  @ApiPropertyOptional({
+    example: 60000000,
+    nullable: true,
+    type: Number,
+    description: 'Declared monthly salary in kobo. Informational.',
+  })
+  monthlySalaryAmount!: bigint | null;
   @ApiProperty({ enum: KycStatus, example: 'NOT_STARTED' })
   kycStatus!: KycStatus;
   @ApiProperty({
@@ -48,6 +61,8 @@ export function toUserDto(user: {
   country: string | null;
   phone: string | null;
   expectedSalaryDay: number | null;
+  employerName: string | null;
+  monthlySalaryAmount: bigint | null;
   kycStatus: KycStatus;
   tier: Tier;
   createdAt: Date;
@@ -62,6 +77,8 @@ export function toUserDto(user: {
     country: user.country,
     phone: user.phone,
     expectedSalaryDay: user.expectedSalaryDay,
+    employerName: user.employerName,
+    monthlySalaryAmount: user.monthlySalaryAmount,
     kycStatus: user.kycStatus,
     tier: user.tier,
     createdAt: user.createdAt.toISOString(),
