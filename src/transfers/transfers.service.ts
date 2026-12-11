@@ -10,6 +10,7 @@ import {
 } from '../notifications/notifications.service.js';
 import {
   transferFailedEmail,
+  transferReceiptEmail,
   transferReversedEmail,
 } from '../notifications/templates.js';
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -41,6 +42,7 @@ const EXISTS_CODES = new Set(['duplicate_reference']);
 type Followup =
   | { kind: 'failed'; transferId: string; reason: string }
   | { kind: 'reversed'; transferId: string }
+  | { kind: 'receipt'; transferId: string }
   | { kind: 'summary'; executionId: string };
 
 const FAILURE_TEXT: Record<string, string> = {
@@ -283,7 +285,10 @@ export class TransfersService {
         case 'PROCESSING':
           break;
         case 'SUCCEEDED':
-          if (status === 'SUBMITTED') await this.settle(tx, fresh, remote);
+          if (status === 'SUBMITTED') {
+            await this.settle(tx, fresh, remote);
+            out.push({ kind: 'receipt', transferId: t.id });
+          }
           break;
         case 'FAILED':
           if (status === 'SUBMITTED') {
@@ -634,9 +639,27 @@ export class TransfersService {
           include: {
             user: { select: { email: true, firstName: true } },
             beneficiary: { select: { name: true } },
+            transaction: { select: { reference: true } },
           },
         });
-        if (f.kind === 'failed') {
+        if (f.kind === 'receipt') {
+          await this.notifications.send({
+            userId: t.userId,
+            to: t.user.email,
+            type: NotificationType.TRANSFER_RECEIPT,
+            dedupeKey: `transfer_receipt:${t.id}`,
+            email: transferReceiptEmail({
+              firstName: t.user.firstName,
+              amount: formatNaira(t.amount),
+              fee: formatNaira(t.fee ?? t.feeReserved),
+              beneficiaryName: t.beneficiary.name,
+              bankName: t.bankName,
+              accountNumberMasked: t.accountNumberMasked,
+              reference: t.transaction.reference,
+              completedAt: t.completedAt ?? new Date(),
+            }),
+          });
+        } else if (f.kind === 'failed') {
           await this.notifications.send({
             userId: t.userId,
             to: t.user.email,

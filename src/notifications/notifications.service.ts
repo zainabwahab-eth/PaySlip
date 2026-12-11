@@ -16,9 +16,21 @@ export const NotificationType = {
   SPLIT_SUMMARY: 'SPLIT_SUMMARY',
   TRANSFER_FAILED: 'TRANSFER_FAILED',
   TRANSFER_REVERSED: 'TRANSFER_REVERSED',
+  TRANSFER_RECEIPT: 'TRANSFER_RECEIPT',
 } as const;
 export type NotificationType =
   (typeof NotificationType)[keyof typeof NotificationType];
+
+/** Preference field each optional email is controlled by. Types not listed here are mandatory. */
+export const OPTIONAL_EMAILS = {
+  SALARY_RECEIVED: 'salaryReceived',
+  SPLIT_SUMMARY: 'splitSummary',
+  TRANSFER_RECEIPT: 'transferReceipt',
+  TRANSFER_FAILED: 'transferFailed',
+  TRANSFER_REVERSED: 'transferFailed',
+} as const satisfies Partial<Record<NotificationType, string>>;
+export type PreferenceField =
+  (typeof OPTIONAL_EMAILS)[keyof typeof OPTIONAL_EMAILS];
 
 export interface SendRequest {
   userId: string | null;
@@ -29,7 +41,7 @@ export interface SendRequest {
   email: RenderedEmail;
 }
 
-export type SendOutcome = 'sent' | 'duplicate' | 'failed';
+export type SendOutcome = 'sent' | 'duplicate' | 'failed' | 'opted_out';
 
 /**
  * Sends transactional email through Resend and records each one. A failed
@@ -46,6 +58,9 @@ export class NotificationsService {
   ) {}
 
   async send(req: SendRequest): Promise<SendOutcome> {
+    if (req.userId && (await this.optedOut(req.userId, req.type))) {
+      return 'opted_out';
+    }
     let notificationId: string;
     try {
       const row = await this.prisma.notification.create({
@@ -101,5 +116,20 @@ export class NotificationsService {
       });
       return 'failed';
     }
+  }
+
+  /** True when `type` is optional and the user turned it off. */
+  private async optedOut(
+    userId: string,
+    type: NotificationType,
+  ): Promise<boolean> {
+    const field = (OPTIONAL_EMAILS as Partial<Record<string, PreferenceField>>)[
+      type
+    ];
+    if (!field) return false;
+    const pref = await this.prisma.notificationPreference.findUnique({
+      where: { userId },
+    });
+    return pref ? !pref[field] : false;
   }
 }

@@ -55,19 +55,20 @@ model User {
   createdAt         DateTime  @default(now())
   updatedAt         DateTime  @updatedAt
 
-  verificationCodes VerificationCode[]
-  refreshTokens     RefreshToken[]
-  notifications     Notification[]
-  kycVerification   KycVerification?
-  salaryAccount     SalaryAccount?
-  ledgerAccounts    LedgerAccount[]
-  transactions      Transaction[]
-  salaryPayments    SalaryPayment[]
-  wallets           Wallet[]
-  beneficiaries     Beneficiary[]
-  splitRules        SplitRule[]
-  splitExecutions   SplitExecution[]
-  transfers         Transfer[]
+  verificationCodes      VerificationCode[]
+  refreshTokens          RefreshToken[]
+  notifications          Notification[]
+  notificationPreference NotificationPreference?
+  kycVerification        KycVerification?
+  salaryAccount          SalaryAccount?
+  ledgerAccounts         LedgerAccount[]
+  transactions           Transaction[]
+  salaryPayments         SalaryPayment[]
+  wallets                Wallet[]
+  beneficiaries          Beneficiary[]
+  splitRules             SplitRule[]
+  splitExecutions        SplitExecution[]
+  transfers              Transfer[]
 
   @@index([role])
   @@index([kycStatus])
@@ -139,6 +140,19 @@ model AuditLog {
   @@index([actorId, createdAt])
   @@index([action, createdAt])
   @@index([targetType, targetId])
+}
+
+/// Optional emails a user can turn off. Security emails (verification codes,
+/// password changes, KYC results, account notices) are always sent.
+/// No row means every optional email is on.
+model NotificationPreference {
+  userId          String   @id @db.Uuid
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  salaryReceived  Boolean  @default(true)
+  splitSummary    Boolean  @default(true)
+  transferReceipt Boolean  @default(true)
+  transferFailed  Boolean  @default(true)
+  updatedAt       DateTime @updatedAt
 }
 
 enum NotificationStatus {

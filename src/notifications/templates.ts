@@ -1,3 +1,4 @@
+import { formatLagosDateTime } from '../common/lagos-time.js';
 /**
  * Plain, inline-styled transactional emails. Every template returns HTML and a
  * text version. Never put identity numbers or account numbers in an email.
@@ -233,5 +234,30 @@ export function transferReversedEmail(
 <p>The amount is back in your salary balance. The transfer fee, if any, is not refunded by the bank.</p>`,
     ),
     text: `Hi ${firstName},\n\nThe receiving bank sent back your transfer of ${amount} to ${beneficiaryName}.\n\nThe amount is back in your salary balance. The transfer fee, if any, is not refunded by the bank.`,
+  };
+}
+
+export function transferReceiptEmail(r: {
+  firstName: string;
+  amount: string;
+  fee: string;
+  beneficiaryName: string;
+  bankName: string;
+  accountNumberMasked: string;
+  reference: string;
+  completedAt: Date;
+}): RenderedEmail {
+  const when = formatLagosDateTime(r.completedAt);
+  const to = `${r.beneficiaryName} (${r.bankName} ${r.accountNumberMasked})`;
+  return {
+    subject: `Receipt: ${r.amount} sent to ${r.beneficiaryName}`,
+    html: layout(
+      'Transfer receipt',
+      `<p>Hi ${escapeHtml(r.firstName)},</p>
+<p>Your transfer of <strong>${escapeHtml(r.amount)}</strong> to ${escapeHtml(to)} was completed on ${escapeHtml(when)}.</p>
+<p>Fee: ${escapeHtml(r.fee)}<br>Reference: ${escapeHtml(r.reference)}</p>
+<p>You can download a PDF receipt from your transaction history in PaySplit.</p>`,
+    ),
+    text: `Hi ${r.firstName},\n\nYour transfer of ${r.amount} to ${to} was completed on ${when}.\n\nFee: ${r.fee}\nReference: ${r.reference}\n\nYou can download a PDF receipt from your transaction history in PaySplit.`,
   };
 }
