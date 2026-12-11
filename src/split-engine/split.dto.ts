@@ -318,3 +318,81 @@ export class RuleHistoryEntryDto {
   })
   transactionReference!: string | null;
 }
+
+export class PartitionRuleDto {
+  @ApiProperty({ example: '9b1d2c3e-4f5a-4b6c-8d7e-9f0a1b2c3d4e' })
+  ruleId!: string;
+  @ApiProperty({ example: 'Rent 10%' })
+  ruleName!: string;
+  @ApiProperty({ enum: ['WALLET', 'BENEFICIARY'], example: 'WALLET' })
+  destinationType!: string;
+  @ApiProperty({ example: 'Rent' })
+  destinationName!: string;
+  @ApiProperty({ enum: AllocationMethod, example: 'PERCENTAGE' })
+  method!: AllocationMethod;
+  @ApiPropertyOptional({ example: null, nullable: true, type: Number })
+  fixedAmount!: bigint | null;
+  @ApiPropertyOptional({ example: 1000, nullable: true, type: Number })
+  percentageBps!: number | null;
+  @ApiProperty({
+    example: 8500000,
+    description: 'Kobo this rule takes from the baseline (0 when skipped).',
+  })
+  amount!: bigint;
+  @ApiProperty({
+    example: 10,
+    description: 'Whole percent of the baseline (a bar segment).',
+  })
+  percent!: number;
+  @ApiPropertyOptional({
+    enum: SkipReason,
+    nullable: true,
+    example: null,
+    description: 'Why this rule would take nothing from a salary this size.',
+  })
+  skipReason!: SkipReason | null;
+}
+
+export class SalaryPartitionDto {
+  @ApiPropertyOptional({
+    enum: ['DECLARED_SALARY', 'LAST_SALARY'],
+    nullable: true,
+    example: 'DECLARED_SALARY',
+    description:
+      'Where the baseline comes from: the monthly salary on the profile, else the last salary received. Null when neither exists (everything is 0).',
+  })
+  basis!: 'DECLARED_SALARY' | 'LAST_SALARY' | null;
+  @ApiProperty({ example: 85000000, description: '"Monthly Salary Baseline".' })
+  baseline!: bigint;
+  @ApiProperty({ example: 47750000, description: '"Wallets".' })
+  toWallets!: bigint;
+  @ApiProperty({ example: 13500000, description: '"Beneficiaries".' })
+  toBeneficiaries!: bigint;
+  @ApiProperty({
+    example: 5000,
+    description: 'Estimated transfer fees held for beneficiary transfers.',
+  })
+  estimatedFees!: bigint;
+  @ApiProperty({
+    example: 61255000,
+    description: '"Total Allocated": wallets + beneficiaries + fees.',
+  })
+  totalAllocated!: bigint;
+  @ApiProperty({
+    example: 23745000,
+    description:
+      '"Spend Account Remainder" / "Total Unallocated": what stays in the salary balance.',
+  })
+  remainder!: bigint;
+  @ApiProperty({ example: 72, description: '"72% of Salary".' })
+  percentAllocated!: number;
+  @ApiProperty({
+    example: 28,
+    description: '"28% Left for Living" (100 - percentAllocated).',
+  })
+  percentLeft!: number;
+  @ApiProperty({ example: 6, description: 'Active rules ("6 Split running").' })
+  activeRules!: number;
+  @ApiProperty({ type: PartitionRuleDto, isArray: true })
+  rules!: PartitionRuleDto[];
+}

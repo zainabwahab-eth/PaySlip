@@ -30,6 +30,8 @@ import {
   SplitRuleListQueryDto,
   UpdateSplitRuleDto,
 } from './split-rule.dto.js';
+import { SplitEngineService } from '../split-engine/split-engine.service.js';
+import { SalaryPartitionDto } from '../split-engine/split.dto.js';
 import { SplitRulesService } from './split-rules.service.js';
 
 const uuid = new ParseUUIDPipe({ version: '4' });
@@ -38,7 +40,10 @@ const uuid = new ParseUUIDPipe({ version: '4' });
 @ApiBearerAuth('access-token')
 @Controller('split-rules')
 export class SplitRulesController {
-  constructor(private readonly rules: SplitRulesService) {}
+  constructor(
+    private readonly rules: SplitRulesService,
+    private readonly engine: SplitEngineService,
+  ) {}
 
   @Post()
   @ApiOperation({
@@ -82,6 +87,22 @@ export class SplitRulesController {
       q.q,
     );
     return new Paginated(items, { page: q.page, limit: q.limit, total });
+  }
+
+  @Get('summary')
+  @ApiOperation({
+    summary: 'Salary partition (rules summary)',
+    description:
+      'What your active rules take from a month\'s salary: the "Monthly Salary Baseline" (your declared monthly ' +
+      'salary, else the last salary received), wallets, beneficiaries, "Total Allocated", the "Spend Account ' +
+      'Remainder" / "Total Unallocated", the "% of Salary" and one segment per rule for the progress bar. ' +
+      'Uses the same calculation as a real split, so a rule that would not fit shows 0 and its `skipReason`. ' +
+      'A plan: it moves nothing. For money actually allocated this month see `allocatedThisMonth` on each rule.',
+  })
+  @ApiOkEnvelope(SalaryPartitionDto)
+  @ApiErrorResponses(401, 403)
+  summary(@CurrentUser() user: AuthUser): Promise<SalaryPartitionDto> {
+    return this.engine.partition(user.id);
   }
 
   @Get(':id')

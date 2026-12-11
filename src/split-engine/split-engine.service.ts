@@ -37,6 +37,7 @@ import {
 import type {
   PreviewBasis,
   SplitExecutionDetailDto,
+  SalaryPartitionDto,
   SplitPreviewDto,
 } from './split.dto.js';
 
@@ -246,6 +247,64 @@ export class SplitEngineService {
   }
 
   // ---------------------------------------------------------------- preview
+
+  /**
+   * The Salary Partition (home donut, Split Rules summary): what the active
+   * rules take from a month's salary. The baseline is the declared monthly
+   * salary, else the last salary received. Same calculation as a real split
+   * (priority order, percentages rounded down, a rule that does not fit is
+   * skipped), so the plan never promises more than a split would do.
+   */
+  async partition(userId: string): Promise<SalaryPartitionDto> {
+    const user = await this.prisma.user.findUniqueOrThrow({
+      where: { id: userId },
+      select: { monthlySalaryAmount: true },
+    });
+    const last = user.monthlySalaryAmount
+      ? null
+      : await this.prisma.salaryPayment.findFirst({
+          where: { userId },
+          select: { id: true },
+        });
+    const basis = user.monthlySalaryAmount
+      ? ('DECLARED_SALARY' as const)
+      : last
+        ? ('LAST_SALARY' as const)
+        : null;
+    const p = await this.preview(
+      userId,
+      basis ?? 'DECLARED_SALARY',
+      basis ? undefined : 0n,
+    );
+    const baseline = p.baseAmount;
+    const pct = (part: bigint) =>
+      baseline > 0n ? Number((part * 100n) / baseline) : 0;
+    const percentAllocated = pct(p.totalAllocated);
+    return {
+      basis,
+      baseline,
+      toWallets: p.totalToWallets,
+      toBeneficiaries: p.totalToBeneficiaries,
+      estimatedFees: p.totalFees,
+      totalAllocated: p.totalAllocated,
+      remainder: p.remaining,
+      percentAllocated,
+      percentLeft: baseline > 0n ? 100 - percentAllocated : 0,
+      activeRules: p.activeRules,
+      rules: p.allocations.map((a) => ({
+        ruleId: a.ruleId,
+        ruleName: a.ruleName,
+        destinationType: a.destination.type,
+        destinationName: a.destination.name,
+        method: a.method,
+        fixedAmount: a.fixedAmount,
+        percentageBps: a.percentageBps,
+        amount: a.amount,
+        percent: pct(a.amount),
+        skipReason: a.skipReason,
+      })),
+    };
+  }
 
   /**
    * `amount` overrides the basis (the admin pay-in preview: what a salary of
