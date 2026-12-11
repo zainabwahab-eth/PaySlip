@@ -35,9 +35,13 @@ type Row = Prisma.TransactionGetPayload<{
 /** The list item as a plain object type (the DTO classes only describe the shape). */
 type TransactionView = { [K in keyof TransactionDto]: TransactionDto[K] };
 
+interface Party {
+  name: string;
+  category: string;
+}
 interface Names {
-  wallets: Map<string, string>;
-  beneficiaries: Map<string, string>;
+  wallets: Map<string, Party>;
+  beneficiaries: Map<string, Party>;
 }
 
 /** Read side of transactions: history, detail and receipts (PRD FR-22, FR-23). */
@@ -225,27 +229,40 @@ export class TransactionQueryService {
         HttpStatus.BAD_REQUEST,
       );
     }
-    let types: TransactionType[] | undefined = q.direction
-      ? TYPES_BY_DIRECTION[q.direction]
-      : undefined;
+    // With a wallet or beneficiary, IN/OUT are relative to it (money into the
+    // wallet is INTERNAL for the user but IN for the wallet's activity tab).
+    const relative = Boolean(q.walletId || q.beneficiaryId);
+    let types: TransactionType[] | undefined =
+      q.direction && !(relative && q.direction !== 'INTERNAL')
+        ? TYPES_BY_DIRECTION[q.direction]
+        : undefined;
     if (q.type) types = types ? types.filter((t) => t === q.type) : [q.type];
 
     const and: Prisma.TransactionWhereInput[] = [];
-    if (q.walletId) {
-      and.push({
-        OR: [
-          { destinationType: 'WALLET', destinationId: q.walletId },
-          { sourceType: 'WALLET', sourceId: q.walletId },
-        ],
-      });
-    }
-    if (q.beneficiaryId) {
-      and.push({
-        OR: [
-          { destinationType: 'BENEFICIARY', destinationId: q.beneficiaryId },
-          { sourceType: 'BENEFICIARY', sourceId: q.beneficiaryId },
-        ],
-      });
+    const into = (kind: string, id: string) => ({
+      destinationType: kind,
+      destinationId: id,
+    });
+    const outOf = (kind: string, id: string) => ({
+      sourceType: kind,
+      sourceId: id,
+    });
+    for (const [kind, id] of [
+      ['WALLET', q.walletId],
+      ['BENEFICIARY', q.beneficiaryId],
+    ] as const) {
+      if (!id) continue;
+      // A wallet receives allocations (IN) and pays out to salary (OUT); a
+      // beneficiary receives transfers (OUT from the user) and returns them (IN).
+      const inbound = kind === 'WALLET' ? into(kind, id) : outOf(kind, id);
+      const outbound = kind === 'WALLET' ? outOf(kind, id) : into(kind, id);
+      and.push(
+        q.direction === 'IN'
+          ? inbound
+          : q.direction === 'OUT'
+            ? outbound
+            : { OR: [inbound, outbound] },
+      );
     }
     if (q.q) {
       and.push({
@@ -305,19 +322,26 @@ export class TransactionQueryService {
       walletIds.length
         ? this.prisma.wallet.findMany({
             where: { id: { in: walletIds } },
-            select: { id: true, name: true },
+            select: { id: true, name: true, category: true },
           })
         : [],
       beneficiaryIds.length
         ? this.prisma.beneficiary.findMany({
             where: { id: { in: beneficiaryIds } },
-            select: { id: true, name: true },
+            select: { id: true, name: true, category: true },
           })
         : [],
     ]);
     return {
-      wallets: new Map(wallets.map((w) => [w.id, w.name])),
-      beneficiaries: new Map(beneficiaries.map((b) => [b.id, b.name])),
+      wallets: new Map(
+        wallets.map((w) => [w.id, { name: w.name, category: w.category }]),
+      ),
+      beneficiaries: new Map(
+        beneficiaries.map((b) => [
+          b.id,
+          { name: b.name, category: b.category },
+        ]),
+      ),
     };
   }
 }
@@ -329,6 +353,7 @@ function counterparty(t: Row, n: Names): CounterpartyDto {
         type: 'EXTERNAL',
         id: null,
         name: t.salaryPayment?.senderName ?? 'Salary',
+        category: 'SALARY',
       };
     case 'WALLET_ALLOCATION':
       return wallet(t.destinationId, n);
@@ -339,20 +364,33 @@ function counterparty(t: Row, n: Names): CounterpartyDto {
     case 'REVERSAL':
       return beneficiary(t.sourceId, n);
     case 'FEE':
-      return { type: 'PROVIDER', id: null, name: 'Transfer fee' };
+      return {
+        type: 'PROVIDER',
+        id: null,
+        name: 'Transfer fee',
+        category: 'FEES',
+      };
   }
 }
 
-const wallet = (id: string | null, n: Names): CounterpartyDto => ({
-  type: 'WALLET',
-  id,
-  name: (id && n.wallets.get(id)) ?? 'Wallet',
-});
-const beneficiary = (id: string | null, n: Names): CounterpartyDto => ({
-  type: 'BENEFICIARY',
-  id,
-  name: (id && n.beneficiaries.get(id)) ?? 'Beneficiary',
-});
+const wallet = (id: string | null, n: Names): CounterpartyDto => {
+  const p = id ? n.wallets.get(id) : undefined;
+  return {
+    type: 'WALLET',
+    id,
+    name: p?.name ?? 'Wallet',
+    category: p?.category ?? null,
+  };
+};
+const beneficiary = (id: string | null, n: Names): CounterpartyDto => {
+  const p = id ? n.beneficiaries.get(id) : undefined;
+  return {
+    type: 'BENEFICIARY',
+    id,
+    name: p?.name ?? 'Beneficiary',
+    category: p?.category ?? null,
+  };
+};
 
 function notFound(): AppException {
   return new AppException(

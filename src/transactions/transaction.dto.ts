@@ -46,7 +46,10 @@ export class TransactionListQueryDto extends PageQueryDto {
     enum: DIRECTIONS,
     description:
       '`IN` money that arrived (salary, returned transfers), `OUT` money that left (transfers, fees), ' +
-      '`INTERNAL` moves between your salary balance and your wallets. The history tabs: Wallets = INTERNAL, Transfer = OUT.',
+      '`INTERNAL` moves between your salary balance and your wallets. The history tabs: Wallets = INTERNAL, Transfer = OUT. ' +
+      'With `walletId` or `beneficiaryId`, the direction is relative to that wallet or beneficiary (the wallet ' +
+      'activity tabs): `IN` = money into the wallet (allocations) or back from the beneficiary (returned transfers), ' +
+      '`OUT` = money out of the wallet (moved to salary) or sent to the beneficiary.',
   })
   @IsOptional()
   @IsIn(DIRECTIONS)
@@ -105,6 +108,14 @@ export class CounterpartyDto {
   id!: string | null;
   @ApiProperty({ example: 'Landlord' })
   name!: string;
+  @ApiPropertyOptional({
+    example: 'RENT',
+    nullable: true,
+    type: String,
+    description:
+      'The wallet or beneficiary category (e.g. `SAVINGS`, `FAMILY`); `SALARY` for salary, `FEES` for transfer fees.',
+  })
+  category!: string | null;
 }
 
 export class TransactionDto {
