@@ -17,6 +17,7 @@ import type { RequestMeta } from '../common/request-meta.js';
 import { AppConfigService } from '../config/app-config.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { ExecutionsService } from '../split-engine/executions.service.js';
+import { allocatedThisMonth } from './allocated-this-month.js';
 import type {
   CreateSplitRuleDto,
   SplitRuleDetailDto,
@@ -128,11 +129,19 @@ export class SplitRulesService {
     status: 'all' | 'active' | 'paused' | 'draft',
     skip: number,
     take: number,
+    q?: string,
   ): Promise<{ items: SplitRuleDto[]; total: number }> {
-    const where = {
+    const where: Prisma.SplitRuleWhereInput = {
       userId,
       deletedAt: null,
       ...(STATUS_FILTER[status] && { status: STATUS_FILTER[status] }),
+      ...(q && {
+        OR: [
+          { name: { contains: q, mode: 'insensitive' } },
+          { wallet: { name: { contains: q, mode: 'insensitive' } } },
+          { beneficiary: { name: { contains: q, mode: 'insensitive' } } },
+        ],
+      }),
     };
     const [rows, total] = await this.prisma.$transaction([
       this.prisma.splitRule.findMany({
@@ -145,7 +154,14 @@ export class SplitRulesService {
       }),
       this.prisma.splitRule.count({ where }),
     ]);
-    return { items: rows.map((r) => this.toDto(r, tier)), total };
+    const allocated = await allocatedThisMonth(
+      this.prisma,
+      rows.map((r) => r.id),
+    );
+    return {
+      items: rows.map((r) => this.toDto(r, tier, allocated.get(r.id))),
+      total,
+    };
   }
 
   async detail(
@@ -154,7 +170,7 @@ export class SplitRulesService {
     id: string,
   ): Promise<SplitRuleDetailDto> {
     const rule = await this.findOwned(userId, id);
-    return Object.assign(this.toDto(rule, tier), {
+    return Object.assign(await this.one(rule, tier), {
       history: await this.executions.ruleHistory(rule.id),
     });
   }
@@ -219,7 +235,7 @@ export class SplitRulesService {
       },
     });
     if (res.count === 0) throw concurrentChange();
-    return this.toDto(await this.findOwned(userId, id), tier);
+    return this.one(await this.findOwned(userId, id), tier);
   }
 
   /** activate (DRAFT → ACTIVE), pause (ACTIVE → PAUSED), resume (PAUSED → ACTIVE). Repeats are harmless. */
@@ -232,7 +248,7 @@ export class SplitRulesService {
   ): Promise<SplitRuleDto> {
     const rule = await this.findOwned(userId, id);
     const next = nextRuleStatus(rule.status, action);
-    if (next === 'same') return this.toDto(rule, tier);
+    if (next === 'same') return this.one(rule, tier);
     if (next === 'invalid') {
       throw new AppException(
         ErrorCode.RULE_STATE_INVALID,
@@ -273,7 +289,7 @@ export class SplitRulesService {
         tx,
       );
     });
-    return this.toDto(await this.findOwned(userId, id), tier);
+    return this.one(await this.findOwned(userId, id), tier);
   }
 
   /** Soft delete: the rule stops running; past executions keep their snapshot of it. */
@@ -341,7 +357,17 @@ export class SplitRulesService {
     }
   }
 
-  toDto(r: RuleWithDestination, tier: Tier): SplitRuleDto {
+  /** One rule with its allocations this month. */
+  private async one(r: RuleWithDestination, tier: Tier): Promise<SplitRuleDto> {
+    const allocated = await allocatedThisMonth(this.prisma, [r.id]);
+    return this.toDto(r, tier, allocated.get(r.id));
+  }
+
+  toDto(
+    r: RuleWithDestination,
+    tier: Tier,
+    allocated: bigint = 0n,
+  ): SplitRuleDto {
     const w = r.wallet;
     const b = r.beneficiary;
     const removed = w ? w.status !== 'ACTIVE' : b ? b.deletedAt !== null : true;
@@ -376,6 +402,7 @@ export class SplitRulesService {
       status: r.status,
       willRun: blockers.length === 0,
       blockers,
+      allocatedThisMonth: allocated,
       activatedAt: r.activatedAt,
       pausedAt: r.pausedAt,
       createdAt: r.createdAt,

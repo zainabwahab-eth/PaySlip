@@ -75,6 +75,7 @@ export class SplitRulesController {
       q.status,
       q.skip,
       q.limit,
+      q.q,
     );
     return new Paginated(items, { page: q.page, limit: q.limit, total });
   }

@@ -11,6 +11,7 @@ import {
   IsUUID,
   Length,
   Max,
+  MaxLength,
   Min,
 } from 'class-validator';
 import {
@@ -157,6 +158,16 @@ export class SplitRuleListQueryDto extends PageQueryDto {
   @IsOptional()
   @IsIn(['all', 'active', 'paused', 'draft'])
   status: 'all' | 'active' | 'paused' | 'draft' = 'all';
+
+  @ApiPropertyOptional({
+    example: 'rent',
+    description: 'Rule name or destination name contains (case-insensitive).',
+  })
+  @IsOptional()
+  @Transform(trim)
+  @IsString()
+  @MaxLength(100)
+  q?: string;
 }
 
 export class RuleDestinationDto {
@@ -240,6 +251,12 @@ export class SplitRuleDto {
       'skipped with `LIMIT_EXCEEDED`. Lack of funds is reported per execution instead.',
   })
   blockers!: RuleBlocker[];
+  @ApiProperty({
+    example: 8500000,
+    description:
+      'Kobo this rule allocated this calendar month (Africa/Lagos), counting only successful allocations.',
+  })
+  allocatedThisMonth!: bigint;
   @ApiPropertyOptional({
     example: '2026-12-11T10:00:00.000Z',
     nullable: true,
