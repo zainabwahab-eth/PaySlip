@@ -8,6 +8,9 @@ const base = {
   JWT_ACCESS_SECRET: 'x'.repeat(32),
   RESEND_API_KEY: 're_test',
   EMAIL_FROM: 'team@mail.example.com',
+  FIELD_ENCRYPTION_KEY: Buffer.alloc(32, 7).toString('base64'),
+  DOJAH_APP_ID: 'app',
+  DOJAH_SECRET_KEY: 'test_sk',
 };
 
 describe('validateEnv', () => {
@@ -17,10 +20,23 @@ describe('validateEnv', () => {
     expect(env.TRANSFER_SINGLE_LIMIT_KOBO).toBe(100_000_000n);
     expect(env.TRANSFER_FEE_ESTIMATE_KOBO).toBe(0n);
     expect(env.CORS_ORIGINS).toEqual([]);
+    expect(env.KYC_FACE_MATCH_MIN_CONFIDENCE).toBe(90);
+  });
+
+  it('rejects an encryption key that is not 32 bytes', () => {
+    expect(() =>
+      validateEnv({
+        ...base,
+        FIELD_ENCRYPTION_KEY: Buffer.alloc(16).toString('base64'),
+      }),
+    ).toThrow(/FIELD_ENCRYPTION_KEY/);
   });
 
   it('parses money limits as BigInt kobo, never floats', () => {
-    const env = validateEnv({ ...base, TRANSFER_DAILY_LIMIT_KOBO: '500000000' });
+    const env = validateEnv({
+      ...base,
+      TRANSFER_DAILY_LIMIT_KOBO: '500000000',
+    });
     expect(typeof env.TRANSFER_DAILY_LIMIT_KOBO).toBe('bigint');
   });
 
@@ -38,9 +54,9 @@ describe('validateEnv', () => {
   });
 
   it('lists every missing required variable without echoing values', () => {
-    expect(() => validateEnv({ HEPAID_SECRET_KEY: 'hp_test_sk_secret' })).toThrow(
-      /DATABASE_URL[\s\S]*HEPAID_BASE_URL[\s\S]*HEPAID_REF_PREFIX/,
-    );
+    expect(() =>
+      validateEnv({ HEPAID_SECRET_KEY: 'hp_test_sk_secret' }),
+    ).toThrow(/DATABASE_URL[\s\S]*HEPAID_BASE_URL[\s\S]*HEPAID_REF_PREFIX/);
     try {
       validateEnv({ HEPAID_SECRET_KEY: 'hp_test_sk_secret' });
     } catch (e) {
@@ -49,18 +65,24 @@ describe('validateEnv', () => {
   });
 
   it('rejects a reference prefix HePaid would refuse', () => {
-    expect(() => validateEnv({ ...base, HEPAID_REF_PREFIX: 'bad prefix!' })).toThrow(
-      /HEPAID_REF_PREFIX/,
-    );
+    expect(() =>
+      validateEnv({ ...base, HEPAID_REF_PREFIX: 'bad prefix!' }),
+    ).toThrow(/HEPAID_REF_PREFIX/);
   });
 
   it('gives a bare sender address the PaySplit display name', () => {
-    expect(validateEnv(base).EMAIL_FROM).toBe('PaySplit <team@mail.example.com>');
-    expect(validateEnv({ ...base, EMAIL_FROM: 'Pay <a@b.co>' }).EMAIL_FROM).toBe('Pay <a@b.co>');
+    expect(validateEnv(base).EMAIL_FROM).toBe(
+      'PaySplit <team@mail.example.com>',
+    );
+    expect(
+      validateEnv({ ...base, EMAIL_FROM: 'Pay <a@b.co>' }).EMAIL_FROM,
+    ).toBe('Pay <a@b.co>');
   });
 
   it('rejects a short JWT secret', () => {
-    expect(() => validateEnv({ ...base, JWT_ACCESS_SECRET: 'short' })).toThrow(/JWT_ACCESS_SECRET/);
+    expect(() => validateEnv({ ...base, JWT_ACCESS_SECRET: 'short' })).toThrow(
+      /JWT_ACCESS_SECRET/,
+    );
   });
 
   it('rejects negative money limits', () => {

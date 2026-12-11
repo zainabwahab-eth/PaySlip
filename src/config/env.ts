@@ -40,7 +40,14 @@ export const envSchema = z.object({
   /** Access-token lifetime in seconds (default 15 minutes). */
   JWT_ACCESS_TTL_SECONDS: z.coerce.number().int().positive().default(900),
   REFRESH_TOKEN_TTL_DAYS: z.coerce.number().int().positive().default(7),
-  FIELD_ENCRYPTION_KEY: optionalSecret,
+  /** 32 random bytes, base64 (`openssl rand -base64 32`). Encrypts identity numbers at rest. */
+  FIELD_ENCRYPTION_KEY: z
+    .string()
+    .trim()
+    .refine(
+      (v) => Buffer.from(v, 'base64').length === 32,
+      'must be 32 bytes, base64-encoded',
+    ),
   CRON_SECRET: optionalSecret,
 
   // Email
@@ -54,8 +61,14 @@ export const envSchema = z.object({
 
   // KYC (Task 2)
   DOJAH_BASE_URL: z.url().default('https://sandbox.dojah.io'),
-  DOJAH_APP_ID: optionalSecret,
-  DOJAH_SECRET_KEY: optionalSecret,
+  DOJAH_APP_ID: requiredString,
+  DOJAH_SECRET_KEY: requiredString,
+  /** Minimum Dojah liveness probability (0-100) for a selfie to count as a live person. */
+  KYC_LIVENESS_MIN_PROBABILITY: z.coerce.number().min(50).max(100).default(90),
+  /** Minimum selfie-to-ID face match confidence (0-100). */
+  KYC_FACE_MATCH_MIN_CONFIDENCE: z.coerce.number().min(50).max(100).default(90),
+  /** Failed liveness attempts allowed before KYC is rejected. */
+  KYC_MAX_LIVENESS_ATTEMPTS: z.coerce.number().int().min(1).max(10).default(5),
 
   // Payments
   HEPAID_BASE_URL: z.url(),
