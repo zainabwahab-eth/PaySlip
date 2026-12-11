@@ -29,6 +29,10 @@ export class PrismaService extends PrismaClient implements OnModuleDestroy {
         // Cloud Run runs a single small instance; keep the pool modest.
         max: 5,
       }),
+      // Prisma's defaults (2 s to start, 5 s to finish) are tight on a slow
+      // link: a sign-in or a wallet creation runs ~20 round trips. Near the
+      // database (Cloud Run, ~13 ms) transactions take well under a second.
+      transactionOptions: { maxWait: 10_000, timeout: 20_000 },
     });
   }
 
