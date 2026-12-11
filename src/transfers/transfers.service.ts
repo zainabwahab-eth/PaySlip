@@ -32,6 +32,7 @@ const RECHECK_AFTER_MS = 20_000;
 /** A queued transfer with no live job for this long is picked up by the reconciler. */
 const STUCK_QUEUED_MS = 2 * 60_000;
 const BATCH = 25;
+const TX_OPTIONS = { maxWait: 10_000, timeout: 30_000 };
 
 /** Provider codes that mean "a transfer with this reference already exists": read it instead. */
 const EXISTS_CODES = new Set(['duplicate_reference']);
@@ -318,7 +319,7 @@ export class TransfersService {
       if (becameFinal)
         out.push({ kind: 'summary', executionId: allocation.executionId });
       return out;
-    });
+    }, TX_OPTIONS);
     await this.runFollowups(followups);
   }
 
@@ -345,7 +346,7 @@ export class TransfersService {
       if (becameFinal)
         out.push({ kind: 'summary', executionId: allocation.executionId });
       return out;
-    });
+    }, TX_OPTIONS);
     await this.runFollowups(followups);
   }
 

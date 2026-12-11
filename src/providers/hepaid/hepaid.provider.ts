@@ -33,6 +33,7 @@ interface WalletDto {
     }[];
   } | null;
   failureReason: string | null;
+  balance?: { available: number; inTransit: number } | null;
 }
 
 interface MovementDto {
@@ -101,6 +102,12 @@ function toWallet(w: WalletDto): ProviderWallet {
       accountName: a.accountName,
     })),
     failureReason: w.failureReason,
+    balance: w.balance
+      ? {
+          available: BigInt(w.balance.available),
+          inTransit: BigInt(w.balance.inTransit),
+        }
+      : null,
   };
 }
 

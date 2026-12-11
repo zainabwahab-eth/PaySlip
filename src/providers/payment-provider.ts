@@ -23,6 +23,8 @@ export interface ProviderWallet {
   accountName: string | null;
   accounts: FundingAccount[];
   failureReason: string | null;
+  /** Kobo that can leave now, and kobo on its way out (transfers not final yet). */
+  balance: { available: bigint; inTransit: bigint } | null;
 }
 
 export interface CreateWalletInput {
