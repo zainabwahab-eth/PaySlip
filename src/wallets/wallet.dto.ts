@@ -10,6 +10,7 @@ import {
   Max,
   MaxLength,
   Min,
+  Matches,
   ValidateIf,
 } from 'class-validator';
 import {
@@ -61,6 +62,23 @@ export class CreateWalletDto {
   @IsString()
   @MaxLength(200)
   description?: string;
+
+  @ApiPropertyOptional({
+    example: '#1FA463',
+    nullable: true,
+    type: String,
+    description:
+      'Accent colour as #RRGGBB (the "Accent Color" picker). Omit or send `null` to use the default for the category.',
+  })
+  @IsOptional()
+  @Transform(({ value }) =>
+    typeof value === 'string' ? value.trim().toUpperCase() : value,
+  )
+  @ValidateIf((_o, v) => v !== null && v !== undefined)
+  @Matches(/^#[0-9A-F]{6}$/, {
+    message: 'color must be a hex colour like #1FA463',
+  })
+  color?: string | null;
 }
 
 export class UpdateWalletDto {
@@ -103,6 +121,23 @@ export class UpdateWalletDto {
   @IsString()
   @MaxLength(200)
   description?: string | null;
+
+  @ApiPropertyOptional({
+    example: '#1FA463',
+    nullable: true,
+    type: String,
+    description:
+      'Accent colour as #RRGGBB (the "Accent Color" picker). Omit or send `null` to use the default for the category.',
+  })
+  @IsOptional()
+  @Transform(({ value }) =>
+    typeof value === 'string' ? value.trim().toUpperCase() : value,
+  )
+  @ValidateIf((_o, v) => v !== null && v !== undefined)
+  @Matches(/^#[0-9A-F]{6}$/, {
+    message: 'color must be a hex colour like #1FA463',
+  })
+  color?: string | null;
 }
 
 export class WalletListQueryDto extends PageQueryDto {
@@ -156,6 +191,14 @@ export class WalletDto {
     type: String,
   })
   description!: string | null;
+  @ApiPropertyOptional({
+    example: '#1FA463',
+    nullable: true,
+    type: String,
+    description:
+      'Accent colour (#RRGGBB); null = the default for the category.',
+  })
+  color!: string | null;
   @ApiProperty({ enum: WalletStatus, example: 'ACTIVE' }) status!: WalletStatus;
   @ApiProperty({ example: 'NGN' }) currency!: string;
   @ApiProperty({
