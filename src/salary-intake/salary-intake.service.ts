@@ -72,14 +72,26 @@ export class SalaryIntakeService {
 
     try {
       const payment = await this.prisma.$transaction(async (tx) => {
+        // A credit an administrator started (test pay-in) is recorded through
+        // the same path, but marked as test money and linked to its run.
+        const payin = await tx.adminPayinRun.findFirst({
+          where: {
+            providerReference: input.providerReference,
+            userId: input.salaryAccount.userId,
+          },
+          select: { id: true },
+        });
+        const source: SalarySource = payin ? 'ADMIN' : input.source;
         const transaction = await this.transactions.create(tx, {
           userId: input.salaryAccount.userId,
           type: 'SALARY_IN',
           status: 'SUCCESSFUL',
           amount: input.amount,
-          description: input.senderName
-            ? `Salary from ${input.senderName}`
-            : 'Salary received',
+          description: payin
+            ? 'Test salary (admin pay-in)'
+            : input.senderName
+              ? `Salary from ${input.senderName}`
+              : 'Salary received',
           sourceType: 'EXTERNAL',
           destinationType: 'SALARY_ACCOUNT',
           destinationId: input.salaryAccount.id,
@@ -97,10 +109,21 @@ export class SalaryIntakeService {
             senderName: input.senderName,
             receivedAt: input.receivedAt,
             payCycle: payCycleOf(input.receivedAt),
-            source: input.source,
+            source,
+            isTest: payin !== null,
             transactionId: transaction.id,
           },
         });
+        if (payin) {
+          await tx.adminPayinRun.update({
+            where: { id: payin.id },
+            data: {
+              status: 'CONFIRMED',
+              salaryPaymentId: payment.id,
+              confirmedAt: new Date(),
+            },
+          });
+        }
         const [clearing, salary] = await Promise.all([
           this.ledger.providerClearing(tx),
           this.ledger.userSalary(tx, input.salaryAccount.userId),
@@ -123,7 +146,7 @@ export class SalaryIntakeService {
         return payment;
       });
       this.logger.log(
-        { salaryPaymentId: payment.id, source: input.source },
+        { salaryPaymentId: payment.id, source: payment.source },
         'Salary credit recorded',
       );
       return { created: true, payment };

@@ -97,10 +97,18 @@ export class SalaryIntakeJobs implements OnModuleInit {
         }),
       ),
     });
-    await this.engine.runAuto(payment.id);
+    const result = await this.engine.runAuto(payment.id);
     await this.prisma.salaryPayment.update({
       where: { id: payment.id },
-      data: { status: 'PROCESSED', processedAt: new Date() },
+      data: {
+        status: 'PROCESSED',
+        processedAt: new Date(),
+        // Kept so the salary (and an admin pay-in) can say why it wasn't split.
+        ...(!result.ran &&
+          result.reason !== 'already_split' && {
+            splitSkipReason: result.reason,
+          }),
+      },
     });
   }
 

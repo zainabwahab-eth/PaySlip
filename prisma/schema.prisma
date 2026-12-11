@@ -69,6 +69,8 @@ model User {
   splitRules             SplitRule[]
   splitExecutions        SplitExecution[]
   transfers              Transfer[]
+  payinsInitiated        AdminPayinRun[]         @relation("PayinAdmin")
+  payinsReceived         AdminPayinRun[]         @relation("PayinUser")
 
   @@index([role])
   @@index([kycStatus])
@@ -153,6 +155,48 @@ model NotificationPreference {
   transferReceipt Boolean  @default(true)
   transferFailed  Boolean  @default(true)
   updatedAt       DateTime @updatedAt
+}
+
+enum PayinStatus {
+  /// Credit request sent (or about to be); outcome not known yet.
+  SUBMITTING
+  /// HePaid accepted the credit; waiting for salary intake to record it.
+  SUBMITTED
+  /// Salary intake recorded the credit as a salary payment.
+  CONFIRMED
+  /// HePaid refused the credit.
+  FAILED
+}
+
+/// A test salary pay-in started by an administrator (PRD FR-32): a real
+/// HePaid credit from the organisation balance, confirmed by salary intake.
+model AdminPayinRun {
+  id                String         @id @default(uuid()) @db.Uuid
+  /// Shown to admins, e.g. PI20261211K3F9Q2ZD.
+  reference         String         @unique
+  adminId           String         @db.Uuid
+  admin             User           @relation("PayinAdmin", fields: [adminId], references: [id], onDelete: Restrict)
+  userId            String         @db.Uuid
+  user              User           @relation("PayinUser", fields: [userId], references: [id], onDelete: Restrict)
+  /// The admin's Idempotency-Key; a retry with it reuses this run and its HePaid reference.
+  idempotencyKey    String
+  /// Submitted amount in kobo.
+  amount            BigInt
+  /// HePaid credit reference (prefixed) and Idempotency-Key.
+  providerReference String         @unique
+  providerStatus    String?
+  status            PayinStatus    @default(SUBMITTING)
+  failureReason     String?
+  salaryPaymentId   String?        @unique @db.Uuid
+  salaryPayment     SalaryPayment? @relation(fields: [salaryPaymentId], references: [id], onDelete: Restrict)
+  submittedAt       DateTime?
+  confirmedAt       DateTime?
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
+
+  @@unique([adminId, idempotencyKey])
+  @@index([userId, createdAt])
+  @@index([createdAt])
 }
 
 enum NotificationStatus {
@@ -418,6 +462,9 @@ model SalaryPayment {
   transactionId      String              @unique @db.Uuid
   transaction        Transaction         @relation(fields: [transactionId], references: [id], onDelete: Restrict)
   splitExecutions    SplitExecution[]
+  /// Why the automatic split did not run (e.g. cycle_already_split), when it didn't.
+  splitSkipReason    String?
+  adminPayinRun      AdminPayinRun?
   createdAt          DateTime            @default(now())
 
   @@unique([salaryAccountId, providerReference])

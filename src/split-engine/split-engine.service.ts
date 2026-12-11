@@ -243,9 +243,14 @@ export class SplitEngineService {
 
   // ---------------------------------------------------------------- preview
 
+  /**
+   * `amount` overrides the basis (the admin pay-in preview: what a salary of
+   * that size would do, with the same calculation as a real split).
+   */
   async preview(
     userId: string,
     basis: PreviewBasis = 'UNALLOCATED',
+    override?: bigint,
   ): Promise<SplitPreviewDto> {
     const [user, rules, salaryAccount, lastSalary] = await Promise.all([
       this.prisma.user.findUniqueOrThrow({
@@ -265,7 +270,8 @@ export class SplitEngineService {
     ]);
     const unallocated = salaryAccount?.balance ?? 0n;
     const amount =
-      basis === 'LAST_SALARY' ? (lastSalary?.amount ?? 0n) : unallocated;
+      override ??
+      (basis === 'LAST_SALARY' ? (lastSalary?.amount ?? 0n) : unallocated);
     const ctx = await this.context(
       this.prisma,
       userId,
