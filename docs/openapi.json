@@ -880,6 +880,85 @@
         "tags": [
           "Admin: auth"
         ]
+      },
+      "patch": {
+        "description": "First name, last name and phone (Nigerian mobile, stored as E.164). Send only the fields to change. Email and password are not changed here.",
+        "operationId": "AdminController_updateMe",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateAdminProfileDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/UserDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed (`validation_failed`) or malformed request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token (`unauthorized`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authenticated but not allowed (`forbidden`, `email_not_verified`, `kyc_required`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Update your admin profile",
+        "tags": [
+          "Admin"
+        ]
       }
     },
     "/api/v1/me": {
@@ -4663,6 +4742,1092 @@
           "Transactions"
         ]
       }
+    },
+    "/api/v1/admin/overview": {
+      "get": {
+        "description": "Customers, verified customers, customers eligible for a test pay-in, confirmed customer salary and admin test salary (kept apart), salary payment and pay-in counts. Amounts in kobo.",
+        "operationId": "AdminController_overview",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AdminOverviewDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token (`unauthorized`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authenticated but not allowed (`forbidden`, `email_not_verified`, `kyc_required`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Admin dashboard counts",
+        "tags": [
+          "Admin"
+        ]
+      }
+    },
+    "/api/v1/admin/users": {
+      "get": {
+        "description": "Search by name, email or phone (`q`), filter by KYC status or pay-in eligibility. Each row says whether a test pay-in can be sent and, if not, why.",
+        "operationId": "AdminController_listUsers",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "example": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "example": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "description": "Name or email contains (case-insensitive).",
+            "schema": {
+              "example": "ada",
+              "type": "string"
+            }
+          },
+          {
+            "name": "kycStatus",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "NOT_STARTED",
+                "IN_PROGRESS",
+                "PENDING_REVIEW",
+                "ACTION_REQUIRED",
+                "APPROVED",
+                "REJECTED",
+                "REVERIFICATION_REQUIRED"
+              ]
+            }
+          },
+          {
+            "name": "payinEligible",
+            "required": false,
+            "in": "query",
+            "description": "Only users who can (true) or cannot (false) receive a pay-in.",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/AdminUserDto"
+                      }
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/PageMetaDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed (`validation_failed`) or malformed request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token (`unauthorized`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authenticated but not allowed (`forbidden`, `email_not_verified`, `kyc_required`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Customers",
+        "tags": [
+          "Admin"
+        ]
+      }
+    },
+    "/api/v1/admin/users/{id}": {
+      "get": {
+        "description": "Profile, KYC, salary account (masked), balances, recent salary payments, wallets, beneficiaries (masked), split rules and recent splits. The view is recorded in the audit log.",
+        "operationId": "AdminController_userDetail",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AdminUserDetailDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed (`validation_failed`) or malformed request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token (`unauthorized`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authenticated but not allowed (`forbidden`, `email_not_verified`, `kyc_required`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found, or not yours (`not_found`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "One customer",
+        "tags": [
+          "Admin"
+        ]
+      }
+    },
+    "/api/v1/admin/salary-transactions": {
+      "get": {
+        "description": "Every confirmed salary credit, newest first. Filter by customer, status, source (`EMPLOYER` or `ADMIN`), test flag and Lagos date range (`from`/`to`, YYYY-MM-DD); `q` matches reference, sender or customer.",
+        "operationId": "AdminController_listSalaryTransactions",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "example": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "example": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "userId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "description": "User name or email, or the reference, contains.",
+            "schema": {
+              "example": "ada",
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "RECEIVED",
+                "PROCESSED"
+              ]
+            }
+          },
+          {
+            "name": "source",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "WEBHOOK",
+                "POLL",
+                "ADMIN"
+              ]
+            }
+          },
+          {
+            "name": "isTest",
+            "required": false,
+            "in": "query",
+            "description": "true: admin test pay-ins only; false: customer salary only.",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "from",
+            "required": false,
+            "in": "query",
+            "description": "Received on or after this Lagos day.",
+            "schema": {
+              "example": "2026-12-01",
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "required": false,
+            "in": "query",
+            "description": "Received on or before this Lagos day.",
+            "schema": {
+              "example": "2026-12-31",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/SalaryTransactionDto"
+                      }
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/PageMetaDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed (`validation_failed`) or malformed request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token (`unauthorized`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authenticated but not allowed (`forbidden`, `email_not_verified`, `kyc_required`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Salary payments across customers",
+        "tags": [
+          "Admin"
+        ]
+      }
+    },
+    "/api/v1/admin/salary-transactions/{id}": {
+      "get": {
+        "description": "The payment, the customer, the pay-in that created it (if any) and the automatic split, allocation by allocation.",
+        "operationId": "AdminController_salaryTransaction",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SalaryTransactionDetailDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed (`validation_failed`) or malformed request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token (`unauthorized`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authenticated but not allowed (`forbidden`, `email_not_verified`, `kyc_required`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found, or not yours (`not_found`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "One salary payment and its split",
+        "tags": [
+          "Admin"
+        ]
+      }
+    },
+    "/api/v1/admin/executions/{id}": {
+      "get": {
+        "description": "A split with each allocation and, for beneficiaries, the transfer.",
+        "operationId": "AdminController_execution",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SplitExecutionDetailDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed (`validation_failed`) or malformed request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token (`unauthorized`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authenticated but not allowed (`forbidden`, `email_not_verified`, `kyc_required`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found, or not yours (`not_found`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "One split, any customer",
+        "tags": [
+          "Admin"
+        ]
+      }
+    },
+    "/api/v1/admin/payins/preview": {
+      "get": {
+        "description": "Whether the customer can receive a test pay-in and, if not, why; and how their active rules would split `amount` (kobo; defaults to their last salary). `willSplit` is false when an automatic split already ran this pay cycle or no rule is active: the money would then stay unallocated.",
+        "operationId": "PayinsController_preview",
+        "parameters": [
+          {
+            "name": "userId",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "amount",
+            "required": false,
+            "in": "query",
+            "description": "Amount to preview the split with, kobo. Defaults to the user's last salary.",
+            "schema": {
+              "example": 30000000,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/PayinPreviewDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed (`validation_failed`) or malformed request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token (`unauthorized`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authenticated but not allowed (`forbidden`, `email_not_verified`, `kyc_required`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found, or not yours (`not_found`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Preview a test pay-in (moves nothing)",
+        "tags": [
+          "Admin: test pay-ins"
+        ]
+      }
+    },
+    "/api/v1/admin/payins": {
+      "post": {
+        "description": "Credits the customer's salary account from the PaySplit organisation balance in the HePaid sandbox. The credit then goes through the same path as an employer salary: detected, recorded in the ledger as test salary (source `ADMIN`), emailed, and split by the active rules. Needs an `Idempotency-Key` header; repeating with the same key returns the same pay-in and never credits twice. `422 payin_not_eligible` (with `details.reason`) when the customer is not verified or has no active salary account; `422 payin_rejected` when HePaid refuses the credit; `503 provider_unavailable` when HePaid did not answer: retry with the same key. `status` never reports success before the credit is confirmed.",
+        "operationId": "PayinsController_create",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "required": true,
+            "in": "header",
+            "description": "Unique per operation (8-255 chars). Repeating a request with the same key returns the original response; the same key with a different body is refused (`idempotency_key_reused`).",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreatePayinDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/PayinRunDetailDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed (`validation_failed`) or malformed request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token (`unauthorized`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authenticated but not allowed (`forbidden`, `email_not_verified`, `kyc_required`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found, or not yours (`not_found`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicts with existing state (`conflict` or a specific code).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Understood but cannot be carried out; see the specific `error.code`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "A dependency is unavailable (`service_unavailable`, `provider_unavailable`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Send a test salary to a customer",
+        "tags": [
+          "Admin: test pay-ins"
+        ]
+      },
+      "get": {
+        "description": "Newest first, filterable by customer and pay-in status.",
+        "operationId": "PayinsController_list",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "example": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "example": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "userId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "SUBMITTING",
+                "SUBMITTED",
+                "CONFIRMED",
+                "FAILED"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/PayinRunDto"
+                      }
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/PageMetaDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed (`validation_failed`) or malformed request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token (`unauthorized`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authenticated but not allowed (`forbidden`, `email_not_verified`, `kyc_required`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Test pay-ins",
+        "tags": [
+          "Admin: test pay-ins"
+        ]
+      }
+    },
+    "/api/v1/admin/payins/{id}": {
+      "get": {
+        "description": "Provider status, the salary payment it created, the overall status and the split it triggered, or why it was not split.",
+        "operationId": "PayinsController_detail",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/PayinRunDetailDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed (`validation_failed`) or malformed request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token (`unauthorized`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authenticated but not allowed (`forbidden`, `email_not_verified`, `kyc_required`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found, or not yours (`not_found`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "One test pay-in",
+        "tags": [
+          "Admin: test pay-ins"
+        ]
+      }
     }
   },
   "info": {
@@ -4743,6 +5908,8 @@
               "no_active_rules",
               "receipt_unavailable",
               "invalid_date_range",
+              "payin_not_eligible",
+              "payin_rejected",
               "insufficient_funds"
             ],
             "example": "validation_failed"
@@ -8384,6 +9551,1185 @@
           "totalDebits",
           "closingBalance",
           "lines"
+        ]
+      },
+      "UpdateAdminProfileDto": {
+        "type": "object",
+        "properties": {
+          "firstName": {
+            "type": "string",
+            "example": "Zainab"
+          },
+          "lastName": {
+            "type": "string",
+            "example": "Wahab"
+          },
+          "phone": {
+            "type": "string",
+            "example": "08031234567",
+            "description": "Nigerian mobile number; stored as E.164."
+          }
+        }
+      },
+      "AdminOverviewDto": {
+        "type": "object",
+        "properties": {
+          "totalUsers": {
+            "type": "number",
+            "example": 42,
+            "description": "Registered customers (administrators excluded)."
+          },
+          "verifiedUsers": {
+            "type": "number",
+            "example": 17,
+            "description": "Identity verified (KYC approved)."
+          },
+          "unverifiedUsers": {
+            "type": "number",
+            "example": 25
+          },
+          "payinEligibleUsers": {
+            "type": "number",
+            "example": 12,
+            "description": "Verified users with an active salary account (can receive a pay-in)."
+          },
+          "totalConfirmedSalary": {
+            "format": "int64",
+            "type": "integer",
+            "example": 850000000,
+            "description": "Confirmed salary received from outside PaySplit, kobo. Admin test pay-ins are excluded."
+          },
+          "totalTestSalary": {
+            "format": "int64",
+            "type": "integer",
+            "example": 30000000,
+            "description": "Confirmed admin test pay-ins, kobo (shown apart, never as customer salary)."
+          },
+          "salaryPayments": {
+            "type": "number",
+            "example": 9
+          },
+          "payinRuns": {
+            "type": "number",
+            "example": 4
+          }
+        },
+        "required": [
+          "totalUsers",
+          "verifiedUsers",
+          "unverifiedUsers",
+          "payinEligibleUsers",
+          "totalConfirmedSalary",
+          "totalTestSalary",
+          "salaryPayments",
+          "payinRuns"
+        ]
+      },
+      "PayinEligibilityDto": {
+        "type": "object",
+        "properties": {
+          "eligible": {
+            "type": "boolean",
+            "example": false
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "not_a_customer",
+              "email_not_verified",
+              "identity_not_verified",
+              "no_salary_account",
+              "salary_account_not_active"
+            ],
+            "nullable": true,
+            "example": "identity_not_verified"
+          },
+          "reasonText": {
+            "type": "object",
+            "nullable": true,
+            "example": "The user has not completed identity verification (KYC)."
+          }
+        },
+        "required": [
+          "eligible"
+        ]
+      },
+      "AdminUserDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "5c2e9d1a-7b3f-4e6a-8c9d-0e1f2a3b4c5d"
+          },
+          "firstName": {
+            "type": "string",
+            "example": "Ada"
+          },
+          "lastName": {
+            "type": "string",
+            "example": "Obi"
+          },
+          "email": {
+            "type": "string",
+            "example": "ada@example.com"
+          },
+          "emailVerified": {
+            "type": "boolean",
+            "example": true
+          },
+          "kycStatus": {
+            "type": "string",
+            "enum": [
+              "NOT_STARTED",
+              "IN_PROGRESS",
+              "PENDING_REVIEW",
+              "ACTION_REQUIRED",
+              "APPROVED",
+              "REJECTED",
+              "REVERIFICATION_REQUIRED"
+            ],
+            "example": "APPROVED"
+          },
+          "verified": {
+            "type": "boolean",
+            "example": true,
+            "description": "Identity verified (KYC approved)."
+          },
+          "tier": {
+            "type": "string",
+            "enum": [
+              "TIER_0",
+              "TIER_1",
+              "TIER_2"
+            ],
+            "example": "TIER_2"
+          },
+          "salaryAccountStatus": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "ACTIVE",
+              "FAILED"
+            ],
+            "nullable": true,
+            "example": "ACTIVE"
+          },
+          "payin": {
+            "$ref": "#/components/schemas/PayinEligibilityDto"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string",
+            "example": "2026-12-10T09:00:00.000Z"
+          }
+        },
+        "required": [
+          "id",
+          "firstName",
+          "lastName",
+          "email",
+          "emailVerified",
+          "kycStatus",
+          "verified",
+          "tier",
+          "payin",
+          "createdAt"
+        ]
+      },
+      "AdminKycDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "NOT_STARTED",
+              "IN_PROGRESS",
+              "PENDING_REVIEW",
+              "ACTION_REQUIRED",
+              "APPROVED",
+              "REJECTED",
+              "REVERIFICATION_REQUIRED"
+            ]
+          },
+          "idType": {
+            "type": "string",
+            "enum": [
+              "BVN",
+              "NIN"
+            ],
+            "nullable": true
+          },
+          "idNumberMasked": {
+            "type": "object",
+            "example": "*******6789",
+            "nullable": true
+          },
+          "identityStatus": {
+            "type": "object",
+            "nullable": true
+          },
+          "livenessStatus": {
+            "type": "object",
+            "nullable": true
+          },
+          "approvedAt": {
+            "type": "object",
+            "nullable": true
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "AdminSalaryAccountDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "example": "ACTIVE"
+          },
+          "bankName": {
+            "type": "object",
+            "nullable": true,
+            "example": "Sterling Bank"
+          },
+          "accountNumber": {
+            "type": "object",
+            "nullable": true,
+            "example": "0123456789"
+          },
+          "accountName": {
+            "type": "object",
+            "nullable": true
+          },
+          "provisionedAt": {
+            "type": "object",
+            "nullable": true
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "AdminBalancesDto": {
+        "type": "object",
+        "properties": {
+          "salary": {
+            "format": "int64",
+            "type": "integer",
+            "example": 23750000,
+            "description": "Unallocated salary, kobo (ledger)."
+          },
+          "wallets": {
+            "format": "int64",
+            "type": "integer",
+            "example": 47750000
+          },
+          "inTransit": {
+            "format": "int64",
+            "type": "integer",
+            "example": 0
+          }
+        },
+        "required": [
+          "salary",
+          "wallets",
+          "inTransit"
+        ]
+      },
+      "AdminSalaryPaymentDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "reference": {
+            "type": "string",
+            "example": "PS20261211K3F9Q2ZD",
+            "description": "The SALARY_IN transaction reference."
+          },
+          "amount": {
+            "format": "int64",
+            "type": "integer",
+            "example": 30000000
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "WEBHOOK",
+              "POLL",
+              "ADMIN"
+            ]
+          },
+          "isTest": {
+            "type": "boolean",
+            "example": false,
+            "description": "An admin test pay-in, not customer salary."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "RECEIVED",
+              "PROCESSED"
+            ]
+          },
+          "payCycle": {
+            "type": "string",
+            "example": "2026-12"
+          },
+          "senderName": {
+            "type": "object",
+            "nullable": true
+          },
+          "receivedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "splitSkipReason": {
+            "type": "object",
+            "nullable": true,
+            "example": "cycle_already_split",
+            "description": "Why the automatic split did not run."
+          }
+        },
+        "required": [
+          "id",
+          "reference",
+          "amount",
+          "source",
+          "isTest",
+          "status",
+          "payCycle",
+          "receivedAt"
+        ]
+      },
+      "AdminWalletDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string",
+            "example": "Rent"
+          },
+          "category": {
+            "type": "string",
+            "example": "RENT"
+          },
+          "status": {
+            "type": "string",
+            "example": "ACTIVE"
+          },
+          "balance": {
+            "format": "int64",
+            "type": "integer",
+            "example": 12000000
+          },
+          "targetAmount": {
+            "type": "object",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "category",
+          "status",
+          "balance"
+        ]
+      },
+      "AdminBeneficiaryDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string",
+            "example": "Mum"
+          },
+          "category": {
+            "type": "string",
+            "example": "FAMILY"
+          },
+          "bankName": {
+            "type": "string",
+            "example": "Sterling Bank"
+          },
+          "accountNumberMasked": {
+            "type": "string",
+            "example": "******7503"
+          },
+          "accountName": {
+            "type": "string",
+            "example": "DAMILARE SAMUEL OGUNNAIKE"
+          },
+          "deleted": {
+            "type": "boolean",
+            "example": false
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "category",
+          "bankName",
+          "accountNumberMasked",
+          "accountName",
+          "deleted"
+        ]
+      },
+      "AdminRuleDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string",
+            "example": "Rent 10%"
+          },
+          "status": {
+            "type": "string",
+            "example": "ACTIVE"
+          },
+          "destinationType": {
+            "type": "string",
+            "example": "WALLET"
+          },
+          "destinationName": {
+            "type": "string",
+            "example": "Rent"
+          },
+          "method": {
+            "type": "string",
+            "example": "PERCENTAGE"
+          },
+          "fixedAmount": {
+            "type": "object",
+            "nullable": true
+          },
+          "percentageBps": {
+            "type": "object",
+            "nullable": true,
+            "example": 1000
+          },
+          "priority": {
+            "type": "number",
+            "example": 2
+          },
+          "deleted": {
+            "type": "boolean",
+            "example": false
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "status",
+          "destinationType",
+          "destinationName",
+          "method",
+          "priority",
+          "deleted"
+        ]
+      },
+      "AdminUserDetailDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "5c2e9d1a-7b3f-4e6a-8c9d-0e1f2a3b4c5d"
+          },
+          "firstName": {
+            "type": "string",
+            "example": "Ada"
+          },
+          "lastName": {
+            "type": "string",
+            "example": "Obi"
+          },
+          "email": {
+            "type": "string",
+            "example": "ada@example.com"
+          },
+          "emailVerified": {
+            "type": "boolean",
+            "example": true
+          },
+          "kycStatus": {
+            "type": "string",
+            "enum": [
+              "NOT_STARTED",
+              "IN_PROGRESS",
+              "PENDING_REVIEW",
+              "ACTION_REQUIRED",
+              "APPROVED",
+              "REJECTED",
+              "REVERIFICATION_REQUIRED"
+            ],
+            "example": "APPROVED"
+          },
+          "verified": {
+            "type": "boolean",
+            "example": true,
+            "description": "Identity verified (KYC approved)."
+          },
+          "tier": {
+            "type": "string",
+            "enum": [
+              "TIER_0",
+              "TIER_1",
+              "TIER_2"
+            ],
+            "example": "TIER_2"
+          },
+          "salaryAccountStatus": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "ACTIVE",
+              "FAILED"
+            ],
+            "nullable": true,
+            "example": "ACTIVE"
+          },
+          "payin": {
+            "$ref": "#/components/schemas/PayinEligibilityDto"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string",
+            "example": "2026-12-10T09:00:00.000Z"
+          },
+          "country": {
+            "type": "object",
+            "nullable": true,
+            "example": "NG"
+          },
+          "phoneMasked": {
+            "type": "object",
+            "nullable": true,
+            "example": "+234803****567"
+          },
+          "expectedSalaryDay": {
+            "type": "object",
+            "nullable": true,
+            "example": 25
+          },
+          "lastLoginAt": {
+            "type": "object",
+            "nullable": true
+          },
+          "kyc": {
+            "$ref": "#/components/schemas/AdminKycDto"
+          },
+          "salaryAccount": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AdminSalaryAccountDto"
+              }
+            ]
+          },
+          "balances": {
+            "$ref": "#/components/schemas/AdminBalancesDto"
+          },
+          "salaryPayments": {
+            "description": "Latest 20.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminSalaryPaymentDto"
+            }
+          },
+          "wallets": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminWalletDto"
+            }
+          },
+          "beneficiaries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminBeneficiaryDto"
+            }
+          },
+          "rules": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminRuleDto"
+            }
+          },
+          "executions": {
+            "description": "Latest 20 splits; open one with GET /admin/executions/:id.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SplitExecutionDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "firstName",
+          "lastName",
+          "email",
+          "emailVerified",
+          "kycStatus",
+          "verified",
+          "tier",
+          "payin",
+          "createdAt",
+          "kyc",
+          "balances",
+          "salaryPayments",
+          "wallets",
+          "beneficiaries",
+          "rules",
+          "executions"
+        ]
+      },
+      "AdminUserRefDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string",
+            "example": "Ada Obi"
+          },
+          "email": {
+            "type": "string",
+            "example": "ada@example.com"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "email"
+        ]
+      },
+      "SalaryTransactionDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "reference": {
+            "type": "string",
+            "example": "PS20261211K3F9Q2ZD",
+            "description": "The SALARY_IN transaction reference."
+          },
+          "amount": {
+            "format": "int64",
+            "type": "integer",
+            "example": 30000000
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "WEBHOOK",
+              "POLL",
+              "ADMIN"
+            ]
+          },
+          "isTest": {
+            "type": "boolean",
+            "example": false,
+            "description": "An admin test pay-in, not customer salary."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "RECEIVED",
+              "PROCESSED"
+            ]
+          },
+          "payCycle": {
+            "type": "string",
+            "example": "2026-12"
+          },
+          "senderName": {
+            "type": "object",
+            "nullable": true
+          },
+          "receivedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "splitSkipReason": {
+            "type": "object",
+            "nullable": true,
+            "example": "cycle_already_split",
+            "description": "Why the automatic split did not run."
+          },
+          "user": {
+            "$ref": "#/components/schemas/AdminUserRefDto"
+          },
+          "splitStatus": {
+            "type": "object",
+            "nullable": true,
+            "example": "SUCCESSFUL",
+            "description": "Status of the automatic split of this salary, if one ran."
+          }
+        },
+        "required": [
+          "id",
+          "reference",
+          "amount",
+          "source",
+          "isTest",
+          "status",
+          "payCycle",
+          "receivedAt",
+          "user"
+        ]
+      },
+      "SalaryTransactionDetailDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "reference": {
+            "type": "string",
+            "example": "PS20261211K3F9Q2ZD",
+            "description": "The SALARY_IN transaction reference."
+          },
+          "amount": {
+            "format": "int64",
+            "type": "integer",
+            "example": 30000000
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "WEBHOOK",
+              "POLL",
+              "ADMIN"
+            ]
+          },
+          "isTest": {
+            "type": "boolean",
+            "example": false,
+            "description": "An admin test pay-in, not customer salary."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "RECEIVED",
+              "PROCESSED"
+            ]
+          },
+          "payCycle": {
+            "type": "string",
+            "example": "2026-12"
+          },
+          "senderName": {
+            "type": "object",
+            "nullable": true
+          },
+          "receivedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "splitSkipReason": {
+            "type": "object",
+            "nullable": true,
+            "example": "cycle_already_split",
+            "description": "Why the automatic split did not run."
+          },
+          "user": {
+            "$ref": "#/components/schemas/AdminUserRefDto"
+          },
+          "splitStatus": {
+            "type": "object",
+            "nullable": true,
+            "example": "SUCCESSFUL",
+            "description": "Status of the automatic split of this salary, if one ran."
+          },
+          "providerReference": {
+            "type": "string",
+            "example": "zw_payin_PI20261211K3F9Q2ZD",
+            "description": "Reference at the payment provider."
+          },
+          "providerMovementId": {
+            "type": "object",
+            "nullable": true
+          },
+          "fee": {
+            "format": "int64",
+            "type": "integer",
+            "example": 0
+          },
+          "processedAt": {
+            "type": "object",
+            "nullable": true
+          },
+          "splitSkipText": {
+            "type": "object",
+            "nullable": true,
+            "example": "Not split: this user already had an automatic split this month (one per pay cycle)."
+          },
+          "payinRunId": {
+            "type": "object",
+            "nullable": true,
+            "description": "The admin pay-in run, for test credits."
+          },
+          "execution": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SplitExecutionDetailDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "reference",
+          "amount",
+          "source",
+          "isTest",
+          "status",
+          "payCycle",
+          "receivedAt",
+          "user",
+          "providerReference",
+          "fee"
+        ]
+      },
+      "PayinPreviewRuleDto": {
+        "type": "object",
+        "properties": {
+          "ruleId": {
+            "type": "string"
+          },
+          "ruleName": {
+            "type": "string",
+            "example": "Rent 10%"
+          },
+          "destinationType": {
+            "type": "string",
+            "example": "WALLET"
+          },
+          "destinationName": {
+            "type": "string",
+            "example": "Rent"
+          },
+          "method": {
+            "type": "string",
+            "example": "PERCENTAGE"
+          },
+          "fixedAmount": {
+            "type": "object",
+            "nullable": true
+          },
+          "percentageBps": {
+            "type": "object",
+            "nullable": true
+          },
+          "priority": {
+            "type": "number",
+            "example": 2
+          },
+          "requestedAmount": {
+            "format": "int64",
+            "type": "integer",
+            "example": 3000000
+          },
+          "amount": {
+            "format": "int64",
+            "type": "integer",
+            "example": 3000000
+          },
+          "outcome": {
+            "type": "string",
+            "example": "WILL_ALLOCATE"
+          },
+          "skipReason": {
+            "type": "object",
+            "nullable": true
+          }
+        },
+        "required": [
+          "ruleId",
+          "ruleName",
+          "destinationType",
+          "destinationName",
+          "method",
+          "priority",
+          "requestedAmount",
+          "amount",
+          "outcome"
+        ]
+      },
+      "PayinPreviewDto": {
+        "type": "object",
+        "properties": {
+          "user": {
+            "$ref": "#/components/schemas/AdminUserRefDto"
+          },
+          "eligibility": {
+            "$ref": "#/components/schemas/PayinEligibilityDto"
+          },
+          "salaryAccount": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AdminSalaryAccountDto"
+              }
+            ]
+          },
+          "amount": {
+            "format": "int64",
+            "type": "integer",
+            "example": 30000000,
+            "description": "Amount the preview was calculated with, kobo."
+          },
+          "willSplit": {
+            "type": "boolean",
+            "example": true,
+            "description": "Whether a pay-in now would be split automatically."
+          },
+          "willNotSplitReason": {
+            "type": "object",
+            "nullable": true,
+            "example": "Not split: this user already had an automatic split this month (one per pay cycle)."
+          },
+          "rules": {
+            "description": "Active rules in run order with the expected result.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PayinPreviewRuleDto"
+            }
+          },
+          "expectedRemaining": {
+            "format": "int64",
+            "type": "integer",
+            "example": 11968300
+          }
+        },
+        "required": [
+          "user",
+          "eligibility",
+          "amount",
+          "willSplit",
+          "rules",
+          "expectedRemaining"
+        ]
+      },
+      "PayinRunDetailDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "reference": {
+            "type": "string",
+            "example": "PI20261211K3F9Q2ZD"
+          },
+          "user": {
+            "$ref": "#/components/schemas/AdminUserRefDto"
+          },
+          "admin": {
+            "$ref": "#/components/schemas/AdminUserRefDto"
+          },
+          "amountSubmitted": {
+            "format": "int64",
+            "type": "integer",
+            "example": 30000000,
+            "description": "Submitted amount, kobo."
+          },
+          "amountConfirmed": {
+            "type": "object",
+            "nullable": true,
+            "example": 30000000,
+            "description": "Amount salary intake confirmed, kobo (null until confirmed)."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "SUBMITTING",
+              "SUBMITTED",
+              "CONFIRMED",
+              "FAILED"
+            ],
+            "example": "CONFIRMED",
+            "description": "The credit itself."
+          },
+          "overallStatus": {
+            "type": "string",
+            "enum": [
+              "AWAITING_PROVIDER",
+              "PAYIN_FAILED",
+              "AWAITING_CONFIRMATION",
+              "SPLITTING",
+              "SPLIT_PENDING",
+              "SUCCESSFUL",
+              "PARTIALLY_COMPLETED",
+              "SPLIT_FAILED",
+              "NOT_SPLIT"
+            ],
+            "example": "SUCCESSFUL",
+            "description": "Credit plus split: `AWAITING_PROVIDER`, `PAYIN_FAILED`, `AWAITING_CONFIRMATION` (credited, not yet seen by salary intake), `SPLITTING`, `SPLIT_PENDING` (transfers awaiting the bank), `SUCCESSFUL`, `PARTIALLY_COMPLETED`, `SPLIT_FAILED`, `NOT_SPLIT`."
+          },
+          "providerReference": {
+            "type": "string",
+            "example": "zw_payin_PI20261211K3F9Q2ZD"
+          },
+          "failureReason": {
+            "type": "object",
+            "nullable": true
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "confirmedAt": {
+            "type": "object",
+            "nullable": true
+          },
+          "salaryReference": {
+            "type": "object",
+            "nullable": true,
+            "example": "PS20261211K3F9Q2ZD",
+            "description": "The salary transaction this credit became."
+          },
+          "notSplitReason": {
+            "type": "object",
+            "nullable": true,
+            "example": "Not split: the user has no active split rules."
+          },
+          "split": {
+            "nullable": true,
+            "description": "The resulting split: each rule's destination, requested and allocated amount, status or skip reason, and the remaining salary.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SplitExecutionDetailDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "reference",
+          "user",
+          "admin",
+          "amountSubmitted",
+          "status",
+          "overallStatus",
+          "providerReference",
+          "createdAt"
+        ]
+      },
+      "CreatePayinDto": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "amount": {
+            "type": "number",
+            "example": 30000000,
+            "minimum": 100,
+            "maximum": 1000000000,
+            "description": "Kobo (₦1 to ₦10,000,000)."
+          }
+        },
+        "required": [
+          "userId",
+          "amount"
+        ]
+      },
+      "PayinRunDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "reference": {
+            "type": "string",
+            "example": "PI20261211K3F9Q2ZD"
+          },
+          "user": {
+            "$ref": "#/components/schemas/AdminUserRefDto"
+          },
+          "admin": {
+            "$ref": "#/components/schemas/AdminUserRefDto"
+          },
+          "amountSubmitted": {
+            "format": "int64",
+            "type": "integer",
+            "example": 30000000,
+            "description": "Submitted amount, kobo."
+          },
+          "amountConfirmed": {
+            "type": "object",
+            "nullable": true,
+            "example": 30000000,
+            "description": "Amount salary intake confirmed, kobo (null until confirmed)."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "SUBMITTING",
+              "SUBMITTED",
+              "CONFIRMED",
+              "FAILED"
+            ],
+            "example": "CONFIRMED",
+            "description": "The credit itself."
+          },
+          "overallStatus": {
+            "type": "string",
+            "enum": [
+              "AWAITING_PROVIDER",
+              "PAYIN_FAILED",
+              "AWAITING_CONFIRMATION",
+              "SPLITTING",
+              "SPLIT_PENDING",
+              "SUCCESSFUL",
+              "PARTIALLY_COMPLETED",
+              "SPLIT_FAILED",
+              "NOT_SPLIT"
+            ],
+            "example": "SUCCESSFUL",
+            "description": "Credit plus split: `AWAITING_PROVIDER`, `PAYIN_FAILED`, `AWAITING_CONFIRMATION` (credited, not yet seen by salary intake), `SPLITTING`, `SPLIT_PENDING` (transfers awaiting the bank), `SUCCESSFUL`, `PARTIALLY_COMPLETED`, `SPLIT_FAILED`, `NOT_SPLIT`."
+          },
+          "providerReference": {
+            "type": "string",
+            "example": "zw_payin_PI20261211K3F9Q2ZD"
+          },
+          "failureReason": {
+            "type": "object",
+            "nullable": true
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "confirmedAt": {
+            "type": "object",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "reference",
+          "user",
+          "admin",
+          "amountSubmitted",
+          "status",
+          "overallStatus",
+          "providerReference",
+          "createdAt"
         ]
       }
     }

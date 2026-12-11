@@ -200,3 +200,24 @@ Run locally with `npm run start:dev` and pick the *PaySplit Local* environment (
 | 9 | Step 7 with `format=csv` ticked, **Send and Download** | A CSV that opens in a spreadsheet: header rows, the entries with Debit/Credit/Balance in naira, totals and closing balance. |
 | 10 | Sign in as another customer and repeat step 4 with the first customer's reference | `404 not_found`. |
 | 11 | `GET /me/notification-preferences`, then `PATCH` with `{"splitSummary": false}` | All optional emails start on; after the PATCH the split summary is off. `mandatory` lists the security emails that are always sent. Run another split: no summary email arrives, but the transfer receipt does. |
+
+## Task 7: Admin: customers, salary transactions and test pay-ins (local)
+
+Run locally with `npm run start:dev` and pick the *PaySplit Local* environment (this task goes to Cloud Run with the final deploy). You need the admin from the "Admin sign-in" section and a verified customer with an active salary account and at least one active rule (the Task 5 customer). The requests are in the **Admin** and **Admin: test pay-ins** folders. Amounts are **kobo**.
+
+| Step | Request | Expect |
+|---|---|---|
+| 1 | **Admin: auth → Sign in (administrators)** | `200`; the admin token is saved. |
+| 2 | `GET /admin/overview` | Customer counts, `payinEligibleUsers`, `totalConfirmedSalary` (employer salary) and `totalTestSalary` (admin pay-ins), kept apart. |
+| 3 | `GET /admin/users`, ticking `payinEligible=true` in Params (or `q` = part of your customer's email) | Customers only. Each row has `payin.eligible` and, when false, `payin.reason`/`reasonText`. The first row's id is saved as `{{customerId}}`. |
+| 4 | `GET /admin/users/{{customerId}}` | Profile, KYC (masked ID), salary account, `balances` (same as the customer's dashboard), recent salary payments, wallets, beneficiaries (masked), rules, recent splits. |
+| 5 | `GET /admin/payins/preview` (userId = `{{customerId}}`; tick `amount`, e.g. `500000`) | `eligibility.eligible: true`, each rule with its amount, `expectedRemaining`. `willSplit: false` with `willNotSplitReason` if the customer already had an automatic split this month or has no active rule. |
+| 6 | `POST /admin/payins` (body prefilled: `{{customerId}}`, ₦5,000) | `201` with `status: SUBMITTED` (or `CONFIRMED`) and `overallStatus` `AWAITING_CONFIRMATION`/`SPLITTING`, never `SUCCESSFUL` straight away. The id is saved as `{{payinId}}`. |
+| 7 | Send step 6 again with the same `Idempotency-Key` (copy it from the sent request's headers) | The same pay-in; no second credit. |
+| 8 | `GET /admin/payins/{{payinId}}` after a minute (the poller runs every minute) | `status: CONFIRMED`, `salaryReference`, and either `split` (the automatic split; `overallStatus` becomes `SUCCESSFUL` once its transfers settle) or `overallStatus: NOT_SPLIT` with `notSplitReason`. The customer gets the salary email. |
+| 9 | `GET /admin/salary-transactions` (tick `source=ADMIN`) | The pay-in as a salary payment with `isTest: true`; its id is saved. `GET /admin/salary-transactions/{{salaryPaymentId}}` shows `payinRunId` and the split. |
+| 10 | Sign in as the customer and open `GET /transactions` and `GET /dashboard` | The test salary and its split appear like any salary (description "Test salary (admin pay-in)"). |
+| 11 | `POST /admin/payins` for a customer who is not verified (pick one from step 3 with `payin.eligible: false`) | `422 payin_not_eligible` with `details.reason`. |
+| 12 | Any `/admin/*` request with a customer token | `403 forbidden`. |
+| 13 | `PATCH /admin/me` with `{"firstName": "Ops", "phone": "08031234567"}` | `200`, phone stored as `+2348031234567`. |
+
