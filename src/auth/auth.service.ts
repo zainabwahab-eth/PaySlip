@@ -59,7 +59,9 @@ export class AuthService {
   /** Key for code HMACs, derived so it differs from the JWT signing key. */
   private get codePepper(): string {
     return createHash('sha256')
-      .update(`paysplit:verification-codes:${this.config.get('JWT_ACCESS_SECRET')}`)
+      .update(
+        `paysplit:verification-codes:${this.config.get('JWT_ACCESS_SECRET')}`,
+      )
       .digest('hex');
   }
 
@@ -73,7 +75,9 @@ export class AuthService {
       // No enumeration: the caller gets the same answer. The real owner
       // gets a code (still unverified) or a heads-up email (already verified).
       if (!existing.emailVerifiedAt) {
-        await this.issueCode(existing, 'VERIFY_EMAIL', { respectCooldown: true });
+        await this.issueCode(existing, 'VERIFY_EMAIL', {
+          respectCooldown: true,
+        });
       } else {
         await this.notifications.send({
           userId: existing.id,
@@ -99,28 +103,48 @@ export class AuthService {
           },
         });
         await this.audit.record(
-          { action: AuditAction.SIGNUP, actorId: created.id, actorRole: 'USER', targetType: 'User', targetId: created.id, meta },
+          {
+            action: AuditAction.SIGNUP,
+            actorId: created.id,
+            actorRole: 'USER',
+            targetType: 'User',
+            targetId: created.id,
+            meta,
+          },
           tx,
         );
         return created;
       });
     } catch (err) {
       // Two simultaneous signups for one email: the loser gets the same answer.
-      if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002') return;
+      if (
+        err instanceof Prisma.PrismaClientKnownRequestError &&
+        err.code === 'P2002'
+      )
+        return;
       throw err;
     }
     await this.issueCode(user, 'VERIFY_EMAIL', { respectCooldown: false });
   }
 
   async resendVerification(rawEmail: string): Promise<void> {
-    const user = await this.prisma.user.findUnique({ where: { email: normaliseEmail(rawEmail) } });
+    const user = await this.prisma.user.findUnique({
+      where: { email: normaliseEmail(rawEmail) },
+    });
     if (!user || user.emailVerifiedAt) return;
     await this.issueCode(user, 'VERIFY_EMAIL', { respectCooldown: true });
   }
 
-  async verifyEmail(rawEmail: string, code: string, meta: RequestMeta): Promise<SessionTokens> {
-    const user = await this.prisma.user.findUnique({ where: { email: normaliseEmail(rawEmail) } });
-    if (!user || user.emailVerifiedAt || user.role !== 'USER') throw invalidCode();
+  async verifyEmail(
+    rawEmail: string,
+    code: string,
+    meta: RequestMeta,
+  ): Promise<SessionTokens> {
+    const user = await this.prisma.user.findUnique({
+      where: { email: normaliseEmail(rawEmail) },
+    });
+    if (!user || user.emailVerifiedAt || user.role !== 'USER')
+      throw invalidCode();
 
     await this.consumeCode(user.id, 'VERIFY_EMAIL', code);
     return this.prisma.$transaction(async (tx) => {
@@ -129,7 +153,14 @@ export class AuthService {
         data: { emailVerifiedAt: new Date(), lastLoginAt: new Date() },
       });
       await this.audit.record(
-        { action: AuditAction.EMAIL_VERIFIED, actorId: user.id, actorRole: 'USER', targetType: 'User', targetId: user.id, meta },
+        {
+          action: AuditAction.EMAIL_VERIFIED,
+          actorId: user.id,
+          actorRole: 'USER',
+          targetType: 'User',
+          targetId: user.id,
+          meta,
+        },
         tx,
       );
       return this.tokens.issueSession(user, meta, tx);
@@ -151,7 +182,10 @@ export class AuthService {
       ? await verifyPassword(user.passwordHash, password)
       : await verifyPassword(await dummyPasswordHash(), password);
 
-    const failure = role === 'ADMIN' ? AuditAction.ADMIN_LOGIN_FAILURE : AuditAction.LOGIN_FAILURE;
+    const failure =
+      role === 'ADMIN'
+        ? AuditAction.ADMIN_LOGIN_FAILURE
+        : AuditAction.LOGIN_FAILURE;
     if (!user || !passwordOk || user.role !== role) {
       await this.audit.recordSafely({
         action: failure,
@@ -160,7 +194,13 @@ export class AuthService {
         targetType: 'User',
         targetId: user?.id,
         meta,
-        metadata: { reason: !user ? 'unknown_email' : !passwordOk ? 'bad_password' : 'wrong_portal' },
+        metadata: {
+          reason: !user
+            ? 'unknown_email'
+            : !passwordOk
+              ? 'bad_password'
+              : 'wrong_portal',
+        },
       });
       throw new AppException(
         ErrorCode.INVALID_CREDENTIALS,
@@ -180,10 +220,16 @@ export class AuthService {
     }
 
     return this.prisma.$transaction(async (tx) => {
-      await tx.user.update({ where: { id: user.id }, data: { lastLoginAt: new Date() } });
+      await tx.user.update({
+        where: { id: user.id },
+        data: { lastLoginAt: new Date() },
+      });
       await this.audit.record(
         {
-          action: role === 'ADMIN' ? AuditAction.ADMIN_LOGIN_SUCCESS : AuditAction.LOGIN_SUCCESS,
+          action:
+            role === 'ADMIN'
+              ? AuditAction.ADMIN_LOGIN_SUCCESS
+              : AuditAction.LOGIN_SUCCESS,
           actorId: user.id,
           actorRole: user.role,
           targetType: 'User',
@@ -213,9 +259,13 @@ export class AuthService {
   // ---------------------------------------------------------------- password reset
 
   async forgotPassword(rawEmail: string, meta: RequestMeta): Promise<void> {
-    const user = await this.prisma.user.findUnique({ where: { email: normaliseEmail(rawEmail) } });
+    const user = await this.prisma.user.findUnique({
+      where: { email: normaliseEmail(rawEmail) },
+    });
     if (!user) return;
-    const issued = await this.issueCode(user, 'RESET_PASSWORD', { respectCooldown: true });
+    const issued = await this.issueCode(user, 'RESET_PASSWORD', {
+      respectCooldown: true,
+    });
     if (issued) {
       await this.audit.recordSafely({
         action: AuditAction.PASSWORD_RESET_REQUESTED,
@@ -234,7 +284,9 @@ export class AuthService {
     newPassword: string,
     meta: RequestMeta,
   ): Promise<void> {
-    const user = await this.prisma.user.findUnique({ where: { email: normaliseEmail(rawEmail) } });
+    const user = await this.prisma.user.findUnique({
+      where: { email: normaliseEmail(rawEmail) },
+    });
     if (!user) throw invalidCode();
     await this.consumeCode(user.id, 'RESET_PASSWORD', code);
 
@@ -251,7 +303,14 @@ export class AuthService {
       });
       await this.tokens.revokeAllForUser(user.id, 'password_reset', tx);
       await this.audit.record(
-        { action: AuditAction.PASSWORD_RESET, actorId: user.id, actorRole: user.role, targetType: 'User', targetId: user.id, meta },
+        {
+          action: AuditAction.PASSWORD_RESET,
+          actorId: user.id,
+          actorRole: user.role,
+          targetType: 'User',
+          targetId: user.id,
+          meta,
+        },
         tx,
       );
     });
@@ -281,7 +340,10 @@ export class AuthService {
         where: { userId: user.id, purpose },
         orderBy: { createdAt: 'desc' },
       });
-      if (latest && Date.now() - latest.createdAt.getTime() < CODE_RESEND_COOLDOWN_MS) {
+      if (
+        latest &&
+        Date.now() - latest.createdAt.getTime() < CODE_RESEND_COOLDOWN_MS
+      ) {
         // Silent: answering differently would reveal that the account exists.
         return false;
       }
@@ -307,7 +369,9 @@ export class AuthService {
     await this.notifications.send({
       userId: user.id,
       to: user.email,
-      type: isVerify ? NotificationType.VERIFY_EMAIL : NotificationType.PASSWORD_RESET_CODE,
+      type: isVerify
+        ? NotificationType.VERIFY_EMAIL
+        : NotificationType.PASSWORD_RESET_CODE,
       dedupeKey: `${isVerify ? 'verify_email' : 'reset_password'}:${row.id}`,
       email: isVerify
         ? verificationCodeEmail(user.firstName, code)
@@ -321,7 +385,11 @@ export class AuthService {
    * guesses cannot each get their own "attempt". Wrong guesses are counted;
    * the fifth locks the code. Throws `invalid_code` on any failure.
    */
-  private async consumeCode(userId: string, purpose: CodePurpose, submitted: string): Promise<void> {
+  private async consumeCode(
+    userId: string,
+    purpose: CodePurpose,
+    submitted: string,
+  ): Promise<void> {
     const submittedHash = hashCode(this.codePepper, userId, submitted);
     const result = await this.prisma.$transaction(async (tx) => {
       const rows = await tx.$queryRaw<{ id: string }[]>`
@@ -329,10 +397,15 @@ export class AuthService {
         WHERE "userId" = ${userId}::uuid AND purpose = ${purpose}::"CodePurpose"
         ORDER BY "createdAt" DESC LIMIT 1 FOR UPDATE`;
       if (!rows.length) return { ok: false as const, remaining: 0 };
-      const stored = await tx.verificationCode.findUniqueOrThrow({ where: { id: rows[0].id } });
+      const stored = await tx.verificationCode.findUniqueOrThrow({
+        where: { id: rows[0].id },
+      });
       const check = checkCode(stored, submittedHash, new Date());
       if (check.ok) {
-        await tx.verificationCode.update({ where: { id: stored.id }, data: { usedAt: new Date() } });
+        await tx.verificationCode.update({
+          where: { id: stored.id },
+          data: { usedAt: new Date() },
+        });
         return { ok: true as const };
       }
       if (check.reason === 'mismatch') {
@@ -340,7 +413,10 @@ export class AuthService {
           where: { id: stored.id },
           data: { attempts: { increment: 1 } },
         });
-        return { ok: false as const, remaining: Math.max(0, CODE_MAX_ATTEMPTS - updated.attempts) };
+        return {
+          ok: false as const,
+          remaining: Math.max(0, CODE_MAX_ATTEMPTS - updated.attempts),
+        };
       }
       return { ok: false as const, remaining: 0 };
     });

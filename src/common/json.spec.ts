@@ -3,7 +3,10 @@ import { bigintReplacer } from './json.js';
 describe('bigintReplacer', () => {
   it('serialises kobo BigInts as exact JSON integers', () => {
     expect(
-      JSON.stringify({ amount: 60_000_000_00n, currency: 'NGN' }, bigintReplacer),
+      JSON.stringify(
+        { amount: 60_000_000_00n, currency: 'NGN' },
+        bigintReplacer,
+      ),
     ).toBe('{"amount":6000000000,"currency":"NGN"}');
   });
 

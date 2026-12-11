@@ -49,7 +49,9 @@ export class TokensService {
   }
 
   private refreshExpiry(from = new Date()): Date {
-    return new Date(from.getTime() + this.config.get('REFRESH_TOKEN_TTL_DAYS') * 86_400_000);
+    return new Date(
+      from.getTime() + this.config.get('REFRESH_TOKEN_TTL_DAYS') * 86_400_000,
+    );
   }
 
   private signAccess(userId: string, role: UserRole): string {
@@ -113,7 +115,9 @@ export class TokensService {
       const stored = locked.length
         ? await tx.refreshToken.findUnique({
             where: { id: parsed.id },
-            include: { user: { select: { id: true, role: true, emailVerifiedAt: true } } },
+            include: {
+              user: { select: { id: true, role: true, emailVerifiedAt: true } },
+            },
           })
         : null;
 
@@ -154,7 +158,11 @@ export class TokensService {
       });
       await tx.refreshToken.update({
         where: { id: stored!.id },
-        data: { replacedById: next.id, revokedAt: new Date(), revokeReason: 'rotated' },
+        data: {
+          replacedById: next.id,
+          revokedAt: new Date(),
+          revokeReason: 'rotated',
+        },
       });
       return {
         kind: 'valid',
@@ -174,14 +182,20 @@ export class TokensService {
   }
 
   /** Ends the session the token belongs to (its whole family). Silent for unknown tokens. */
-  async revokeFamilyOf(presented: string): Promise<{ userId: string; role: UserRole } | null> {
+  async revokeFamilyOf(
+    presented: string,
+  ): Promise<{ userId: string; role: UserRole } | null> {
     const parsed = parseRefreshToken(presented);
     if (!parsed) return null;
     const stored = await this.prisma.refreshToken.findUnique({
       where: { id: parsed.id },
       include: { user: { select: { role: true } } },
     });
-    if (!stored || decideRefresh(stored, parsed.secret, new Date()) === 'invalid') return null;
+    if (
+      !stored ||
+      decideRefresh(stored, parsed.secret, new Date()) === 'invalid'
+    )
+      return null;
     await this.prisma.refreshToken.updateMany({
       where: { familyId: stored.familyId, revokedAt: null },
       data: { revokedAt: new Date(), revokeReason: 'logout' },
@@ -190,7 +204,11 @@ export class TokensService {
   }
 
   /** Ends every session of a user (password reset). */
-  async revokeAllForUser(userId: string, reason: string, tx?: Prisma.TransactionClient): Promise<void> {
+  async revokeAllForUser(
+    userId: string,
+    reason: string,
+    tx?: Prisma.TransactionClient,
+  ): Promise<void> {
     await (tx ?? this.prisma).refreshToken.updateMany({
       where: { userId, revokedAt: null },
       data: { revokedAt: new Date(), revokeReason: reason },

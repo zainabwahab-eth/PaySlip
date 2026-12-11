@@ -9,7 +9,10 @@ import { AppConfigService } from '../config/app-config.service.js';
  * Pin the strict behaviour explicitly so an upgrade cannot silently downgrade it.
  */
 export function strictSsl(url: string): string {
-  return url.replace(/([?&])sslmode=(prefer|require|verify-ca)\b/, '$1sslmode=verify-full');
+  return url.replace(
+    /([?&])sslmode=(prefer|require|verify-ca)\b/,
+    '$1sslmode=verify-full',
+  );
 }
 
 /**

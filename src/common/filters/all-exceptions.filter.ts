@@ -83,7 +83,8 @@ export class AllExceptionsFilter implements ExceptionFilter {
   private messageOf(exception: HttpException, status: number): string {
     if (status >= 500) return 'Something went wrong. Please try again.';
     if (status === 404) return 'Route or resource not found.';
-    if (status === 429) return 'Too many requests. Slow down and try again shortly.';
+    if (status === 429)
+      return 'Too many requests. Slow down and try again shortly.';
     const response = exception.getResponse();
     if (typeof response === 'string') return response;
     const message = (response as { message?: unknown }).message;

@@ -2,7 +2,10 @@ import { Controller, Get, HttpStatus } from '@nestjs/common';
 import { ApiOperation, ApiProperty, ApiTags } from '@nestjs/swagger';
 import { SkipThrottle } from '@nestjs/throttler';
 import { Public } from '../auth/decorators.js';
-import { ApiErrorResponses, ApiOkEnvelope } from '../common/dto/envelope.dto.js';
+import {
+  ApiErrorResponses,
+  ApiOkEnvelope,
+} from '../common/dto/envelope.dto.js';
 import { AppException } from '../common/errors/app.exception.js';
 import { ErrorCode } from '../common/errors/error-codes.js';
 import { PrismaService } from '../prisma/prisma.service.js';

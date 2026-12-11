@@ -1,7 +1,10 @@
 import { Body, Controller, HttpCode, HttpStatus, Post } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
-import { ApiErrorResponses, ApiOkEnvelope } from '../common/dto/envelope.dto.js';
+import {
+  ApiErrorResponses,
+  ApiOkEnvelope,
+} from '../common/dto/envelope.dto.js';
 import { ReqMeta } from '../common/request-meta.js';
 import type { RequestMeta } from '../common/request-meta.js';
 import {
@@ -48,9 +51,15 @@ export class AuthController {
       'To prevent account discovery, the response is the same whether or not the email is already registered ' +
       '(an existing owner is emailed instead). Next step: `POST /auth/verify-email`. Limited to 5 requests per minute.',
   })
-  @ApiOkEnvelope(MessageDto, { status: 202, description: 'Accepted; check the inbox for a code.' })
+  @ApiOkEnvelope(MessageDto, {
+    status: 202,
+    description: 'Accepted; check the inbox for a code.',
+  })
   @ApiErrorResponses(400, 429)
-  async signup(@Body() dto: SignupDto, @ReqMeta() meta: RequestMeta): Promise<MessageDto> {
+  async signup(
+    @Body() dto: SignupDto,
+    @ReqMeta() meta: RequestMeta,
+  ): Promise<MessageDto> {
     await this.auth.signup(dto, meta);
     return { message: SIGNUP_ACCEPTED_MESSAGE, nextStep: 'verify_email' };
   }
@@ -66,7 +75,10 @@ export class AuthController {
   })
   @ApiOkEnvelope(SessionTokensDto)
   @ApiErrorResponses(400, 429)
-  verifyEmail(@Body() dto: VerifyEmailDto, @ReqMeta() meta: RequestMeta): Promise<SessionTokens> {
+  verifyEmail(
+    @Body() dto: VerifyEmailDto,
+    @ReqMeta() meta: RequestMeta,
+  ): Promise<SessionTokens> {
     return this.auth.verifyEmail(dto.email, dto.code, meta);
   }
 
@@ -98,7 +110,10 @@ export class AuthController {
   })
   @ApiOkEnvelope(SessionTokensDto)
   @ApiErrorResponses(400, 401, 403, 429)
-  signin(@Body() dto: SigninDto, @ReqMeta() meta: RequestMeta): Promise<SessionTokens> {
+  signin(
+    @Body() dto: SigninDto,
+    @ReqMeta() meta: RequestMeta,
+  ): Promise<SessionTokens> {
     return this.auth.signin(dto.email, dto.password, 'USER', meta);
   }
 
@@ -114,7 +129,10 @@ export class AuthController {
   })
   @ApiOkEnvelope(SessionTokensDto)
   @ApiErrorResponses(400, 401, 429)
-  refresh(@Body() dto: RefreshDto, @ReqMeta() meta: RequestMeta): Promise<SessionTokens> {
+  refresh(
+    @Body() dto: RefreshDto,
+    @ReqMeta() meta: RequestMeta,
+  ): Promise<SessionTokens> {
     return this.tokens.rotate(dto.refreshToken, meta);
   }
 
@@ -129,7 +147,10 @@ export class AuthController {
   })
   @ApiOkEnvelope(MessageDto)
   @ApiErrorResponses(400, 429)
-  async logout(@Body() dto: RefreshDto, @ReqMeta() meta: RequestMeta): Promise<MessageDto> {
+  async logout(
+    @Body() dto: RefreshDto,
+    @ReqMeta() meta: RequestMeta,
+  ): Promise<MessageDto> {
     await this.auth.logout(dto.refreshToken, meta);
     return { message: 'Signed out.', nextStep: 'signin' };
   }
@@ -145,7 +166,10 @@ export class AuthController {
   })
   @ApiOkEnvelope(MessageDto, { status: 202 })
   @ApiErrorResponses(400, 429)
-  async forgotPassword(@Body() dto: EmailOnlyDto, @ReqMeta() meta: RequestMeta): Promise<MessageDto> {
+  async forgotPassword(
+    @Body() dto: EmailOnlyDto,
+    @ReqMeta() meta: RequestMeta,
+  ): Promise<MessageDto> {
     await this.auth.forgotPassword(dto.email, meta);
     return { message: RESET_REQUESTED_MESSAGE, nextStep: 'reset_password' };
   }
@@ -161,8 +185,14 @@ export class AuthController {
   })
   @ApiOkEnvelope(MessageDto)
   @ApiErrorResponses(400, 429)
-  async resetPassword(@Body() dto: ResetPasswordDto, @ReqMeta() meta: RequestMeta): Promise<MessageDto> {
+  async resetPassword(
+    @Body() dto: ResetPasswordDto,
+    @ReqMeta() meta: RequestMeta,
+  ): Promise<MessageDto> {
     await this.auth.resetPassword(dto.email, dto.code, dto.newPassword, meta);
-    return { message: 'Your password has been changed. Sign in with the new password.', nextStep: 'signin' };
+    return {
+      message: 'Your password has been changed. Sign in with the new password.',
+      nextStep: 'signin',
+    };
   }
 }

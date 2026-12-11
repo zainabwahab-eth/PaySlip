@@ -29,7 +29,10 @@ export interface StoredCode {
 
 export type CodeCheck =
   | { ok: true }
-  | { ok: false; reason: 'used' | 'expired' | 'too_many_attempts' | 'mismatch' };
+  | {
+      ok: false;
+      reason: 'used' | 'expired' | 'too_many_attempts' | 'mismatch';
+    };
 
 /**
  * Decides whether a submitted code is accepted. Pure: the caller records the
@@ -42,8 +45,11 @@ export function checkCode(
   now: Date,
 ): CodeCheck {
   if (stored.usedAt) return { ok: false, reason: 'used' };
-  if (stored.expiresAt.getTime() <= now.getTime()) return { ok: false, reason: 'expired' };
-  if (stored.attempts >= CODE_MAX_ATTEMPTS) return { ok: false, reason: 'too_many_attempts' };
-  if (!safeEqual(stored.codeHash, submittedHash)) return { ok: false, reason: 'mismatch' };
+  if (stored.expiresAt.getTime() <= now.getTime())
+    return { ok: false, reason: 'expired' };
+  if (stored.attempts >= CODE_MAX_ATTEMPTS)
+    return { ok: false, reason: 'too_many_attempts' };
+  if (!safeEqual(stored.codeHash, submittedHash))
+    return { ok: false, reason: 'mismatch' };
   return { ok: true };
 }

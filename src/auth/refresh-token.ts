@@ -16,7 +16,9 @@ export function formatRefreshToken(id: string, secret: string): string {
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-export function parseRefreshToken(token: string): { id: string; secret: string } | null {
+export function parseRefreshToken(
+  token: string,
+): { id: string; secret: string } | null {
   const dot = token.indexOf('.');
   if (dot <= 0) return null;
   const id = token.slice(0, dot);
