@@ -1,6 +1,5 @@
 /**
  * HePaid sandbox spike. Confirms how the provider behaves in test mode.
- * Findings are recorded in docs/provider-notes.md.
  *
  *   npm run spike:hepaid            read-only checks (product, balances, banks, name enquiry)
  *   npm run spike:hepaid -- --write also creates a wallet, credits it, transfers out of it

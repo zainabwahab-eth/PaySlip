@@ -1,6 +1,5 @@
 /**
  * Dojah sandbox spike: NIN and BVN lookups, selfie verification and liveness.
- * Findings are recorded in docs/provider-notes.md.
  *
  *   npm run spike:dojah                       uses a tiny placeholder image
  *   npm run spike:dojah -- --selfie face.jpg  uses a real JPEG selfie

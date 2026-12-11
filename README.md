@@ -5,10 +5,9 @@ Backend for PaySplit: it routes a user's incoming salary into savings Wallets an
 - **Live API:** https://paysplit-api-598920525559.europe-west1.run.app
 - **Swagger UI:** https://paysplit-api-598920525559.europe-west1.run.app/docs (JSON at `/docs-json`)
 - **OpenAPI file:** [`docs/openapi.json`](docs/openapi.json)
-- **Postman:** [`docs/postman/`](docs/postman) (collection plus Local and Production environments), walkthrough in [`docs/TESTING_GUIDE.md`](docs/TESTING_GUIDE.md)
+- **Postman:** [`docs/postman/`](docs/postman) (collection plus Local and Production environments)
 - **Tool choices and why:** [`docs/TOOLS.md`](docs/TOOLS.md)
 - **curl examples:** [`docs/CURL_EXAMPLES.md`](docs/CURL_EXAMPLES.md)
-- **Provider findings:** [`docs/provider-notes.md`](docs/provider-notes.md)
 
 Everything described below is deployed. Payments run on the HePaid sandbox and identity checks on the Dojah sandbox; nothing in the running service is mocked.
 
@@ -203,7 +202,7 @@ npm run spike:dojah               # Dojah NIN/BVN lookups, selfie match and live
 
 The HePaid test key is shared with other teams, so every HePaid `reference` and `Idempotency-Key` starts with `HEPAID_REF_PREFIX`, and records are looked up only by our own reference.
 
-**Sandbox limits that affect testing** (details in [`docs/provider-notes.md`](docs/provider-notes.md)):
+**Sandbox limits that affect testing:**
 - The Dojah sandbox approves every selfie (liveness and face match return a fixed pass), so the liveness failure and rejection paths are built to the rules above but cannot be triggered with real sandbox responses.
 - All test users share Dojah's published sandbox NIN `70123456789` and BVN `22222222222`; these two numbers alone are exempt from the one-account-per-ID rule, and only while `DOJAH_BASE_URL` is the sandbox.
 - **Only one bank account resolves in the HePaid sandbox:** Sterling (`232`) `0068687503` ("DAMILARE SAMUEL OGUNNAIKE"). Every sandbox and demo beneficiary uses it, which is why several beneficiaries may share one account number. Other numbers answer `422 account_not_resolved`.
