@@ -324,6 +324,79 @@ export class AuthService {
     });
   }
 
+  /**
+   * Changes the password of a signed-in user (customer or admin). Every
+   * session ends, including the current one, because access tokens issued
+   * before the change stop working; the response is a fresh session for
+   * this device so the user stays signed in here.
+   */
+  async changePassword(
+    userId: string,
+    currentPassword: string,
+    newPassword: string,
+    meta: RequestMeta,
+  ): Promise<SessionTokens> {
+    const user = await this.prisma.user.findUniqueOrThrow({
+      where: { id: userId },
+    });
+    if (!(await verifyPassword(user.passwordHash, currentPassword))) {
+      await this.audit.recordSafely({
+        action: AuditAction.PASSWORD_CHANGED,
+        actorId: user.id,
+        actorRole: user.role,
+        targetType: 'User',
+        targetId: user.id,
+        meta,
+        metadata: { outcome: 'wrong_current_password' },
+      });
+      throw new AppException(
+        ErrorCode.CURRENT_PASSWORD_INCORRECT,
+        'Your current password is incorrect.',
+        HttpStatus.BAD_REQUEST,
+      );
+    }
+    if (currentPassword === newPassword) {
+      throw AppException.validation({
+        newPassword: ['newPassword must be different from currentPassword'],
+      });
+    }
+
+    const passwordHash = await hashPassword(newPassword);
+    const tokens = await this.prisma.$transaction(async (tx) => {
+      await tx.user.update({
+        where: { id: user.id },
+        data: { passwordHash, passwordChangedAt: new Date() },
+      });
+      const ended = await this.tokens.revokeAllForUser(
+        user.id,
+        'password_changed',
+        tx,
+      );
+      await this.audit.record(
+        {
+          action: AuditAction.PASSWORD_CHANGED,
+          actorId: user.id,
+          actorRole: user.role,
+          targetType: 'User',
+          targetId: user.id,
+          meta,
+          metadata: { outcome: 'changed', sessionsEnded: ended },
+        },
+        tx,
+      );
+      return this.tokens.issueSession(user, meta, tx);
+    });
+
+    await this.notifications.send({
+      userId: user.id,
+      to: user.email,
+      type: NotificationType.PASSWORD_CHANGED,
+      dedupeKey: `password_changed:${user.id}:${Date.now()}`,
+      email: passwordChangedEmail(user.firstName),
+    });
+    return tokens;
+  }
+
   // ---------------------------------------------------------------- codes
 
   /**

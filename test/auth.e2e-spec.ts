@@ -343,6 +343,148 @@ describe('Auth (e2e)', () => {
     });
   });
 
+  describe('password change and signed-in devices', () => {
+    const addr = email('devices');
+    const MAC_CHROME =
+      'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
+    const IPHONE =
+      'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1';
+    const signin = (ua: string, password = PASSWORD) =>
+      api()
+        .post('/api/v1/auth/signin')
+        .set('X-Forwarded-For', nextIp())
+        .set('User-Agent', ua)
+        .send({ email: addr, password });
+    const authed = (
+      method: 'get' | 'post' | 'delete',
+      path: string,
+      token: string,
+    ) =>
+      api()
+        [method](`/api/v1${path}`)
+        .set('X-Forwarded-For', nextIp())
+        .set('Authorization', `Bearer ${token}`);
+    let laptop: { accessToken: string; refreshToken: string };
+    let phone: { accessToken: string; refreshToken: string };
+
+    beforeAll(async () => {
+      await prisma.user.create({
+        data: {
+          firstName: 'Dev',
+          lastName: 'Ices',
+          email: addr,
+          passwordHash: await hashPassword(PASSWORD),
+          emailVerifiedAt: new Date(),
+        },
+      });
+      laptop = (await signin(MAC_CHROME).expect(200)).body.data;
+      phone = (await signin(IPHONE).expect(200)).body.data;
+    });
+
+    it('lists each signed-in device and marks the current one', async () => {
+      const res = await authed(
+        'get',
+        '/me/sessions',
+        laptop.accessToken,
+      ).expect(200);
+      expect(res.body.data).toHaveLength(2);
+      const byDevice = Object.fromEntries(
+        res.body.data.map((s: { device: string }) => [s.device, s]),
+      );
+      expect(byDevice['Chrome on macOS'].current).toBe(true);
+      expect(byDevice['Safari on iPhone'].current).toBe(false);
+    });
+
+    it('signs one device out; its refresh token stops working', async () => {
+      const list = await authed('get', '/me/sessions', laptop.accessToken);
+      const phoneSession = list.body.data.find(
+        (s: { current: boolean }) => !s.current,
+      );
+      await authed(
+        'delete',
+        `/me/sessions/${phoneSession.id}`,
+        laptop.accessToken,
+      ).expect(204);
+      await post('/auth/refresh', { refreshToken: phone.refreshToken }).expect(
+        401,
+      );
+      await authed(
+        'delete',
+        `/me/sessions/${phoneSession.id}`,
+        laptop.accessToken,
+      ).expect(404);
+      const after = await authed('get', '/me/sessions', laptop.accessToken);
+      expect(after.body.data).toHaveLength(1);
+    });
+
+    it('refuses a wrong current password and a mismatched confirmation', async () => {
+      const wrong = await authed('post', '/me/password', laptop.accessToken)
+        .send({
+          currentPassword: 'Wr0ngPass1',
+          newPassword: NEW_PASSWORD,
+          confirmPassword: NEW_PASSWORD,
+        })
+        .expect(400);
+      expect(wrong.body.error.code).toBe('current_password_incorrect');
+      const mismatch = await authed('post', '/me/password', laptop.accessToken)
+        .send({
+          currentPassword: PASSWORD,
+          newPassword: NEW_PASSWORD,
+          confirmPassword: 'Other1Pass',
+        })
+        .expect(400);
+      expect(mismatch.body.error.code).toBe('validation_failed');
+    });
+
+    it('changes the password: other devices are signed out, this one gets new tokens', async () => {
+      phone = (await signin(IPHONE).expect(200)).body.data;
+      const res = await authed('post', '/me/password', laptop.accessToken)
+        .set('User-Agent', MAC_CHROME)
+        .send({
+          currentPassword: PASSWORD,
+          newPassword: NEW_PASSWORD,
+          confirmPassword: NEW_PASSWORD,
+        })
+        .expect(200);
+      const fresh = res.body.data;
+      await post('/auth/refresh', { refreshToken: phone.refreshToken }).expect(
+        401,
+      );
+      await post('/auth/refresh', { refreshToken: laptop.refreshToken }).expect(
+        401,
+      );
+      const me = await get('/me', fresh.accessToken).expect(200);
+      expect(me.body.data.passwordUpdatedAt).toEqual(expect.any(String));
+      const sessions = await authed('get', '/me/sessions', fresh.accessToken);
+      expect(sessions.body.data).toHaveLength(1);
+      expect(sessions.body.data[0]).toMatchObject({
+        current: true,
+        device: 'Chrome on macOS',
+      });
+      await signin(MAC_CHROME).expect(401);
+      laptop = (await signin(MAC_CHROME, NEW_PASSWORD).expect(200)).body.data;
+      const user = await prisma.user.findUniqueOrThrow({
+        where: { email: addr },
+      });
+      const sent = await prisma.notification.findFirst({
+        where: { userId: user.id, type: 'PASSWORD_CHANGED' },
+      });
+      expect(sent).not.toBeNull();
+    });
+
+    it('signs out of every device', async () => {
+      const res = await authed(
+        'post',
+        '/auth/logout-all',
+        laptop.accessToken,
+      ).expect(200);
+      expect(res.body.data.sessionsEnded).toBeGreaterThanOrEqual(2);
+      await post('/auth/refresh', { refreshToken: laptop.refreshToken }).expect(
+        401,
+      );
+    });
+  });
+
   it('throttles repeated sign-in attempts from one address', async () => {
     const ip = nextIp();
     const body = { email: email('nobody'), password: 'Wr0ngPass1' };

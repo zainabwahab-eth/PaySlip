@@ -54,6 +54,14 @@ export class UserDto {
       'TIER_2: full KYC approved (salary account, rule activation, transfers).',
   })
   tier!: Tier;
+  @ApiPropertyOptional({
+    example: '2026-12-11T09:30:00.000Z',
+    nullable: true,
+    type: String,
+    description:
+      'When the password was last changed or reset ("Last updated"). Null if never changed since sign-up.',
+  })
+  passwordUpdatedAt!: string | null;
   @ApiProperty({ example: '2026-12-11T09:30:00.000Z' }) createdAt!: string;
 }
 
@@ -77,6 +85,7 @@ export function toUserDto(user: {
   monthlySalaryAmount: bigint | null;
   kycStatus: KycStatus;
   tier: Tier;
+  passwordChangedAt: Date | null;
   createdAt: Date;
 }): UserDto {
   return {
@@ -94,6 +103,7 @@ export function toUserDto(user: {
     monthlySalaryAmount: user.monthlySalaryAmount,
     kycStatus: user.kycStatus,
     tier: user.tier,
+    passwordUpdatedAt: user.passwordChangedAt?.toISOString() ?? null,
     createdAt: user.createdAt.toISOString(),
   };
 }

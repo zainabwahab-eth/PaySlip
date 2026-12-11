@@ -1,4 +1,4 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
 import {
   IsEmail,
@@ -181,4 +181,70 @@ export class MessageDto {
     enum: ['verify_email', 'reset_password', 'signin'],
   })
   nextStep!: 'verify_email' | 'reset_password' | 'signin';
+}
+
+export class ChangePasswordDto {
+  @ApiProperty({ example: 'Sup3rSecret', maxLength: 128 })
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(128)
+  currentPassword!: string;
+
+  @ApiProperty({
+    example: 'N3wSecretPass',
+    description: `${PASSWORD_RULES} Must differ from the current password.`,
+    minLength: 8,
+    maxLength: 128,
+  })
+  @IsString()
+  @Matches(PASSWORD_PATTERN, { message: `newPassword: ${PASSWORD_RULES}` })
+  newPassword!: string;
+
+  @ApiProperty({
+    example: 'N3wSecretPass',
+    description: 'Must equal `newPassword`.',
+  })
+  @IsString()
+  @MatchesProperty('newPassword')
+  confirmPassword!: string;
+}
+
+export class DeviceSessionDto {
+  @ApiProperty({
+    example: '3f2b1c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d',
+    description: 'Pass to `DELETE /me/sessions/{id}` to sign that device out.',
+  })
+  id!: string;
+  @ApiProperty({
+    example: 'Chrome on macOS',
+    description: 'Read from the browser or app at sign-in.',
+  })
+  device!: string;
+  @ApiPropertyOptional({
+    example: '102.89.34.10',
+    nullable: true,
+    type: String,
+  })
+  ip!: string | null;
+  @ApiProperty({ example: '2026-12-11T09:30:00.000Z' })
+  signedInAt!: Date;
+  @ApiProperty({
+    example: '2026-12-11T14:05:00.000Z',
+    description: 'Last sign-in or token refresh on this device.',
+  })
+  lastActiveAt!: Date;
+  @ApiProperty({ example: '2026-12-18T14:05:00.000Z' })
+  expiresAt!: Date;
+  @ApiProperty({
+    example: true,
+    description: 'True for the device making this request.',
+  })
+  current!: boolean;
+}
+
+export class LogoutAllDto {
+  @ApiProperty({ example: 'Signed out of 3 devices.' })
+  message!: string;
+  @ApiProperty({ example: 3 })
+  sessionsEnded!: number;
 }

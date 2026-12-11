@@ -23,6 +23,7 @@ export const ErrorCode = {
   INVALID_REFRESH_TOKEN: 'invalid_refresh_token',
   REFRESH_TOKEN_REUSED: 'refresh_token_reused',
   TOKEN_EXPIRED: 'token_expired',
+  CURRENT_PASSWORD_INCORRECT: 'current_password_incorrect',
   // Profile and KYC
   KYC_REQUIRED: 'kyc_required',
   COUNTRY_NOT_SUPPORTED: 'country_not_supported',
