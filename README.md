@@ -131,7 +131,7 @@ This writes `docs/openapi.json` and regenerates `docs/postman/PaySplit.postman_c
 - **Transactions** are the user-facing records (`SALARY_IN`, `WALLET_ALLOCATION`, `BENEFICIARY_TRANSFER`, …). Statuses only move forward; the one exit from a final status is `SUCCESSFUL → REVERSED`. The move is a conditional update, so a late provider event can't undo a final status.
 - **Salary intake.** A job reads each active salary account's HePaid statement (looked up by our own reference) and records every `TopUp` or `Credit`. A signed `wallet.credited` webhook feeds the same handler. A credit is recorded once, keyed by the provider's reference, which the webhook and the statement share; this makes the record, transaction, ledger posting and follow-up job all-or-nothing. Webhooks are off until `HEPAID_WEBHOOK_SECRET` is set: the shared sandbox doesn't let us register an endpoint, so polling is the source of truth.
 - **Background jobs** live in a `Job` table. `POST /api/v1/internal/cron/tick` (header `X-Cron-Secret`, not in the API docs) runs due jobs with `FOR UPDATE SKIP LOCKED` inside a 45-second budget, with exponential backoff and a maximum number of attempts. Recurring jobs are scheduled only when none is already waiting. Cloud Scheduler calls the tick every minute in production; locally run `npm run jobs:tick`.
-- **Idempotency.** Money endpoints require an `Idempotency-Key` header: a repeat with the same body returns the stored response (`Idempotent-Replayed: true`), and a different body gets `422 idempotency_key_reused`.
+- **Idempotency.** Money endpoints require an `Idempotency-Key` header: a repeat with the same body returns the stored response (`Idempotent-Replayed: true`), and a different body gets `422 idempotency_key_reused`. Keys are remembered for 7 days, then pruned by the job runner; after that the same key counts as a new request. Money stays protected beyond that by permanent unique keys: one admin pay-in per admin and key, one transfer per HePaid reference, one automatic split per salary and pay cycle.
 - **Test money:** `npm run sandbox:credit -- <email> <kobo>` credits a user's salary account from the sandbox organisation balance (test environment only).
 
 ## Wallets, beneficiaries and split rules
@@ -272,7 +272,6 @@ GCP_PROJECT_ID=<gcp-project-id> ./scripts/deploy.sh
 - A bank reversal after a transfer succeeded is noticed through the returned-withdrawal line on the wallet statement (read by the poller) or a webhook; settled transfers are not re-read on every tick, to spare the shared rate limit.
 - The cron secret is stored in the Cloud Scheduler job's header; an OIDC-authenticated call would avoid it.
 - A 1-minute tick keeps the Neon free-tier database awake; over a full month that exceeds the free compute hours.
-- Idempotency records are kept indefinitely (no expiry window yet).
 - After a password reset, an access token issued in the same second stays valid for up to one second (JWT `iat` is in whole seconds); refresh tokens are revoked at once.
 
 **Not built or partly built:**

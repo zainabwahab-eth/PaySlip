@@ -44,7 +44,7 @@ A restricted call below the needed tier answers \`403 kyc_required\` with the ne
 Money-moving POSTs (\`/split/run\`, \`/admin/payins\`) need an \`Idempotency-Key\` header (any unique string,
 e.g. a UUID). Repeating the request with the same key returns the first response (header
 \`Idempotent-Replayed: true\`) and never moves money twice; the same key with a different body is
-\`422 idempotency_key_reused\`.
+\`422 idempotency_key_reused\`. Keys are remembered for 7 days.
 
 ## From salary to split
 1. A verified customer gets a **salary account** (a HePaid wallet with a bank account number).
