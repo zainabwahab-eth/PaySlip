@@ -641,4 +641,84 @@ describe('Transactions, receipts, statements, dashboard and preferences (e2e, li
     expect(dash.body.data.thisMonth.fromWallets).toBe(5_000);
     await expectStatementReconciles(ids.rent);
   });
+  it('salary partition, onboarding and creating a rule already active', async () => {
+    // No declared salary: the baseline is the last salary received.
+    const sum = await as(ada).get('/split-rules/summary');
+    expect(sum.status).toBe(200);
+    const p = sum.body.data;
+    expect(p).toMatchObject({
+      basis: 'LAST_SALARY',
+      baseline: n(SALARY),
+      toWallets: n(RENT + SAVINGS),
+      toBeneficiaries: n(MUM),
+      activeRules: 3,
+    });
+    expect(p.totalAllocated).toBe(
+      p.toWallets + p.toBeneficiaries + p.estimatedFees,
+    );
+    expect(p.remainder).toBe(p.baseline - p.totalAllocated);
+    expect(p.percentLeft).toBe(100 - p.percentAllocated);
+    expect(p.rules).toHaveLength(3);
+    const dash = await as(ada).get('/dashboard');
+    expect(dash.body.data.salaryPartition).toEqual(p);
+    expect(dash.body.data.walletSummary).toMatchObject({
+      activeWallets: 2,
+      targetWallets: 0,
+    });
+
+    // A declared salary becomes the baseline.
+    await as(ada).patch('/me/salary-income', {
+      employerName: 'Acme Ltd',
+      monthlySalaryAmount: 1_000_000,
+      expectedSalaryDay: 25,
+    });
+    const declared = (await as(ada).get('/split-rules/summary')).body.data;
+    expect(declared).toMatchObject({
+      basis: 'DECLARED_SALARY',
+      baseline: 1_000_000,
+    });
+    // Rent is 10%: rounded down, never more than the rule asks.
+    expect(
+      declared.rules.find(
+        (r: { ruleName: string }) => r.ruleName === 'Rent 10%',
+      ).amount,
+    ).toBe(100_000);
+
+    const onboarding = await as(ada).get('/me/onboarding');
+    expect(onboarding.status).toBe(200);
+    expect(onboarding.body.data).toMatchObject({
+      percent: 100,
+      complete: true,
+      nextStep: null,
+    });
+
+    const w = await as(ada).post('/wallets', {
+      name: 'Trip',
+      category: 'TRAVEL',
+      accentColor: '#1fa463',
+    });
+    expect(w.status).toBe(201);
+    expect(w.body.data.accentColor).toBe('#1FA463');
+    const rule = {
+      name: 'Trip fund',
+      destinationType: 'WALLET',
+      destinationId: w.body.data.id,
+      method: 'FIXED',
+      fixedAmount: 1_000,
+      priority: 9,
+      activate: true,
+    };
+    const unconfirmed = await as(ada).post('/split-rules', rule);
+    expect(unconfirmed.status).toBe(400);
+    const created = await as(ada).post('/split-rules', {
+      ...rule,
+      confirm: true,
+    });
+    expect(created.status).toBe(201);
+    expect(created.body.data.status).toBe('ACTIVE');
+    const audit = await prisma.auditLog.findFirst({
+      where: { targetId: created.body.data.id, action: 'split_rule.activated' },
+    });
+    expect(audit).not.toBeNull();
+  });
 });
