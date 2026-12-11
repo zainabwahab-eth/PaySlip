@@ -33,6 +33,8 @@ enum Tier {
 }
 
 model User {
+  /// Short public customer number, shown as PS0000042 (Account ID on the profile screen).
+  customerNumber      Int       @unique @default(autoincrement())
   id                  String    @id @default(uuid()) @db.Uuid
   firstName           String
   lastName            String
@@ -565,6 +567,8 @@ model Wallet {
   /// Informational goal in kobo; never locks funds or changes splits.
   targetAmount  BigInt?
   description   String?
+  /// Accent colour chosen in the app (#RRGGBB); null = the client's default for the category.
+  color         String?
   status        WalletStatus   @default(ACTIVE)
   archivedAt    DateTime?
   createdAt     DateTime       @default(now())
@@ -577,6 +581,8 @@ model Wallet {
 
 enum BeneficiaryCategory {
   FAMILY
+  EMERGENCY
+  FOOD_AND_DRINKS
   PERSONAL
   RENT
   UTILITIES
