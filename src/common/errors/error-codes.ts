@@ -54,6 +54,9 @@ export const ErrorCode = {
   // Transactions and statements
   RECEIPT_UNAVAILABLE: 'receipt_unavailable',
   INVALID_DATE_RANGE: 'invalid_date_range',
+  // Admin
+  PAYIN_NOT_ELIGIBLE: 'payin_not_eligible',
+  PAYIN_REJECTED: 'payin_rejected',
   // Reserved for later tasks (listed so the catalogue is complete in one place)
   INSUFFICIENT_FUNDS: 'insufficient_funds',
 } as const;

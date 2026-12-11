@@ -3,6 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { LoggerModule } from 'nestjs-pino';
+import { AdminModule } from './admin/admin.module.js';
 import { AuditModule } from './audit/audit.module.js';
 import { AuthModule } from './auth/auth.module.js';
 import { JwtAuthGuard, RolesGuard, TierGuard } from './auth/guards.js';
@@ -60,6 +61,7 @@ import { StatementsModule } from './statements/statements.module.js';
     SplitEngineModule,
     DashboardModule,
     StatementsModule,
+    AdminModule,
   ],
   controllers: [HealthController],
   providers: [
