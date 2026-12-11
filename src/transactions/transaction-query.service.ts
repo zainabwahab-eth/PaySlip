@@ -32,6 +32,9 @@ type Row = Prisma.TransactionGetPayload<{
   include: { salaryPayment: { select: { senderName: true } } };
 }>;
 
+/** The list item as a plain object type (the DTO classes only describe the shape). */
+type TransactionView = { [K in keyof TransactionDto]: TransactionDto[K] };
+
 interface Names {
   wallets: Map<string, string>;
   beneficiaries: Map<string, string>;
@@ -266,7 +269,7 @@ export class TransactionQueryService {
     };
   }
 
-  private async toDtos(rows: Row[]): Promise<TransactionDto[]> {
+  private async toDtos(rows: Row[]): Promise<TransactionView[]> {
     const names = await this.names(rows);
     return rows.map((t) => ({
       reference: t.reference,
