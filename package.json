@@ -27,7 +27,8 @@
     "db:deploy": "prisma migrate deploy",
     "docs:export": "nest build && node dist/docs/export-docs.js",
     "spike:hepaid": "tsx scripts/spike-hepaid.ts",
-    "spike:dojah": "tsx scripts/spike-dojah.ts"
+    "spike:dojah": "tsx scripts/spike-dojah.ts",
+    "seed:admin": "tsx scripts/seed-admin.ts"
   },
   "dependencies": {
     "@nestjs/common": "^12.0.1",
