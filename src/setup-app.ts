@@ -125,6 +125,10 @@ export function buildOpenApiDocument(
     )
     .addTag('Dashboard', 'Balances, this month and the last six months.')
     .addTag('Notifications', 'The in-app notification feed.')
+    .addTag(
+      'Analytics',
+      'Inflow, distribution, rule success and cash flow over time.',
+    )
     .addTag('Admin: auth', 'Admin sign-in.')
     .addTag(
       'Admin',

@@ -763,5 +763,33 @@ describe('Transactions, receipts, statements, dashboard and preferences (e2e, li
     expect(activity.body.data.map((t: { type: string }) => t.type)).toEqual([
       'WALLET_TO_SALARY',
     ]);
+
+    // Analytics cards and cash flow agree with the ledger figures.
+    const summary = await as(ada).get('/analytics/summary');
+    expect(summary.status).toBe(200);
+    expect(summary.body.data).toMatchObject({
+      inflow: { amount: n(SALARY), payments: 1, settledPercent: 100 },
+      distributed: { amount: n(RENT + SAVINGS + MUM) },
+      ruleExecution: {
+        settled: 3,
+        held: 0,
+        skipped: 0,
+        successPercent: 100,
+      },
+      targetAttainment: { activeRules: 4, met: 3, percent: 75 },
+    });
+    expect(summary.body.data.distributed.ratioPercent).toBe(
+      Number(((RENT + SAVINGS + MUM) * 100n) / SALARY),
+    );
+    const flow = await as(ada).get('/analytics/cash-flow');
+    expect(flow.status).toBe(200);
+    expect(flow.body.data.points).toHaveLength(6);
+    expect(flow.body.data.totals).toMatchObject({
+      salaryReceived: n(SALARY),
+      toWallets: n(RENT + SAVINGS),
+      toBeneficiaries: n(MUM),
+    });
+    // A new user has no earlier period to compare with.
+    expect(flow.body.data.change.salaryReceived).toBeNull();
   });
 });

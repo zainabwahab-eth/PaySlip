@@ -28,6 +28,7 @@ import { WalletsModule } from './wallets/wallets.module.js';
 import { BeneficiariesModule } from './beneficiaries/beneficiaries.module.js';
 import { SplitRulesModule } from './split-rules/split-rules.module.js';
 import { SplitEngineModule } from './split-engine/split-engine.module.js';
+import { AnalyticsModule } from './analytics/analytics.module.js';
 import { DashboardModule } from './dashboard/dashboard.module.js';
 import { StatementsModule } from './statements/statements.module.js';
 
@@ -60,6 +61,7 @@ import { StatementsModule } from './statements/statements.module.js';
     SplitRulesModule,
     SplitEngineModule,
     DashboardModule,
+    AnalyticsModule,
     StatementsModule,
     AdminModule,
   ],
