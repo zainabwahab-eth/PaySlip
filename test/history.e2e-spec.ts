@@ -1,0 +1,567 @@
+import { randomBytes } from 'node:crypto';
+import type { NestExpressApplication } from '@nestjs/platform-express';
+import { Test } from '@nestjs/testing';
+import request from 'supertest';
+import { AppModule } from '../src/app.module.js';
+import { hashPassword } from '../src/auth/password.js';
+import { FieldEncryptionService } from '../src/common/crypto/field-encryption.js';
+import { lagosDate } from '../src/common/lagos-time.js';
+import { PrismaService } from '../src/prisma/prisma.service.js';
+import {
+  PAYMENT_PROVIDER,
+  type PaymentProvider,
+} from '../src/providers/payment-provider.js';
+import { SalaryAccountService } from '../src/salary-account/salary-account.service.js';
+import { setupApp } from '../src/setup-app.js';
+import { TransfersService } from '../src/transfers/transfers.service.js';
+import { deleteTestUsers } from './helpers.js';
+
+/**
+ * History, receipts, statements, the dashboard and email preferences against
+ * real data: a real HePaid wallet, a real salary credit from the organisation
+ * balance, the real poller and an automatic split with one real transfer to
+ * the sandbox account. Every number is checked against the ledger.
+ */
+const RUN = randomBytes(4).toString('hex');
+const TAG = `e2e-${RUN}-`;
+const PREFIX = process.env.HEPAID_REF_PREFIX ?? 'zw_';
+const email = (label: string) => `delivered+${TAG}${label}@resend.dev`;
+const SANDBOX = { bankCode: '232', accountNumber: '0068687503' };
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+/** The sandbox refuses a transfer that repeats an earlier amount to the same account. */
+const MUM = 30_000n + BigInt(1 + Math.floor(Math.random() * 899));
+const SALARY = 200_000n; // ₦2,000
+const RENT = SALARY / 10n;
+const SAVINGS = 50_000n;
+const SETTLE_MS = 20 * 60_000;
+const n = (k: bigint) => Number(k);
+
+describe('Transactions, receipts, statements, dashboard and preferences (e2e, live sandbox)', () => {
+  let app: NestExpressApplication;
+  let prisma: PrismaService;
+  let ip = 0;
+  let ada = { id: '', token: '' };
+  let bayo = { id: '', token: '' };
+  let walletRef = '';
+  const ids = { rent: '', savings: '', mum: '' };
+  const refs = { salary: '', rent: '', transfer: '' };
+  const today = lagosDate(new Date());
+
+  const server = () => app.getHttpServer();
+  const nextIp = () => `10.56.${Math.floor(++ip / 250)}.${(ip % 250) + 1}`;
+  const as = (who: { token: string }) => ({
+    get: (url: string) =>
+      request(server())
+        .get(`/api/v1${url}`)
+        .set('Authorization', `Bearer ${who.token}`)
+        .set('X-Forwarded-For', nextIp()),
+    patch: (url: string, body: object) =>
+      request(server())
+        .patch(`/api/v1${url}`)
+        .set('Authorization', `Bearer ${who.token}`)
+        .set('X-Forwarded-For', nextIp())
+        .send(body),
+    post: (url: string, body: object = {}) =>
+      request(server())
+        .post(`/api/v1${url}`)
+        .set('Authorization', `Bearer ${who.token}`)
+        .set('X-Forwarded-For', nextIp())
+        .send(body),
+  });
+  const tick = () =>
+    request(server())
+      .post('/api/v1/internal/cron/tick')
+      .set('X-Cron-Secret', process.env.CRON_SECRET!)
+      .expect(200);
+
+  async function waitFor<T>(
+    fn: () => Promise<T | null | undefined | false>,
+    ms = 25_000,
+    every = 500,
+  ): Promise<T> {
+    const end = Date.now() + ms;
+    for (;;) {
+      const v = await fn();
+      if (v) return v;
+      if (Date.now() > end) throw new Error('Timed out waiting');
+      await sleep(every);
+    }
+  }
+
+  async function makeUser(label: string, tier: 'TIER_0' | 'TIER_2') {
+    const crypto = app.get(FieldEncryptionService);
+    const nin = `7${String(Math.floor(Math.random() * 1e10)).padStart(10, '0')}`;
+    const user = await prisma.user.create({
+      data: {
+        firstName: label === 'ada' ? 'Ada' : 'Bayo',
+        lastName: 'Test',
+        email: email(label),
+        passwordHash: await hashPassword('Str0ngPass'),
+        emailVerifiedAt: new Date(),
+        country: 'NG',
+        tier,
+        expectedSalaryDay: 25,
+        ...(tier === 'TIER_2' && {
+          kycStatus: 'APPROVED',
+          kycVerification: {
+            create: {
+              idType: 'NIN',
+              idNumberEncrypted: crypto.encrypt(nin),
+              idNumberMasked: `*******${nin.slice(-4)}`,
+              idNumberHash: crypto.blindIndex('NIN', nin),
+              status: 'APPROVED',
+              identityStatus: 'PASSED',
+              livenessStatus: 'PASSED',
+              approvedAt: new Date(),
+            },
+          },
+        }),
+      },
+    });
+    return { id: user.id, token: await signIn(label) };
+  }
+
+  async function signIn(label: string): Promise<string> {
+    const res = await request(server())
+      .post('/api/v1/auth/signin')
+      .set('X-Forwarded-For', nextIp())
+      .send({ email: email(label), password: 'Str0ngPass' });
+    expect(res.status).toBe(200);
+    return res.body.data.accessToken as string;
+  }
+
+  async function createRule(body: object): Promise<void> {
+    const res = await as(ada).post('/split-rules', body);
+    expect(res.status).toBe(201);
+    const act = await as(ada).post(
+      `/split-rules/${res.body.data.id}/activate`,
+      { confirm: true },
+    );
+    expect(act.status).toBe(200);
+  }
+
+  /** Ledger balances recomputed from the entries (not the cached column). */
+  async function ledger() {
+    const accounts = await prisma.ledgerAccount.findMany({
+      where: { userId: ada.id },
+      include: { entries: { select: { amount: true } } },
+    });
+    const sum = (pred: (a: (typeof accounts)[number]) => boolean) =>
+      accounts
+        .filter(pred)
+        .reduce((s, a) => s + a.entries.reduce((x, e) => x + e.amount, 0n), 0n);
+    return {
+      salary: sum((a) => a.type === 'USER_SALARY'),
+      wallets: sum((a) => a.type === 'USER_WALLET'),
+      payout: sum((a) => a.type === 'USER_PAYOUT_PENDING'),
+      rent: sum((a) => a.walletId === ids.rent),
+    };
+  }
+
+  /** The dashboard agrees with the ledger and with what the bank confirmed. */
+  async function expectDashboardMatchesLedger() {
+    const res = await as(ada).get('/dashboard');
+    expect(res.status).toBe(200);
+    const d = res.body.data;
+    const l = await ledger();
+    const settled = await prisma.transfer.aggregate({
+      where: { userId: ada.id, status: { in: ['SUCCEEDED', 'REVERSED'] } },
+      _sum: { amount: true, fee: true },
+    });
+    expect(d.balances).toEqual({
+      salary: n(l.salary),
+      wallets: n(l.wallets),
+      inTransit: n(l.payout),
+      total: n(l.salary + l.wallets + l.payout),
+    });
+    expect(d.thisMonth).toMatchObject({
+      salaryReceived: n(SALARY), // allocations are not income
+      toWallets: n(RENT + SAVINGS),
+      toBeneficiaries: n(settled._sum.amount ?? 0n), // only what the bank confirmed
+      fees: n(settled._sum.fee ?? 0n),
+    });
+    expect(d.thisMonth.totalAllocated).toBe(
+      d.thisMonth.toWallets + d.thisMonth.toBeneficiaries + d.thisMonth.fees,
+    );
+    return d;
+  }
+
+  async function expectStatementReconciles(walletId?: string) {
+    const q = `/statements?from=${today}&to=${today}${walletId ? `&walletId=${walletId}` : ''}`;
+    const res = await as(ada).get(q);
+    expect(res.status).toBe(200);
+    const s = res.body.data;
+    const l = await ledger();
+    expect(s.openingBalance).toBe(0); // a new user: nothing before today
+    expect(s.closingBalance).toBe(n(walletId ? l.rent : l.salary));
+    expect(s.closingBalance).toBe(
+      s.openingBalance + s.totalCredits - s.totalDebits,
+    );
+    const lineSum = s.lines.reduce(
+      (x: number, line: { amount: number }) => x + line.amount,
+      0,
+    );
+    expect(s.openingBalance + lineSum).toBe(s.closingBalance);
+    expect(s.lines.at(-1)?.balance ?? 0).toBe(s.closingBalance);
+    return s;
+  }
+
+  beforeAll(async () => {
+    const moduleRef = await Test.createTestingModule({
+      imports: [AppModule],
+    }).compile();
+    app = moduleRef.createNestApplication<NestExpressApplication>();
+    setupApp(app);
+    await app.init();
+    prisma = app.get(PrismaService);
+
+    ada = await makeUser('ada', 'TIER_2');
+    bayo = await makeUser('bayo', 'TIER_0');
+    const salaryAccounts = app.get(SalaryAccountService);
+    await prisma.$transaction((tx) => salaryAccounts.createPending(ada.id, tx));
+    const account = await salaryAccounts.provision(ada.id);
+    expect(account.status).toBe('ACTIVE');
+    walletRef = account.providerReference;
+  }, 60_000);
+
+  beforeEach(async () => {
+    if (ada.id) ada.token = await signIn('ada');
+  });
+
+  afterAll(async () => {
+    await deleteTestUsers(prisma, TAG);
+    await app.close();
+  });
+
+  it('a new user: empty history, zero dashboard, a setup checklist, preferences all on', async () => {
+    const list = await as(ada).get('/transactions');
+    expect(list.status).toBe(200);
+    expect(list.body.data).toEqual([]);
+    expect(list.body.meta.total).toBe(0);
+
+    const dash = await as(ada).get('/dashboard');
+    expect(dash.status).toBe(200);
+    expect(dash.body.data).toMatchObject({
+      firstName: 'Ada',
+      salaryAccount: { status: 'ACTIVE' },
+      balances: { salary: 0, wallets: 0, inTransit: 0, total: 0 },
+      nextExpectedSalaryDate: { label: 'expected' },
+      canRunNow: false,
+      runNowBlocker: 'no_active_rules',
+    });
+    expect(dash.body.data.monthly).toHaveLength(6);
+    expect(dash.body.data.setup.complete).toBe(false);
+
+    const prefs = await as(ada).get('/me/notification-preferences');
+    expect(prefs.status).toBe(200);
+    expect(prefs.body.data).toMatchObject({
+      salaryReceived: true,
+      splitSummary: true,
+      transferReceipt: true,
+      transferFailed: true,
+    });
+    expect(prefs.body.data.mandatory.length).toBeGreaterThan(0);
+
+    const bad = await as(ada).patch('/me/notification-preferences', {
+      splitSummary: 'no',
+    });
+    expect(bad.status).toBe(400);
+    // Turn the split summary off: it must not be sent; the transfer receipt stays on.
+    const off = await as(ada).patch('/me/notification-preferences', {
+      splitSummary: false,
+    });
+    expect(off.status).toBe(200);
+    expect(off.body.data).toMatchObject({
+      splitSummary: false,
+      transferReceipt: true,
+    });
+  }, 60_000);
+
+  it('a real salary is split: history, filters and detail reflect it', async () => {
+    for (const [key, name, category] of [
+      ['rent', 'Rent', 'RENT'],
+      ['savings', 'Savings', 'SAVINGS'],
+    ] as const) {
+      const w = await as(ada).post('/wallets', { name, category });
+      expect(w.status).toBe(201);
+      ids[key] = w.body.data.id;
+    }
+    const mum = await as(ada).post('/beneficiaries', {
+      name: 'Mum',
+      category: 'FAMILY',
+      ...SANDBOX,
+    });
+    expect(mum.status).toBe(201);
+    ids.mum = mum.body.data.id;
+    await createRule({
+      name: 'Mum monthly',
+      destinationType: 'BENEFICIARY',
+      destinationId: ids.mum,
+      method: 'FIXED',
+      fixedAmount: n(MUM),
+      priority: 1,
+    });
+    await createRule({
+      name: 'Rent 10%',
+      destinationType: 'WALLET',
+      destinationId: ids.rent,
+      method: 'PERCENTAGE',
+      percentageBps: 1000,
+      priority: 2,
+    });
+    await createRule({
+      name: 'Savings',
+      destinationType: 'WALLET',
+      destinationId: ids.savings,
+      method: 'FIXED',
+      fixedAmount: n(SAVINGS),
+      priority: 3,
+    });
+
+    const provider = app.get<PaymentProvider>(PAYMENT_PROVIDER);
+    await provider.creditWallet({
+      walletReference: walletRef,
+      reference: `${PREFIX}e2e_${RUN}_hist_salary`,
+      amount: SALARY,
+      narration: 'Salary',
+    });
+    await tick();
+    await waitFor(() =>
+      prisma.splitExecution.findFirst({
+        where: { userId: ada.id, trigger: 'AUTO' },
+      }),
+    );
+
+    const all = await as(ada).get('/transactions?limit=50');
+    expect(all.status).toBe(200);
+    const types = all.body.data.map((t: { type: string }) => t.type).sort();
+    expect(types).toEqual([
+      'BENEFICIARY_TRANSFER',
+      'SALARY_IN',
+      'WALLET_ALLOCATION',
+      'WALLET_ALLOCATION',
+    ]);
+    const find = (pred: (t: Record<string, any>) => boolean) =>
+      all.body.data.find(pred);
+    refs.salary = find((t) => t.type === 'SALARY_IN').reference;
+    refs.rent = find((t) => t.counterparty.id === ids.rent).reference;
+    const transfer = find((t) => t.type === 'BENEFICIARY_TRANSFER');
+    refs.transfer = transfer.reference;
+    expect(transfer).toMatchObject({
+      direction: 'OUT',
+      amount: n(MUM),
+      counterparty: { type: 'BENEFICIARY', id: ids.mum, name: 'Mum' },
+    });
+    expect(['PENDING', 'PROCESSING', 'SUCCESSFUL']).toContain(transfer.status);
+    expect(find((t) => t.counterparty.id === ids.rent)).toMatchObject({
+      direction: 'INTERNAL',
+      amount: n(RENT),
+      status: 'SUCCESSFUL',
+      counterparty: { type: 'WALLET', name: 'Rent' },
+    });
+
+    // Filters
+    const count = async (q: string) => {
+      const r = await as(ada).get(`/transactions?${q}`);
+      expect(r.status).toBe(200);
+      return r.body.meta.total as number;
+    };
+    expect(await count('direction=INTERNAL')).toBe(2);
+    expect(await count('direction=IN')).toBe(1);
+    expect(await count('type=SALARY_IN')).toBe(1);
+    expect(await count('type=SALARY_IN&direction=OUT')).toBe(0);
+    expect(await count(`walletId=${ids.rent}`)).toBe(1);
+    expect(await count(`beneficiaryId=${ids.mum}`)).toBe(1);
+    expect(await count('status=SUCCESSFUL')).toBeGreaterThanOrEqual(3);
+    expect(await count(`q=${refs.rent.slice(-6).toLowerCase()}`)).toBe(1);
+    expect(await count(`q=${encodeURIComponent('transfer to mum')}`)).toBe(1);
+    expect(await count(`from=${today}&to=${today}`)).toBe(4);
+    expect(await count('from=2020-01-01&to=2020-01-31')).toBe(0);
+    expect(await count('limit=2')).toBe(4);
+    const page = await as(ada).get('/transactions?limit=2&page=2');
+    expect(page.body.data).toHaveLength(2);
+    const reversed = await as(ada).get(
+      '/transactions?from=2026-12-31&to=2026-01-01',
+    );
+    expect(reversed.status).toBe(400);
+    expect(reversed.body.error.code).toBe('invalid_date_range');
+    expect((await as(ada).get('/transactions?walletId=nope')).status).toBe(400);
+
+    // Detail: the split and rule that created it, and the transfer
+    const detail = await as(ada).get(`/transactions/${refs.transfer}`);
+    expect(detail.status).toBe(200);
+    expect(detail.body.data).toMatchObject({
+      reference: refs.transfer,
+      type: 'BENEFICIARY_TRANSFER',
+      split: { trigger: 'AUTO', ruleName: 'Mum monthly' },
+      transfer: {
+        bankName: expect.any(String),
+        accountNumberMasked: expect.stringMatching(/7503$/),
+      },
+      failureReason: null,
+    });
+    if (detail.body.data.status !== 'SUCCESSFUL') {
+      expect(detail.body.data.nextStep).toEqual(expect.any(String));
+      expect(detail.body.data.receiptAvailable).toBe(false);
+      const early = await as(ada).get(`/transactions/${refs.transfer}/receipt`);
+      expect(early.status).toBe(422);
+      expect(early.body.error.code).toBe('receipt_unavailable');
+    }
+    const salary = await as(ada).get(`/transactions/${refs.salary}`);
+    expect(salary.body.data).toMatchObject({
+      direction: 'IN',
+      amount: n(SALARY),
+      salary: { payCycle: expect.stringMatching(/^\d{4}-\d{2}$/) },
+      receiptAvailable: true,
+    });
+  }, 300_000);
+
+  it("another user's transaction, receipt or wallet statement is 404", async () => {
+    for (const url of [
+      `/transactions/${refs.rent}`,
+      `/transactions/${refs.rent}/receipt`,
+      `/transactions/${refs.rent}/receipt?format=pdf`,
+      `/statements?from=${today}&to=${today}&walletId=${ids.rent}`,
+    ]) {
+      const res = await as(bayo).get(url);
+      expect(res.status).toBe(404);
+      expect(res.body.error.code).toBe('not_found');
+    }
+    const mine = await as(bayo).get('/transactions');
+    expect(mine.body.meta.total).toBe(0);
+    expect((await as(ada).get('/transactions/PS20990101AAAAAAAA')).status).toBe(
+      404,
+    );
+  });
+
+  it('receipts: JSON and PDF for a successful wallet allocation', async () => {
+    const json = await as(ada).get(`/transactions/${refs.rent}/receipt`);
+    expect(json.status).toBe(200);
+    expect(json.body.data).toMatchObject({
+      reference: refs.rent,
+      title: 'Wallet allocation receipt',
+      amount: n(RENT),
+      fee: 0,
+      total: n(RENT),
+      from: { name: 'Ada Test' },
+      to: { name: 'Rent', detail: 'PaySplit wallet' },
+      completedAtLocal: expect.stringMatching(/WAT$/),
+    });
+    const pdf = await as(ada)
+      .get(`/transactions/${refs.rent}/receipt?format=pdf`)
+      .buffer(true)
+      .parse((res, cb) => {
+        const chunks: Buffer[] = [];
+        res.on('data', (c: Buffer) => chunks.push(c));
+        res.on('end', () => cb(null, Buffer.concat(chunks)));
+      });
+    expect(pdf.status).toBe(200);
+    expect(pdf.headers['content-type']).toBe('application/pdf');
+    expect(pdf.headers['content-disposition']).toContain(refs.rent);
+    expect((pdf.body as Buffer).subarray(0, 5).toString()).toBe('%PDF-');
+  });
+
+  it('dashboard and statements match the ledger while the transfer is in flight', async () => {
+    const d = await expectDashboardMatchesLedger();
+    expect(d.recentTransactions.length).toBe(4);
+    expect(d.recentExecutions[0]).toMatchObject({ trigger: 'AUTO' });
+    expect(d.wallets.map((w: { name: string }) => w.name)).toEqual([
+      'Rent',
+      'Savings',
+    ]);
+    expect(
+      d.setup.steps.find((s: { key: string }) => s.key === 'ACTIVATE_RULE')
+        .done,
+    ).toBe(true);
+
+    await expectStatementReconciles();
+    const rent = await expectStatementReconciles(ids.rent);
+    expect(rent.account).toBe('Wallet: Rent');
+    expect(rent.lines).toHaveLength(1);
+    expect(rent.lines[0]).toMatchObject({
+      reference: refs.rent,
+      amount: n(RENT),
+    });
+
+    const csv = await as(ada).get(
+      `/statements?from=${today}&to=${today}&format=csv`,
+    );
+    expect(csv.status).toBe(200);
+    expect(csv.headers['content-type']).toContain('text/csv');
+    const rows = (csv.text as string).trim().split('\r\n');
+    expect(rows).toContain(
+      'Date,Reference,Kind,Description,Debit,Credit,Balance',
+    );
+    const l = await ledger();
+    const closing = rows.at(-1)!;
+    expect(closing).toBe(
+      `Closing balance,${(l.salary / 100n).toString()}.${(l.salary % 100n).toString().padStart(2, '0')}`,
+    );
+
+    const range = await as(ada).get(
+      '/statements?from=2026-01-01&to=2027-06-01',
+    );
+    expect(range.status).toBe(400);
+    expect((await as(ada).get('/statements?from=2026-12-01')).status).toBe(400);
+  });
+
+  it(
+    'once the bank confirms: receipt email sent, split summary not (turned off), dashboard counts the transfer',
+    async () => {
+      const transfers = app.get(TransfersService);
+      await waitFor(
+        async () => {
+          const open = await prisma.transfer.findMany({
+            where: { userId: ada.id, status: { in: ['QUEUED', 'SUBMITTED'] } },
+          });
+          await tick(); // runs queued transfer jobs
+          for (const t of open)
+            if (t.status === 'SUBMITTED') await transfers.reconcile(t.id);
+          return open.length === 0;
+        },
+        SETTLE_MS,
+        5_000,
+      );
+      ada.token = await signIn('ada');
+      const t = await prisma.transfer.findFirstOrThrow({
+        where: { userId: ada.id },
+      });
+      expect(t.status).toBe('SUCCEEDED');
+
+      const receipt = await as(ada).get(
+        `/transactions/${refs.transfer}/receipt`,
+      );
+      expect(receipt.status).toBe(200);
+      expect(receipt.body.data).toMatchObject({
+        title: 'Transfer receipt',
+        amount: n(MUM),
+        fee: n(t.fee ?? 0n),
+        total: n(MUM + (t.fee ?? 0n)),
+        to: { name: 'Mum', detail: expect.stringMatching(/7503$/) },
+      });
+      const detail = await as(ada).get(`/transactions/${refs.transfer}`);
+      expect(detail.body.data).toMatchObject({
+        status: 'SUCCESSFUL',
+        nextStep: null,
+      });
+
+      const d = await expectDashboardMatchesLedger();
+      expect(d.thisMonth.toBeneficiaries).toBe(n(MUM));
+      expect(d.balances.inTransit).toBe(0);
+      await expectStatementReconciles();
+      // The fee is its own transaction.
+      expect(
+        (await as(ada).get('/transactions?type=FEE')).body.meta.total,
+      ).toBe(t.fee && t.fee > 0n ? 1 : 0);
+
+      const sent = await prisma.notification.findMany({
+        where: { userId: ada.id },
+        select: { type: true },
+      });
+      const kinds = sent.map((s) => s.type);
+      expect(kinds).toContain('TRANSFER_RECEIPT');
+      expect(kinds).not.toContain('SPLIT_SUMMARY');
+    },
+    SETTLE_MS + 60_000,
+  );
+});
