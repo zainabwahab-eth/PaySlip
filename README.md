@@ -101,11 +101,13 @@ Required variables are validated at startup; see [`.env.example`](.env.example) 
 
 ```bash
 npm test             # unit tests
-npm run test:e2e     # end-to-end tests: real database, Dojah and HePaid sandboxes, and Resend's delivered@resend.dev test inbox
+npm run test:e2e     # end-to-end tests: real database, Dojah and HePaid sandboxes; emails recorded, not sent
 npm run lint         # oxlint
 npm run typecheck
 npm run build
 ```
+
+End-to-end runs set `EMAIL_DELIVERY=off`, so each email is stored with status `SKIPPED` and Resend is not called; this keeps test runs from using up the email quota that the deployed app shares. Every other provider call is real. The app refuses to start with `EMAIL_DELIVERY=off` in production.
 
 ## API docs and Postman
 
@@ -166,7 +168,7 @@ This writes `docs/openapi.json` and regenerates `docs/postman/PaySplit.postman_c
   - the setup checklist, wallets, and the latest splits and transactions.
 
   All amounts come from one grouped ledger query. Moves into wallets are not income, and a transfer counts as sent only once the bank confirms it. `GET /dashboard/cash-flow?from=&to=&granularity=day|month` gives the same figures for any range (up to 92 days or 24 months) for the cash-flow chart.
-- **Email preferences:** `GET/PATCH /me/notification-preferences`. Optional emails can be turned off: salary received, split summary, transfer receipt, failed or returned transfer. Security emails (verification and reset codes, password changed, identity result, sign-up attempt) are always sent. The check is in `NotificationsService.send`, so every sender respects it.
+- **Notification preferences:** `GET/PATCH /me/notification-preferences`. The design's Push / SMS / Email switches are stored (`channels`); only email is delivered (`deliveredChannels: ["email"]`), and `email: false` stops every optional email. Optional emails can also be turned off one by one: salary received, split summary, transfer receipt, failed or returned transfer. Security emails (verification and reset codes, password changed, identity result, sign-up attempt) are always sent. The check is in `NotificationsService.send`, so every sender respects it.
 - **Tested against the real sandbox** (`test/history.e2e-spec.ts`): a real salary and an automatic split with one real transfer. Covers filters, detail, 404 for another user's data, JSON and PDF receipts, and statements and the dashboard equal to the ledger, both while the transfer is pending and after the bank confirms it. With the split summary turned off, the summary email is not sent but the transfer receipt is.
 
 ## Profile, security and notifications

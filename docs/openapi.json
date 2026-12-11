@@ -49,7 +49,7 @@
     },
     "/api/v1/me/notification-preferences": {
       "get": {
-        "description": "Which optional emails are on (all are on until you change them), and the security emails that are always sent.",
+        "description": "The Push / SMS / Email switches and which optional emails are on (all are on until you change them), and the security emails that are always sent. Only email is delivered today: push and SMS are stored for later and listed in `deliveredChannels` once they exist. The in-app feed is always on.",
         "operationId": "NotificationPreferencesController_get",
         "parameters": [],
         "responses": {
@@ -102,13 +102,13 @@
             "access-token": []
           }
         ],
-        "summary": "Email preferences",
+        "summary": "Notification preferences",
         "tags": [
           "Me"
         ]
       },
       "patch": {
-        "description": "Send only the fields to change. Security emails are not listed here because they cannot be turned off.",
+        "description": "Send only the fields to change. `email: false` stops every optional email; security emails are always sent. `push` and `sms` are saved but nothing is delivered on those channels yet.",
         "operationId": "NotificationPreferencesController_update",
         "parameters": [],
         "requestBody": {
@@ -181,7 +181,7 @@
             "access-token": []
           }
         ],
-        "summary": "Turn optional emails on or off",
+        "summary": "Change notification preferences",
         "tags": [
           "Me"
         ]
@@ -7886,6 +7886,31 @@
           "total"
         ]
       },
+      "ChannelPreferencesDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "boolean",
+            "example": true,
+            "description": "\"Email Notification\". Off = no optional emails."
+          },
+          "push": {
+            "type": "boolean",
+            "example": true,
+            "description": "\"Push Notification\". Stored; not delivered yet."
+          },
+          "sms": {
+            "type": "boolean",
+            "example": false,
+            "description": "\"SMS Notification\". Stored; not delivered yet."
+          }
+        },
+        "required": [
+          "email",
+          "push",
+          "sms"
+        ]
+      },
       "NotificationPreferencesDto": {
         "type": "object",
         "properties": {
@@ -7909,6 +7934,19 @@
             "example": true,
             "description": "Email when a beneficiary transfer fails or is returned by the bank."
           },
+          "channels": {
+            "$ref": "#/components/schemas/ChannelPreferencesDto"
+          },
+          "deliveredChannels": {
+            "example": [
+              "email"
+            ],
+            "description": "Channels PaySplit actually delivers on.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
           "mandatory": {
             "example": [
               "Email verification codes",
@@ -7929,6 +7967,8 @@
           "splitSummary",
           "transferReceipt",
           "transferFailed",
+          "channels",
+          "deliveredChannels",
           "mandatory"
         ]
       },
@@ -7950,6 +7990,21 @@
           "transferFailed": {
             "type": "boolean",
             "example": true
+          },
+          "email": {
+            "type": "boolean",
+            "example": true,
+            "description": "Email channel switch."
+          },
+          "push": {
+            "type": "boolean",
+            "example": true,
+            "description": "Stored only."
+          },
+          "sms": {
+            "type": "boolean",
+            "example": false,
+            "description": "Stored only."
           }
         }
       },
@@ -10753,6 +10808,12 @@
               }
             ]
           },
+          "totalAllocated": {
+            "format": "int64",
+            "type": "integer",
+            "example": 161000000,
+            "description": "\"Total Allocated\" (\"Cumulative Salary Split\"): kobo of successful transfers to this beneficiary."
+          },
           "nextSplitDate": {
             "type": "string",
             "example": "2026-12-25",
@@ -10779,6 +10840,7 @@
           "bankName",
           "accountNumberMasked",
           "accountName",
+          "totalAllocated",
           "createdAt",
           "updatedAt"
         ]
@@ -10942,6 +11004,12 @@
               }
             ]
           },
+          "totalAllocated": {
+            "format": "int64",
+            "type": "integer",
+            "example": 161000000,
+            "description": "\"Total Allocated\" (\"Cumulative Salary Split\"): kobo of successful transfers to this beneficiary."
+          },
           "nextSplitDate": {
             "type": "string",
             "example": "2026-12-25",
@@ -10981,6 +11049,7 @@
           "bankName",
           "accountNumberMasked",
           "accountName",
+          "totalAllocated",
           "createdAt",
           "updatedAt",
           "totalSent",
