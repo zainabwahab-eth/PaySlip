@@ -6,7 +6,7 @@ import { ErrorCode } from '../common/errors/error-codes.js';
 import { endOfLagosDate, startOfLagosDate } from '../common/lagos-time.js';
 import { maskTail } from '../common/masking.js';
 import { payCycleOf } from '../common/money.js';
-import { customerRef } from '../users/user.dto.js';
+import { accountId } from '../users/user.dto.js';
 import { allocatedThisMonth } from '../split-rules/allocated-this-month.js';
 import type { RequestMeta } from '../common/request-meta.js';
 import { LedgerService } from '../ledger/ledger.service.js';
@@ -132,7 +132,7 @@ export class AdminUsersService {
   ): Promise<{ items: AdminUserDto[]; total: number }> {
     const and: Prisma.UserWhereInput[] = [{ role: 'USER' }];
     if (q.q) {
-      const ref = /^PS(\d{1,9})$/i.exec(q.q);
+      const ref = /^USER(\d{1,9})$/i.exec(q.q);
       and.push({
         OR: [
           ...(ref ? [{ customerNumber: Number(ref[1]) }] : []),
@@ -409,7 +409,7 @@ function toAdminUser(u: UserRow, totals: SalaryTotals): Fields<AdminUserDto> {
   const sa = u.salaryAccount;
   return {
     id: u.id,
-    customerRef: customerRef(u.customerNumber),
+    accountId: accountId(u.customerNumber),
     firstName: u.firstName,
     lastName: u.lastName,
     email: u.email,

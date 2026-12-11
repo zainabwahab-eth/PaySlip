@@ -5,11 +5,11 @@ import { KycStatus, Tier, UserRole } from '../generated/prisma/enums.js';
 export class UserDto {
   @ApiProperty({ example: '0192e0a1-0b6c-7a10-8000-0a1b2c3d4e07' }) id!: string;
   @ApiProperty({
-    example: 'PS0000042',
+    example: 'USER0000042',
     description:
       'Short customer number for people (profile "Account ID", support).',
   })
-  customerRef!: string;
+  accountId!: string;
   @ApiProperty({ example: 'Ada' }) firstName!: string;
   @ApiProperty({ example: 'Obi' }) lastName!: string;
   @ApiProperty({ example: 'ada.obi@example.com' }) email!: string;
@@ -54,20 +54,18 @@ export class UserDto {
       'TIER_2: full KYC approved (salary account, rule activation, transfers).',
   })
   tier!: Tier;
-  @ApiPropertyOptional({
+  @ApiProperty({
     example: '2026-12-11T09:30:00.000Z',
-    nullable: true,
-    type: String,
     description:
-      'When the password was last changed or reset ("Last updated"). Null if never changed since sign-up.',
+      'When the password was last set ("Last updated"): the last change or reset, or sign-up.',
   })
-  passwordUpdatedAt!: string | null;
+  passwordUpdatedAt!: string;
   @ApiProperty({ example: '2026-12-11T09:30:00.000Z' }) createdAt!: string;
 }
 
-/** `42` → `PS0000042`. */
-export function customerRef(n: number): string {
-  return `PS${String(n).padStart(7, '0')}`;
+/** `42` → `USER0000042`. */
+export function accountId(n: number): string {
+  return `USER${String(n).padStart(7, '0')}`;
 }
 
 export function toUserDto(user: {
@@ -90,7 +88,7 @@ export function toUserDto(user: {
 }): UserDto {
   return {
     id: user.id,
-    customerRef: customerRef(user.customerNumber),
+    accountId: accountId(user.customerNumber),
     firstName: user.firstName,
     lastName: user.lastName,
     email: user.email,
@@ -103,7 +101,7 @@ export function toUserDto(user: {
     monthlySalaryAmount: user.monthlySalaryAmount,
     kycStatus: user.kycStatus,
     tier: user.tier,
-    passwordUpdatedAt: user.passwordChangedAt?.toISOString() ?? null,
+    passwordUpdatedAt: (user.passwordChangedAt ?? user.createdAt).toISOString(),
     createdAt: user.createdAt.toISOString(),
   };
 }
