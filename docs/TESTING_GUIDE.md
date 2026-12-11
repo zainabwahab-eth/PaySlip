@@ -61,3 +61,46 @@ ADMIN_SEED_EMAIL=you@example.com ADMIN_SEED_PASSWORD='Adm1nPass!' npm run seed:a
 | 1 | **Admin: auth → Sign in (administrators)** with the seeded email and password | `200`; Postman saves the tokens |
 | 2 | **Admin: auth → Current administrator** | `200` with `role: "ADMIN"` |
 | 3 | **Auth → Sign in (customers)** with the admin credentials | `401`: each portal only accepts its own role |
+
+## Task 2: Profile, identity verification (KYC) and salary account
+
+Start signed in as a customer (Task 1). Verification runs against the real Dojah and HePaid sandboxes.
+
+**Sandbox values**
+
+| What | Value |
+|---|---|
+| Country / phone | `NG` / `08031234567` (any Nigerian mobile: 11 digits starting 07, 08 or 09) |
+| NIN that verifies | `70123456789` |
+| BVN that verifies | `22222222222` |
+| NIN or BVN that is not found | any other 11 digits, e.g. `12345678901` |
+| Selfie | already filled in on **KYC → Selfie liveness and face match** (`docs/postman/sandbox-selfie.jpg.b64`, a small noise JPEG). The Dojah sandbox passes every image, so any JPEG or PNG between 2 KB and 5 MB works. To use your own photo: `base64 -i photo.jpg \| pbcopy` and paste it as `selfieImage`. |
+
+Every test user shares the same sandbox NIN and BVN. That is allowed only for these published sandbox numbers; any other ID number can be verified on just one account.
+
+| Step | Request | Body / action | Expect |
+|---|---|---|---|
+| 1 | **Salary account → My salary account** | | `403`, `error.code = "kyc_required"`, `details.currentTier = "TIER_0"`, `requiredTier = "TIER_2"` |
+| 2 | **KYC → Verification status** | | `200`, `status: "NOT_STARTED"`, `nextStep: "complete_profile"` |
+| 3 | **KYC → Verify NIN or BVN (Nigeria)** | `{ "idType": "NIN", "idNumber": "70123456789" }` | `422 profile_incomplete` |
+| 4 | **Me → Set country and phone** | `{ "country": "GB", "phone": "+447911123456" }`, then repeat step 3 | `200`, then `422 country_not_supported` (only Nigeria is supported) |
+| 5 | **Me → Set country and phone** | `{ "country": "NG", "phone": "0603123456" }` | `400 validation_failed` (not a Nigerian mobile) |
+| 6 | **Me → Set country and phone** | `{ "country": "NG", "phone": "08031234567" }` | `200`, `phone: "+2348031234567"` |
+| 7 | **Me → Set expected salary day** | `{ "expectedSalaryDay": 31 }` | `200` with `nextExpectedSalaryDate` (in a 30-day month or February it falls on the last day) and `isEstimate: true` |
+| 8 | **Me → Next expected salary date** | | Same values as step 7 |
+| 9 | **KYC → Selfie liveness and face match** | (prefilled) | `409 kyc_step_not_available`, `details.nextStep = "submit_identity"` |
+| 10 | **KYC → Verify NIN or BVN (Nigeria)** | `{ "idType": "NIN", "idNumber": "12345678901" }` | `422 identity_not_found`; status becomes `ACTION_REQUIRED` |
+| 11 | **KYC → Verify NIN or BVN (Nigeria)** | `{ "idType": "NIN", "idNumber": "70123456789" }` (or BVN `22222222222`) | `200`, `status: "IN_PROGRESS"`, `tier: "TIER_1"`, `idNumberMasked: "*******6789"`, `nextStep: "submit_liveness"` |
+| 12 | Repeat step 11 | | `409 kyc_step_not_available`: completed steps are not repeated |
+| 13 | **Salary account → My salary account** | | Still `403 kyc_required` (`TIER_1` is not enough) |
+| 14 | **KYC → Selfie liveness and face match** with `selfieImage` set to `"aGVsbG8="` | | `422 invalid_image` (`details.reason = "too_small"`); this does not use an attempt |
+| 15 | **KYC → Selfie liveness and face match** | (prefilled) | `200`, `status: "APPROVED"`, `tier: "TIER_2"`, and `salaryAccount` with `status: "ACTIVE"`, bank name, a 10-digit account number and account name. An "Identity verified" email arrives. Takes about 5 seconds (two Dojah checks and the HePaid account). |
+| 16 | **Salary account → My salary account** | | `200`, the same account. `accounts` lists every number that pays into it (Sterling and Wema in the sandbox) |
+| 17 | **Me → Current user** | | `kycStatus: "APPROVED"`, `tier: "TIER_2"` |
+| 18 | **Salary account → Retry salary account setup** | | `409 salary_account_not_retryable` (it is already active) |
+| 19 | **KYC → Verify NIN or BVN (Nigeria)** | any body | `409 kyc_already_approved` |
+| 20 | **Me → Set country and phone** | `{ "country": "GB", "phone": "+447911123456" }` | `409`: the country can't change after the ID is verified |
+
+**Sandbox notes**
+- The account name comes back shortened (for example `Smo` for "Smoke Kyc"). The HePaid sandbox gateway does this; it is not a PaySplit bug.
+- Dojah's sandbox approves every selfie, so a failed liveness check (`422 liveness_failed` with `reason` and `attemptsRemaining`, then `REJECTED` after 5 failures) cannot be shown with sandbox responses.

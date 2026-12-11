@@ -802,6 +802,714 @@
           "Me"
         ]
       }
+    },
+    "/api/v1/me/profile": {
+      "patch": {
+        "description": "Step 1 of verification (\"Profile basics\"). Both fields are required; the phone is checked against the country's format. The country cannot change once the ID has been verified.",
+        "operationId": "MeController_updateProfile",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateProfileDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/UserDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed (`validation_failed`) or malformed request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token (`unauthorized`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authenticated but not allowed (`forbidden`, `email_not_verified`, `kyc_required`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicts with existing state (`conflict` or a specific code).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Set country and phone",
+        "tags": [
+          "Me"
+        ]
+      }
+    },
+    "/api/v1/me/salary-date": {
+      "patch": {
+        "description": "Day of the month (1-31) salary usually arrives. Display only: splits run when salary actually arrives.",
+        "operationId": "MeController_setSalaryDate",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateSalaryDateDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/NextSalaryDateDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed (`validation_failed`) or malformed request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token (`unauthorized`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authenticated but not allowed (`forbidden`, `email_not_verified`, `kyc_required`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Set expected salary day",
+        "tags": [
+          "Me"
+        ]
+      }
+    },
+    "/api/v1/me/next-salary-date": {
+      "get": {
+        "description": "Computed from the expected salary day in Lagos time. A day the month does not have uses the last day (31 → 28 or 29 Feb). All fields are null until a salary day is set.",
+        "operationId": "MeController_nextSalaryDate",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/NextSalaryDateDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token (`unauthorized`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authenticated but not allowed (`forbidden`, `email_not_verified`, `kyc_required`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Next expected salary date",
+        "tags": [
+          "Me"
+        ]
+      }
+    },
+    "/api/v1/kyc/status": {
+      "get": {
+        "description": "Overall status, each step (profile, identity, liveness), the tier it gives, and the `nextStep` to take. Completed steps are never repeated, so the flow can be resumed at any time.",
+        "operationId": "KycController_status",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/KycStatusDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token (`unauthorized`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authenticated but not allowed (`forbidden`, `email_not_verified`, `kyc_required`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Verification status",
+        "tags": [
+          "KYC"
+        ]
+      }
+    },
+    "/api/v1/kyc/identity": {
+      "post": {
+        "description": "Step 2. Checks the number with the verification partner. On success the user reaches `TIER_1` and the next step is the selfie. Needs a Nigerian profile (`profile_incomplete`, `country_not_supported`). Errors: `identity_not_found` (422), `identity_in_use` (409: already verified on another account), `kyc_step_not_available` (409: already verified), `provider_unavailable` (503, nothing is saved). Sandbox: NIN `70123456789`, BVN `22222222222`; any other number is not found.",
+        "operationId": "KycController_identity",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubmitIdentityDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/KycStatusDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed (`validation_failed`) or malformed request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token (`unauthorized`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authenticated but not allowed (`forbidden`, `email_not_verified`, `kyc_required`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicts with existing state (`conflict` or a specific code).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Understood but cannot be carried out; see the specific `error.code`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded (`rate_limited`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "A dependency is unavailable (`service_unavailable`, `provider_unavailable`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Verify NIN or BVN (Nigeria)",
+        "tags": [
+          "KYC"
+        ]
+      }
+    },
+    "/api/v1/kyc/liveness": {
+      "post": {
+        "description": "Step 3. Runs a liveness check on the selfie and matches it to the photo on the ID record. Both must pass PaySplit thresholds. On success KYC is `APPROVED`, the user reaches `TIER_2`, the salary account is created and returned in `salaryAccount`, and a confirmation email is sent. On failure: `liveness_failed` (422) with `reason` and `attemptsRemaining`; after the last attempt the status is `REJECTED`. `invalid_image` (422) does not use an attempt, nor does `provider_unavailable` (503). Note: the Dojah sandbox passes every selfie.",
+        "operationId": "KycController_liveness",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubmitLivenessDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/KycStatusDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed (`validation_failed`) or malformed request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token (`unauthorized`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authenticated but not allowed (`forbidden`, `email_not_verified`, `kyc_required`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicts with existing state (`conflict` or a specific code).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Request body too large (`payload_too_large`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Understood but cannot be carried out; see the specific `error.code`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded (`rate_limited`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "A dependency is unavailable (`service_unavailable`, `provider_unavailable`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Selfie liveness and face match",
+        "tags": [
+          "KYC"
+        ]
+      }
+    },
+    "/api/v1/salary-account": {
+      "get": {
+        "description": "The dedicated account your employer pays your salary into: bank name, account number and account name. Created automatically when identity verification is approved. While `PENDING` it is refreshed from the payment partner on each call; when `FAILED`, `nextStep` says whether to retry. Requires `TIER_2`.",
+        "operationId": "SalaryAccountController_get",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SalaryAccountDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token (`unauthorized`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authenticated but not allowed (`forbidden`, `email_not_verified`, `kyc_required`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found, or not yours (`not_found`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "My salary account",
+        "tags": [
+          "Salary account"
+        ]
+      }
+    },
+    "/api/v1/salary-account/retry": {
+      "post": {
+        "description": "Tries again when setup `FAILED` with a temporary problem, or has been `PENDING` for over a minute. Otherwise `409 salary_account_not_retryable`.",
+        "operationId": "SalaryAccountController_retry",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SalaryAccountDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token (`unauthorized`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authenticated but not allowed (`forbidden`, `email_not_verified`, `kyc_required`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found, or not yours (`not_found`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicts with existing state (`conflict` or a specific code).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded (`rate_limited`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Retry salary account setup",
+        "tags": [
+          "Salary account"
+        ]
+      }
     }
   },
   "info": {
@@ -858,6 +1566,15 @@
               "token_expired",
               "kyc_required",
               "country_not_supported",
+              "profile_incomplete",
+              "kyc_already_approved",
+              "kyc_rejected",
+              "kyc_step_not_available",
+              "identity_not_found",
+              "identity_in_use",
+              "invalid_image",
+              "liveness_failed",
+              "salary_account_not_retryable",
               "insufficient_funds",
               "rule_exists_for_destination",
               "idempotency_key_required",
@@ -1239,6 +1956,346 @@
           "kycStatus",
           "tier",
           "createdAt"
+        ]
+      },
+      "UpdateProfileDto": {
+        "type": "object",
+        "properties": {
+          "country": {
+            "type": "string",
+            "example": "NG",
+            "description": "ISO 3166-1 alpha-2 country code. Identity verification currently supports `NG` only."
+          },
+          "phone": {
+            "type": "string",
+            "example": "08031234567",
+            "description": "Mobile number. For NG: 11 digits starting 07, 08 or 09, or +234 followed by 10 digits. Stored as E.164 (+2348031234567)."
+          }
+        },
+        "required": [
+          "country",
+          "phone"
+        ]
+      },
+      "NextSalaryDateDto": {
+        "type": "object",
+        "properties": {
+          "expectedSalaryDay": {
+            "type": "number",
+            "example": 25,
+            "nullable": true
+          },
+          "nextExpectedSalaryDate": {
+            "type": "string",
+            "example": "2026-12-25",
+            "nullable": true,
+            "description": "Next expected salary date (YYYY-MM-DD, Africa/Lagos). An expectation only: nothing is triggered by it."
+          },
+          "nextExpectedSplitDate": {
+            "type": "string",
+            "example": "2026-12-25",
+            "nullable": true,
+            "description": "Automatic splits run when salary actually arrives, so the expected split date is the same day."
+          },
+          "isEstimate": {
+            "type": "boolean",
+            "example": true,
+            "description": "Always true: these dates are estimates, not schedules."
+          },
+          "timeZone": {
+            "type": "string",
+            "example": "Africa/Lagos"
+          }
+        },
+        "required": [
+          "expectedSalaryDay",
+          "nextExpectedSalaryDate",
+          "nextExpectedSplitDate",
+          "isEstimate",
+          "timeZone"
+        ]
+      },
+      "UpdateSalaryDateDto": {
+        "type": "object",
+        "properties": {
+          "expectedSalaryDay": {
+            "type": "number",
+            "example": 25,
+            "minimum": 1,
+            "maximum": 31,
+            "description": "Day of the month salary usually arrives. Months without that day use their last day."
+          }
+        },
+        "required": [
+          "expectedSalaryDay"
+        ]
+      },
+      "KycStepsDto": {
+        "type": "object",
+        "properties": {
+          "profile": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "PASSED"
+            ],
+            "example": "PASSED",
+            "description": "Country and phone saved (PATCH /me/profile)."
+          },
+          "identity": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "PASSED",
+              "FAILED"
+            ],
+            "example": "PASSED"
+          },
+          "liveness": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "PASSED",
+              "FAILED"
+            ],
+            "example": "PENDING"
+          }
+        },
+        "required": [
+          "profile",
+          "identity",
+          "liveness"
+        ]
+      },
+      "FundingAccountDto": {
+        "type": "object",
+        "properties": {
+          "bankCode": {
+            "type": "string",
+            "example": "035"
+          },
+          "bankName": {
+            "type": "string",
+            "example": "Wema Bank",
+            "nullable": true
+          },
+          "accountNumber": {
+            "type": "string",
+            "example": "7810234567"
+          },
+          "accountName": {
+            "type": "string",
+            "example": "PaySpit - Ada Obi",
+            "nullable": true
+          }
+        },
+        "required": [
+          "bankCode",
+          "accountNumber"
+        ]
+      },
+      "SalaryAccountDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "ACTIVE",
+              "FAILED"
+            ],
+            "example": "ACTIVE",
+            "description": "PENDING: being set up. ACTIVE: ready to receive salary. FAILED: setup did not complete (see nextStep)."
+          },
+          "bankName": {
+            "type": "string",
+            "example": "Wema Bank",
+            "nullable": true
+          },
+          "accountNumber": {
+            "type": "string",
+            "example": "7810234567",
+            "nullable": true
+          },
+          "accountName": {
+            "type": "string",
+            "example": "PaySpit - Ada Obi",
+            "nullable": true
+          },
+          "accounts": {
+            "description": "Every account number that pays into the salary account. The first is the one to share.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FundingAccountDto"
+            }
+          },
+          "provider": {
+            "type": "string",
+            "example": "HEPAID",
+            "description": "Payment partner that holds the account."
+          },
+          "provisionedAt": {
+            "type": "string",
+            "example": "2026-12-11T10:00:00.000Z",
+            "nullable": true
+          },
+          "failureReason": {
+            "type": "string",
+            "example": null,
+            "nullable": true,
+            "description": "Machine-readable reason when FAILED."
+          },
+          "nextStep": {
+            "type": "string",
+            "enum": [
+              "none",
+              "wait",
+              "retry",
+              "contact_support"
+            ],
+            "example": "none"
+          },
+          "message": {
+            "type": "string",
+            "example": "Share these details with your employer so your salary is paid into PaySplit."
+          }
+        },
+        "required": [
+          "status",
+          "accounts",
+          "provider",
+          "nextStep",
+          "message"
+        ]
+      },
+      "KycStatusDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "NOT_STARTED",
+              "IN_PROGRESS",
+              "PENDING_REVIEW",
+              "ACTION_REQUIRED",
+              "APPROVED",
+              "REJECTED",
+              "REVERIFICATION_REQUIRED"
+            ],
+            "example": "IN_PROGRESS"
+          },
+          "tier": {
+            "type": "string",
+            "enum": [
+              "TIER_0",
+              "TIER_1",
+              "TIER_2"
+            ],
+            "example": "TIER_1"
+          },
+          "steps": {
+            "$ref": "#/components/schemas/KycStepsDto"
+          },
+          "idType": {
+            "type": "string",
+            "enum": [
+              "NIN",
+              "BVN"
+            ],
+            "nullable": true,
+            "example": "NIN"
+          },
+          "idNumberMasked": {
+            "type": "string",
+            "example": "*******6789",
+            "nullable": true
+          },
+          "livenessAttemptsRemaining": {
+            "type": "number",
+            "example": 5,
+            "description": "Liveness attempts left before verification is rejected."
+          },
+          "failureReason": {
+            "type": "string",
+            "example": null,
+            "nullable": true,
+            "description": "Why the last step failed: identity_not_found, identity_in_use, no_face, multiple_faces, not_live, face_mismatch."
+          },
+          "nextStep": {
+            "type": "string",
+            "enum": [
+              "complete_profile",
+              "country_not_supported",
+              "submit_identity",
+              "submit_liveness",
+              "contact_support",
+              "none"
+            ],
+            "example": "submit_liveness"
+          },
+          "message": {
+            "type": "string",
+            "example": "Take a selfie to finish verification."
+          },
+          "approvedAt": {
+            "type": "string",
+            "example": null,
+            "nullable": true
+          },
+          "salaryAccount": {
+            "nullable": true,
+            "description": "Present once KYC is approved.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SalaryAccountDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "status",
+          "tier",
+          "steps",
+          "livenessAttemptsRemaining",
+          "nextStep",
+          "message"
+        ]
+      },
+      "SubmitIdentityDto": {
+        "type": "object",
+        "properties": {
+          "idType": {
+            "type": "string",
+            "enum": [
+              "NIN",
+              "BVN"
+            ],
+            "example": "NIN",
+            "description": "Which Nigerian identifier to verify."
+          },
+          "idNumber": {
+            "type": "string",
+            "example": "70123456789",
+            "description": "11-digit NIN or BVN. Sandbox test values: NIN `70123456789`, BVN `22222222222`. Stored encrypted; never returned in full."
+          }
+        },
+        "required": [
+          "idType",
+          "idNumber"
+        ]
+      },
+      "SubmitLivenessDto": {
+        "type": "object",
+        "properties": {
+          "selfieImage": {
+            "type": "string",
+            "description": "Selfie as base64 (a `data:image/jpeg;base64,` prefix is accepted). JPEG or PNG, 2 KB to 5 MB. Used for a liveness check and a face match against the ID photo, then discarded.",
+            "example": "/9j/4AAQSkZJRgABAQAAAQABAAD..."
+          }
+        },
+        "required": [
+          "selfieImage"
         ]
       }
     }

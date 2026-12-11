@@ -5,7 +5,7 @@
  *
  * The app is created but never listens, and the database is never contacted.
  */
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import { NestFactory } from '@nestjs/core';
@@ -50,6 +50,8 @@ const PRODUCTION_BASE_URL =
   process.env.PRODUCTION_BASE_URL ??
   'https://paysplit-api-598920525559.europe-west1.run.app';
 const LOCAL_BASE_URL = 'http://localhost:8080';
+/** Base64 of a small JPEG used as the sandbox selfie in Postman. */
+const SANDBOX_SELFIE = join('docs', 'postman', 'sandbox-selfie.jpg.b64');
 
 const ROOT = process.cwd();
 const DOCS_DIR = join(ROOT, 'docs');
@@ -98,8 +100,18 @@ function postProcess(collection: PostmanCollection): PostmanCollection {
         },
       ];
     }
-    // Refresh and logout send the saved refresh token.
     const body = item.request?.body;
+    // The selfie request carries a small real JPEG (random noise, not a face)
+    // so it can be sent as is. The Dojah sandbox ignores image content; in
+    // production a real selfie is required.
+    if (path.endsWith('kyc/liveness') && body) {
+      body.raw = JSON.stringify(
+        { selfieImage: readFileSync(SANDBOX_SELFIE, 'utf8').trim() },
+        null,
+        2,
+      );
+    }
+    // Refresh and logout send the saved refresh token.
     if (/auth\/(refresh|logout)$/.test(path) && body) {
       body.raw = JSON.stringify({ refreshToken: '{{refreshToken}}' }, null, 2);
     }

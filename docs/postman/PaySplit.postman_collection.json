@@ -1,7 +1,7 @@
 {
   "item": [
     {
-      "id": "d36bf622-affa-4e16-a7ef-315500258151",
+      "id": "544cd2fb-db60-4897-89d6-34c0cf6cb7d2",
       "name": "Health",
       "description": {
         "content": "",
@@ -9,7 +9,7 @@
       },
       "item": [
         {
-          "id": "77ff4aeb-03f4-49f5-9e27-3d35923a2395",
+          "id": "aa0876c3-00d7-4d67-b3cc-600b5374b9cd",
           "name": "Service health",
           "request": {
             "name": "Service health",
@@ -40,7 +40,7 @@
           },
           "response": [
             {
-              "id": "f761febd-2c74-4e65-97cc-697df4b51ddb",
+              "id": "2217de27-bd5a-414f-9cf3-d2f3a7f8a4a4",
               "name": "Success",
               "originalRequest": {
                 "url": {
@@ -77,7 +77,7 @@
               "_postman_previewlanguage": "json"
             },
             {
-              "id": "9cfc38c9-fe38-415b-af00-fd4ab5d81e31",
+              "id": "fb3320d1-cfb6-49d1-9c4d-a9f50255a2ab",
               "name": "A dependency is unavailable (`service_unavailable`, `provider_unavailable`).",
               "originalRequest": {
                 "url": {
@@ -123,7 +123,7 @@
       "event": []
     },
     {
-      "id": "43303a1c-9ec7-47aa-8e44-dc5b546dd177",
+      "id": "e6909621-994d-4e01-9f10-a9f69e826a88",
       "name": "Auth",
       "description": {
         "content": "",
@@ -131,7 +131,7 @@
       },
       "item": [
         {
-          "id": "e06c1e63-9602-47fd-bdf0-09e7ca6f7ad1",
+          "id": "c75e2f9f-8315-4163-a833-5fd6ecf368c1",
           "name": "Create an account",
           "request": {
             "name": "Create an account",
@@ -176,7 +176,7 @@
           },
           "response": [
             {
-              "id": "32d46b90-5b88-44fc-8d2d-9bfe383ac4bf",
+              "id": "04f9a49b-1cda-4901-9f18-01d325f51510",
               "name": "Accepted; check the inbox for a code.",
               "originalRequest": {
                 "url": {
@@ -222,7 +222,7 @@
               "_postman_previewlanguage": "json"
             },
             {
-              "id": "7f004152-b13d-43f0-943e-674a459f1673",
+              "id": "76ff86ac-43e9-4b9f-ba9a-1a3b52b8cbaf",
               "name": "Validation failed (`validation_failed`) or malformed request.",
               "originalRequest": {
                 "url": {
@@ -268,7 +268,7 @@
               "_postman_previewlanguage": "json"
             },
             {
-              "id": "b99d35e9-af73-4ecb-8014-20d5c1332fc1",
+              "id": "dda99462-44e3-4bcb-b985-e7f6ea2821d4",
               "name": "Rate limit exceeded (`rate_limited`).",
               "originalRequest": {
                 "url": {
@@ -320,7 +320,7 @@
           }
         },
         {
-          "id": "66787e02-78b4-4014-a43b-39134a429632",
+          "id": "77679d43-713a-448d-8f51-cee731b645be",
           "name": "Verify email with the 6-digit code",
           "request": {
             "name": "Verify email with the 6-digit code",
@@ -365,7 +365,7 @@
           },
           "response": [
             {
-              "id": "c77b2b64-f528-46dd-bebb-a8fc02313a4b",
+              "id": "ccaf59db-a34f-4d1d-81a5-26d0f252357a",
               "name": "Success",
               "originalRequest": {
                 "url": {
@@ -411,7 +411,7 @@
               "_postman_previewlanguage": "json"
             },
             {
-              "id": "088c16c6-7085-413f-8a37-ea637dba63fc",
+              "id": "d5bc6758-f477-45ee-aa03-2f27cdaed0d8",
               "name": "Validation failed (`validation_failed`) or malformed request.",
               "originalRequest": {
                 "url": {
@@ -457,7 +457,7 @@
               "_postman_previewlanguage": "json"
             },
             {
-              "id": "31968c94-a9ee-4088-bad4-fd408410ca12",
+              "id": "fc31fdf3-182c-4574-afbe-c7c60bc8cf8e",
               "name": "Rate limit exceeded (`rate_limited`).",
               "originalRequest": {
                 "url": {
@@ -523,7 +523,7 @@
           }
         },
         {
-          "id": "b2659133-84c1-424b-bcf9-7e29f84e24cc",
+          "id": "5af5fb97-5252-44ec-a66f-a2d42151f7a7",
           "name": "Send a new verification code",
           "request": {
             "name": "Send a new verification code",
@@ -568,7 +568,7 @@
           },
           "response": [
             {
-              "id": "25e239bc-079d-43ec-a700-90602212dcea",
+              "id": "9e1c2780-3a87-4f13-b621-bc083b270a4d",
               "name": "Success",
               "originalRequest": {
                 "url": {
@@ -614,7 +614,7 @@
               "_postman_previewlanguage": "json"
             },
             {
-              "id": "f8db9c4b-1f9a-4a2f-bb9a-9cef2ca35cd0",
+              "id": "5fe918cd-e8c9-4e3d-96b1-5ac8229f354b",
               "name": "Validation failed (`validation_failed`) or malformed request.",
               "originalRequest": {
                 "url": {
@@ -660,7 +660,7 @@
               "_postman_previewlanguage": "json"
             },
             {
-              "id": "36c486a7-c9e6-4e69-a8b4-5d347c8dcb01",
+              "id": "a51611a9-d6a3-49cc-bbe3-46f0bff1a891",
               "name": "Rate limit exceeded (`rate_limited`).",
               "originalRequest": {
                 "url": {
@@ -712,7 +712,7 @@
           }
         },
         {
-          "id": "768da464-e74f-482b-8e93-e8917d2994de",
+          "id": "dde43f2c-8ae8-424e-9f5c-051580e13477",
           "name": "Sign in (customers)",
           "request": {
             "name": "Sign in (customers)",
@@ -757,7 +757,7 @@
           },
           "response": [
             {
-              "id": "24fbf390-fc4a-4998-a633-d3a27340898d",
+              "id": "7ddb2e9a-8a83-4a41-b272-6f4555e6fd3c",
               "name": "Success",
               "originalRequest": {
                 "url": {
@@ -803,7 +803,7 @@
               "_postman_previewlanguage": "json"
             },
             {
-              "id": "8295e5aa-313a-44dc-aae0-f2e27460ec45",
+              "id": "5ae5fa1b-4957-4529-bf8f-2741d61c22d2",
               "name": "Validation failed (`validation_failed`) or malformed request.",
               "originalRequest": {
                 "url": {
@@ -849,7 +849,7 @@
               "_postman_previewlanguage": "json"
             },
             {
-              "id": "4e7309bd-5def-4da5-9773-f7741d2d8cd1",
+              "id": "2ead08bb-850c-41b8-b084-8599cd9e993a",
               "name": "Missing or invalid access token (`unauthorized`).",
               "originalRequest": {
                 "url": {
@@ -895,7 +895,7 @@
               "_postman_previewlanguage": "json"
             },
             {
-              "id": "cd02ec5d-9bbb-449d-a059-1866564c5020",
+              "id": "f2e15e74-6149-4782-a027-9276f0ddf824",
               "name": "Authenticated but not allowed (`forbidden`, `email_not_verified`, `kyc_required`).",
               "originalRequest": {
                 "url": {
@@ -941,7 +941,7 @@
               "_postman_previewlanguage": "json"
             },
             {
-              "id": "c642cc5a-6002-4fe2-8dba-7ed258d25fe3",
+              "id": "c9a5d618-0b59-4f16-8c33-bda14261ab74",
               "name": "Rate limit exceeded (`rate_limited`).",
               "originalRequest": {
                 "url": {
@@ -1007,7 +1007,7 @@
           }
         },
         {
-          "id": "27e284ef-8b38-465c-9f44-bdfa19f3a37a",
+          "id": "f11bfbd2-840c-4fd8-ba32-3cbf679649c2",
           "name": "Get a new token pair",
           "request": {
             "name": "Get a new token pair",
@@ -1052,7 +1052,7 @@
           },
           "response": [
             {
-              "id": "c12b39d8-d1c4-4526-a9e0-34ac75dbc7f7",
+              "id": "d2667612-04cc-473d-8293-c102b784d864",
               "name": "Success",
               "originalRequest": {
                 "url": {
@@ -1098,7 +1098,7 @@
               "_postman_previewlanguage": "json"
             },
             {
-              "id": "c252c5e3-15e8-479a-a119-06647d0a6b54",
+              "id": "e45f3107-dd73-40f6-8ffb-2890e7fc7928",
               "name": "Validation failed (`validation_failed`) or malformed request.",
               "originalRequest": {
                 "url": {
@@ -1144,7 +1144,7 @@
               "_postman_previewlanguage": "json"
             },
             {
-              "id": "0035f7c2-b782-4f35-9323-79c23fc92460",
+              "id": "24d26406-21d2-41fc-bbef-44f731e74d16",
               "name": "Missing or invalid access token (`unauthorized`).",
               "originalRequest": {
                 "url": {
@@ -1190,7 +1190,7 @@
               "_postman_previewlanguage": "json"
             },
             {
-              "id": "acf60293-744e-4b95-a027-da68df40f210",
+              "id": "691d8307-8e71-4ba2-86df-2fe884f3b684",
               "name": "Rate limit exceeded (`rate_limited`).",
               "originalRequest": {
                 "url": {
@@ -1256,7 +1256,7 @@
           }
         },
         {
-          "id": "c510cf9d-7627-43f7-a5e3-4b124da82585",
+          "id": "78bb1fef-2574-47e5-90f6-dbb111282dfa",
           "name": "Sign out",
           "request": {
             "name": "Sign out",
@@ -1301,7 +1301,7 @@
           },
           "response": [
             {
-              "id": "cba79a3d-e32f-4a01-b45e-8179b8d54886",
+              "id": "cd542445-de2a-4795-b285-51ad323eeeee",
               "name": "Success",
               "originalRequest": {
                 "url": {
@@ -1347,7 +1347,7 @@
               "_postman_previewlanguage": "json"
             },
             {
-              "id": "ca022c3a-6126-4b5b-9ec3-86122ec6a3c1",
+              "id": "9d9513fe-1164-4095-be19-82d21bc877d0",
               "name": "Validation failed (`validation_failed`) or malformed request.",
               "originalRequest": {
                 "url": {
@@ -1393,7 +1393,7 @@
               "_postman_previewlanguage": "json"
             },
             {
-              "id": "b787db49-f914-43ed-bd67-fb0766f5c6e4",
+              "id": "ef703cc1-1cb1-4016-a24e-ca9c309f84e3",
               "name": "Rate limit exceeded (`rate_limited`).",
               "originalRequest": {
                 "url": {
@@ -1445,7 +1445,7 @@
           }
         },
         {
-          "id": "64933b4b-50c6-4b41-a129-7e2fdc3092db",
+          "id": "f5a39fe9-b315-469e-b94b-8b1534eae6eb",
           "name": "Request a password reset code",
           "request": {
             "name": "Request a password reset code",
@@ -1490,7 +1490,7 @@
           },
           "response": [
             {
-              "id": "b7618c01-092d-4adb-a44c-ef49d7a94da0",
+              "id": "88704bf7-af6e-40c3-b15c-ba7b053fb090",
               "name": "Success",
               "originalRequest": {
                 "url": {
@@ -1536,7 +1536,7 @@
               "_postman_previewlanguage": "json"
             },
             {
-              "id": "4b8bc95d-b568-4067-a08e-af700f2094b0",
+              "id": "d6a912d7-7dd4-4a0b-b508-dff1db01ea2f",
               "name": "Validation failed (`validation_failed`) or malformed request.",
               "originalRequest": {
                 "url": {
@@ -1582,7 +1582,7 @@
               "_postman_previewlanguage": "json"
             },
             {
-              "id": "bf760d6b-592a-49ee-a3d4-6d6bdc765659",
+              "id": "7ef602f9-c4ef-48c2-a768-30037879db38",
               "name": "Rate limit exceeded (`rate_limited`).",
               "originalRequest": {
                 "url": {
@@ -1634,7 +1634,7 @@
           }
         },
         {
-          "id": "49395fd9-dfd8-416b-919f-11497f7919d4",
+          "id": "90006034-5453-4297-9686-3fc3caee1791",
           "name": "Set a new password with the reset code",
           "request": {
             "name": "Set a new password with the reset code",
@@ -1679,7 +1679,7 @@
           },
           "response": [
             {
-              "id": "3745e3f0-91e4-4ff1-9060-8b06440b5f8c",
+              "id": "0d8f40ae-cec0-428a-b583-91d40bed0bc0",
               "name": "Success",
               "originalRequest": {
                 "url": {
@@ -1725,7 +1725,7 @@
               "_postman_previewlanguage": "json"
             },
             {
-              "id": "e09db495-6551-4705-97fa-7d9d15d58a59",
+              "id": "ed3fd0f8-c35d-433a-9c0e-a9d52e67bbc9",
               "name": "Validation failed (`validation_failed`) or malformed request.",
               "originalRequest": {
                 "url": {
@@ -1771,7 +1771,7 @@
               "_postman_previewlanguage": "json"
             },
             {
-              "id": "3f7c3959-8494-4722-8fce-c33b6b6085a7",
+              "id": "9f81a296-12bf-4066-ba89-2f584b5f8da7",
               "name": "Rate limit exceeded (`rate_limited`).",
               "originalRequest": {
                 "url": {
@@ -1826,7 +1826,7 @@
       "event": []
     },
     {
-      "id": "af455469-07c4-4117-9168-1e7db14d45e6",
+      "id": "ee7855ad-5252-4522-9a25-2e444e244021",
       "name": "Admin: auth",
       "description": {
         "content": "",
@@ -1834,7 +1834,7 @@
       },
       "item": [
         {
-          "id": "74a2a6c4-fc8c-43b1-bf66-4b052e3526a1",
+          "id": "51a0932d-aa2d-4a57-be23-62afa0c6be1b",
           "name": "Sign in (administrators)",
           "request": {
             "name": "Sign in (administrators)",
@@ -1880,7 +1880,7 @@
           },
           "response": [
             {
-              "id": "aefc5289-1c3c-4a56-afad-42f3259545f2",
+              "id": "7d1c8fbb-d47c-4911-bce9-7f2b6bd1d737",
               "name": "Success",
               "originalRequest": {
                 "url": {
@@ -1927,7 +1927,7 @@
               "_postman_previewlanguage": "json"
             },
             {
-              "id": "203c5cdf-6269-4a17-8c0c-9b626af43da8",
+              "id": "57ee0db3-e396-474e-bd2f-2278e6ec47d3",
               "name": "Validation failed (`validation_failed`) or malformed request.",
               "originalRequest": {
                 "url": {
@@ -1974,7 +1974,7 @@
               "_postman_previewlanguage": "json"
             },
             {
-              "id": "41ec86ba-07d4-4345-a536-c7cff4caec14",
+              "id": "be7acf5b-8cbf-4b31-beaf-7c2791957ef3",
               "name": "Missing or invalid access token (`unauthorized`).",
               "originalRequest": {
                 "url": {
@@ -2021,7 +2021,7 @@
               "_postman_previewlanguage": "json"
             },
             {
-              "id": "67bdbdce-d2f1-496e-a593-200c7b774f7e",
+              "id": "e176b648-8f17-47d4-97ce-a17dbeec3648",
               "name": "Rate limit exceeded (`rate_limited`).",
               "originalRequest": {
                 "url": {
@@ -2088,7 +2088,7 @@
           }
         },
         {
-          "id": "c6efc7ae-3bdb-4171-91ce-1085e093e8d0",
+          "id": "d0a5bd56-12d9-4b90-885a-ae8a132ac285",
           "name": "Current administrator",
           "request": {
             "name": "Current administrator",
@@ -2128,7 +2128,7 @@
           },
           "response": [
             {
-              "id": "ceb6b08d-4b25-4dc1-84c8-baa453f7759e",
+              "id": "6c1725e7-6e0c-48eb-ab32-fdc899d19328",
               "name": "Success",
               "originalRequest": {
                 "url": {
@@ -2166,7 +2166,7 @@
               "_postman_previewlanguage": "json"
             },
             {
-              "id": "2271a232-e5f8-4138-ac0f-5f1dddc4b9ce",
+              "id": "34e84da5-bdfc-458c-bc0d-f93466b24f28",
               "name": "Missing or invalid access token (`unauthorized`).",
               "originalRequest": {
                 "url": {
@@ -2204,7 +2204,7 @@
               "_postman_previewlanguage": "json"
             },
             {
-              "id": "068b4b50-e85b-4a8d-b339-92746895dd8d",
+              "id": "53583041-8b2c-4eea-9c0d-5b6383f826bc",
               "name": "Authenticated but not allowed (`forbidden`, `email_not_verified`, `kyc_required`).",
               "originalRequest": {
                 "url": {
@@ -2251,7 +2251,7 @@
       "event": []
     },
     {
-      "id": "68a1497a-2075-4f01-a89f-ff3539a342b8",
+      "id": "b3cff7d8-ba5d-4405-a255-ad17ad23ad17",
       "name": "Me",
       "description": {
         "content": "",
@@ -2259,7 +2259,7 @@
       },
       "item": [
         {
-          "id": "21d5f9a4-a428-4dc0-855b-1ed99ca1e0b7",
+          "id": "02678f02-e91a-49e9-a214-74a3db778aaa",
           "name": "Current user",
           "request": {
             "name": "Current user",
@@ -2298,7 +2298,7 @@
           },
           "response": [
             {
-              "id": "06d1b1c7-d5ee-492c-bbc3-0a0764b041f4",
+              "id": "c895050d-09be-4d49-a2da-55e41a12f616",
               "name": "Success",
               "originalRequest": {
                 "url": {
@@ -2335,7 +2335,7 @@
               "_postman_previewlanguage": "json"
             },
             {
-              "id": "8d543588-c601-41b9-b80e-119588916d5d",
+              "id": "58421df1-33c9-4436-a736-2da9f506d37a",
               "name": "Missing or invalid access token (`unauthorized`).",
               "originalRequest": {
                 "url": {
@@ -2372,7 +2372,7 @@
               "_postman_previewlanguage": "json"
             },
             {
-              "id": "2e8ffb6f-241d-4fa4-85fe-a0a713639e6d",
+              "id": "4a539b65-0716-4169-baec-54a3250f34e9",
               "name": "Authenticated but not allowed (`forbidden`, `email_not_verified`, `kyc_required`).",
               "originalRequest": {
                 "url": {
@@ -2398,6 +2398,2247 @@
               },
               "status": "Forbidden",
               "code": 403,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"error\": {\n    \"code\": \"validation_failed\",\n    \"message\": \"Some fields are missing or invalid.\",\n    \"details\": {\n      \"email\": [\n        \"email must be an email\"\n      ]\n    }\n  }\n}",
+              "cookie": [],
+              "_postman_previewlanguage": "json"
+            }
+          ],
+          "event": [],
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          }
+        },
+        {
+          "id": "7e8826c0-916f-4cfd-b3c2-d98f36d6c083",
+          "name": "Set country and phone",
+          "request": {
+            "name": "Set country and phone",
+            "description": {
+              "content": "Step 1 of verification (\"Profile basics\"). Both fields are required; the phone is checked against the country's format. The country cannot change once the ID has been verified.",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                "v1",
+                "me",
+                "profile"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "method": "PATCH",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{bearerToken}}"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"country\": \"NG\",\n  \"phone\": \"08031234567\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "id": "2421ba26-eb48-446c-a9fb-d31ca82bb49e",
+              "name": "Success",
+              "originalRequest": {
+                "url": {
+                  "path": [
+                    "api",
+                    "v1",
+                    "me",
+                    "profile"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "method": "PATCH",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"country\": \"NG\",\n  \"phone\": \"08031234567\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": true,\n  \"data\": {\n    \"id\": \"0192e0a1-0b6c-7a10-8000-0a1b2c3d4e07\",\n    \"firstName\": \"Ada\",\n    \"lastName\": \"Obi\",\n    \"email\": \"ada.obi@example.com\",\n    \"role\": \"USER\",\n    \"emailVerified\": true,\n    \"kycStatus\": \"NOT_STARTED\",\n    \"tier\": \"TIER_0\",\n    \"createdAt\": \"2026-12-11T09:30:00.000Z\",\n    \"country\": \"NG\",\n    \"phone\": \"+2348031234567\",\n    \"expectedSalaryDay\": 25\n  }\n}",
+              "cookie": [],
+              "_postman_previewlanguage": "json"
+            },
+            {
+              "id": "3521c32e-8e30-496a-83d8-9d3f35a30286",
+              "name": "Validation failed (`validation_failed`) or malformed request.",
+              "originalRequest": {
+                "url": {
+                  "path": [
+                    "api",
+                    "v1",
+                    "me",
+                    "profile"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "method": "PATCH",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"country\": \"NG\",\n  \"phone\": \"08031234567\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"error\": {\n    \"code\": \"validation_failed\",\n    \"message\": \"Some fields are missing or invalid.\",\n    \"details\": {\n      \"email\": [\n        \"email must be an email\"\n      ]\n    }\n  }\n}",
+              "cookie": [],
+              "_postman_previewlanguage": "json"
+            },
+            {
+              "id": "f15efad2-edac-4ae5-b2b7-68361b091cad",
+              "name": "Missing or invalid access token (`unauthorized`).",
+              "originalRequest": {
+                "url": {
+                  "path": [
+                    "api",
+                    "v1",
+                    "me",
+                    "profile"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "method": "PATCH",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"country\": \"NG\",\n  \"phone\": \"08031234567\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"error\": {\n    \"code\": \"validation_failed\",\n    \"message\": \"Some fields are missing or invalid.\",\n    \"details\": {\n      \"email\": [\n        \"email must be an email\"\n      ]\n    }\n  }\n}",
+              "cookie": [],
+              "_postman_previewlanguage": "json"
+            },
+            {
+              "id": "e7d579f0-d310-47dd-8edb-8f2eab92710e",
+              "name": "Authenticated but not allowed (`forbidden`, `email_not_verified`, `kyc_required`).",
+              "originalRequest": {
+                "url": {
+                  "path": [
+                    "api",
+                    "v1",
+                    "me",
+                    "profile"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "method": "PATCH",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"country\": \"NG\",\n  \"phone\": \"08031234567\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Forbidden",
+              "code": 403,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"error\": {\n    \"code\": \"validation_failed\",\n    \"message\": \"Some fields are missing or invalid.\",\n    \"details\": {\n      \"email\": [\n        \"email must be an email\"\n      ]\n    }\n  }\n}",
+              "cookie": [],
+              "_postman_previewlanguage": "json"
+            },
+            {
+              "id": "34c22ac2-da82-4222-b3f3-d6da4ec6365c",
+              "name": "Conflicts with existing state (`conflict` or a specific code).",
+              "originalRequest": {
+                "url": {
+                  "path": [
+                    "api",
+                    "v1",
+                    "me",
+                    "profile"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "method": "PATCH",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"country\": \"NG\",\n  \"phone\": \"08031234567\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Conflict",
+              "code": 409,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"error\": {\n    \"code\": \"validation_failed\",\n    \"message\": \"Some fields are missing or invalid.\",\n    \"details\": {\n      \"email\": [\n        \"email must be an email\"\n      ]\n    }\n  }\n}",
+              "cookie": [],
+              "_postman_previewlanguage": "json"
+            }
+          ],
+          "event": [],
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          }
+        },
+        {
+          "id": "04c1a288-ba06-4a03-b0fe-e4d1ed294de6",
+          "name": "Set expected salary day",
+          "request": {
+            "name": "Set expected salary day",
+            "description": {
+              "content": "Day of the month (1-31) salary usually arrives. Display only: splits run when salary actually arrives.",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                "v1",
+                "me",
+                "salary-date"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "method": "PATCH",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{bearerToken}}"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"expectedSalaryDay\": 25\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "id": "8afd56d8-f158-4177-aca6-5a819de0d72c",
+              "name": "Success",
+              "originalRequest": {
+                "url": {
+                  "path": [
+                    "api",
+                    "v1",
+                    "me",
+                    "salary-date"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "method": "PATCH",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"expectedSalaryDay\": 25\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": true,\n  \"data\": {\n    \"expectedSalaryDay\": 25,\n    \"nextExpectedSalaryDate\": \"2026-12-25\",\n    \"nextExpectedSplitDate\": \"2026-12-25\",\n    \"isEstimate\": true,\n    \"timeZone\": \"Africa/Lagos\"\n  }\n}",
+              "cookie": [],
+              "_postman_previewlanguage": "json"
+            },
+            {
+              "id": "45007a24-d855-4925-9b03-a0210318ea4f",
+              "name": "Validation failed (`validation_failed`) or malformed request.",
+              "originalRequest": {
+                "url": {
+                  "path": [
+                    "api",
+                    "v1",
+                    "me",
+                    "salary-date"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "method": "PATCH",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"expectedSalaryDay\": 25\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"error\": {\n    \"code\": \"validation_failed\",\n    \"message\": \"Some fields are missing or invalid.\",\n    \"details\": {\n      \"email\": [\n        \"email must be an email\"\n      ]\n    }\n  }\n}",
+              "cookie": [],
+              "_postman_previewlanguage": "json"
+            },
+            {
+              "id": "2e4af0dd-2038-446e-a55e-7354e867d615",
+              "name": "Missing or invalid access token (`unauthorized`).",
+              "originalRequest": {
+                "url": {
+                  "path": [
+                    "api",
+                    "v1",
+                    "me",
+                    "salary-date"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "method": "PATCH",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"expectedSalaryDay\": 25\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"error\": {\n    \"code\": \"validation_failed\",\n    \"message\": \"Some fields are missing or invalid.\",\n    \"details\": {\n      \"email\": [\n        \"email must be an email\"\n      ]\n    }\n  }\n}",
+              "cookie": [],
+              "_postman_previewlanguage": "json"
+            },
+            {
+              "id": "8a7aefdc-d454-4273-b531-ae8a72395b08",
+              "name": "Authenticated but not allowed (`forbidden`, `email_not_verified`, `kyc_required`).",
+              "originalRequest": {
+                "url": {
+                  "path": [
+                    "api",
+                    "v1",
+                    "me",
+                    "salary-date"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "method": "PATCH",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"expectedSalaryDay\": 25\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Forbidden",
+              "code": 403,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"error\": {\n    \"code\": \"validation_failed\",\n    \"message\": \"Some fields are missing or invalid.\",\n    \"details\": {\n      \"email\": [\n        \"email must be an email\"\n      ]\n    }\n  }\n}",
+              "cookie": [],
+              "_postman_previewlanguage": "json"
+            }
+          ],
+          "event": [],
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          }
+        },
+        {
+          "id": "146f57c1-ef9e-413d-8964-0a54d0ce89ca",
+          "name": "Next expected salary date",
+          "request": {
+            "name": "Next expected salary date",
+            "description": {
+              "content": "Computed from the expected salary day in Lagos time. A day the month does not have uses the last day (31 → 28 or 29 Feb). All fields are null until a salary day is set.",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                "v1",
+                "me",
+                "next-salary-date"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{bearerToken}}"
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "id": "e9a872db-07e3-41ca-b8ff-4556d18816f6",
+              "name": "Success",
+              "originalRequest": {
+                "url": {
+                  "path": [
+                    "api",
+                    "v1",
+                    "me",
+                    "next-salary-date"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "method": "GET",
+                "body": {}
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": true,\n  \"data\": {\n    \"expectedSalaryDay\": 25,\n    \"nextExpectedSalaryDate\": \"2026-12-25\",\n    \"nextExpectedSplitDate\": \"2026-12-25\",\n    \"isEstimate\": true,\n    \"timeZone\": \"Africa/Lagos\"\n  }\n}",
+              "cookie": [],
+              "_postman_previewlanguage": "json"
+            },
+            {
+              "id": "d9e89515-5d18-406b-af42-b5070844ada9",
+              "name": "Missing or invalid access token (`unauthorized`).",
+              "originalRequest": {
+                "url": {
+                  "path": [
+                    "api",
+                    "v1",
+                    "me",
+                    "next-salary-date"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "method": "GET",
+                "body": {}
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"error\": {\n    \"code\": \"validation_failed\",\n    \"message\": \"Some fields are missing or invalid.\",\n    \"details\": {\n      \"email\": [\n        \"email must be an email\"\n      ]\n    }\n  }\n}",
+              "cookie": [],
+              "_postman_previewlanguage": "json"
+            },
+            {
+              "id": "11537faf-32d3-4fe3-95c7-bfc4182e4edc",
+              "name": "Authenticated but not allowed (`forbidden`, `email_not_verified`, `kyc_required`).",
+              "originalRequest": {
+                "url": {
+                  "path": [
+                    "api",
+                    "v1",
+                    "me",
+                    "next-salary-date"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "method": "GET",
+                "body": {}
+              },
+              "status": "Forbidden",
+              "code": 403,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"error\": {\n    \"code\": \"validation_failed\",\n    \"message\": \"Some fields are missing or invalid.\",\n    \"details\": {\n      \"email\": [\n        \"email must be an email\"\n      ]\n    }\n  }\n}",
+              "cookie": [],
+              "_postman_previewlanguage": "json"
+            }
+          ],
+          "event": [],
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          }
+        }
+      ],
+      "event": []
+    },
+    {
+      "id": "d7bb9de1-ead1-42dd-987d-7c7bfd343226",
+      "name": "KYC",
+      "description": {
+        "content": "",
+        "type": "text/plain"
+      },
+      "item": [
+        {
+          "id": "40b515d4-7410-4240-b5a0-22e4cf84a6f4",
+          "name": "Verification status",
+          "request": {
+            "name": "Verification status",
+            "description": {
+              "content": "Overall status, each step (profile, identity, liveness), the tier it gives, and the `nextStep` to take. Completed steps are never repeated, so the flow can be resumed at any time.",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                "v1",
+                "kyc",
+                "status"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{bearerToken}}"
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "id": "59b26d06-9421-423e-8e41-47f6a23ae90f",
+              "name": "Success",
+              "originalRequest": {
+                "url": {
+                  "path": [
+                    "api",
+                    "v1",
+                    "kyc",
+                    "status"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "method": "GET",
+                "body": {}
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": true,\n  \"data\": {\n    \"status\": \"IN_PROGRESS\",\n    \"tier\": \"TIER_1\",\n    \"steps\": {\n      \"profile\": \"PASSED\",\n      \"identity\": \"PASSED\",\n      \"liveness\": \"PENDING\"\n    },\n    \"livenessAttemptsRemaining\": 5,\n    \"nextStep\": \"submit_liveness\",\n    \"message\": \"Take a selfie to finish verification.\",\n    \"idType\": \"NIN\",\n    \"idNumberMasked\": \"*******6789\",\n    \"failureReason\": null,\n    \"approvedAt\": null,\n    \"salaryAccount\": {\n      \"status\": \"ACTIVE\",\n      \"accounts\": [\n        {\n          \"bankCode\": \"035\",\n          \"accountNumber\": \"7810234567\",\n          \"bankName\": \"Wema Bank\",\n          \"accountName\": \"PaySpit - Ada Obi\"\n        },\n        {\n          \"bankCode\": \"035\",\n          \"accountNumber\": \"7810234567\",\n          \"bankName\": \"Wema Bank\",\n          \"accountName\": \"PaySpit - Ada Obi\"\n        }\n      ],\n      \"provider\": \"HEPAID\",\n      \"nextStep\": \"none\",\n      \"message\": \"Share these details with your employer so your salary is paid into PaySplit.\",\n      \"bankName\": \"Wema Bank\",\n      \"accountNumber\": \"7810234567\",\n      \"accountName\": \"PaySpit - Ada Obi\",\n      \"provisionedAt\": \"2026-12-11T10:00:00.000Z\",\n      \"failureReason\": null\n    }\n  }\n}",
+              "cookie": [],
+              "_postman_previewlanguage": "json"
+            },
+            {
+              "id": "4d171edc-23ca-4f87-b3af-30cbf6a18498",
+              "name": "Missing or invalid access token (`unauthorized`).",
+              "originalRequest": {
+                "url": {
+                  "path": [
+                    "api",
+                    "v1",
+                    "kyc",
+                    "status"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "method": "GET",
+                "body": {}
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"error\": {\n    \"code\": \"validation_failed\",\n    \"message\": \"Some fields are missing or invalid.\",\n    \"details\": {\n      \"email\": [\n        \"email must be an email\"\n      ]\n    }\n  }\n}",
+              "cookie": [],
+              "_postman_previewlanguage": "json"
+            },
+            {
+              "id": "758459f7-83d4-4b6c-bd67-7a81e15b621e",
+              "name": "Authenticated but not allowed (`forbidden`, `email_not_verified`, `kyc_required`).",
+              "originalRequest": {
+                "url": {
+                  "path": [
+                    "api",
+                    "v1",
+                    "kyc",
+                    "status"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "method": "GET",
+                "body": {}
+              },
+              "status": "Forbidden",
+              "code": 403,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"error\": {\n    \"code\": \"validation_failed\",\n    \"message\": \"Some fields are missing or invalid.\",\n    \"details\": {\n      \"email\": [\n        \"email must be an email\"\n      ]\n    }\n  }\n}",
+              "cookie": [],
+              "_postman_previewlanguage": "json"
+            }
+          ],
+          "event": [],
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          }
+        },
+        {
+          "id": "4ea6b2ee-a45a-4fe3-b3ff-183f92a397b2",
+          "name": "Verify NIN or BVN (Nigeria)",
+          "request": {
+            "name": "Verify NIN or BVN (Nigeria)",
+            "description": {
+              "content": "Step 2. Checks the number with the verification partner. On success the user reaches `TIER_1` and the next step is the selfie. Needs a Nigerian profile (`profile_incomplete`, `country_not_supported`). Errors: `identity_not_found` (422), `identity_in_use` (409: already verified on another account), `kyc_step_not_available` (409: already verified), `provider_unavailable` (503, nothing is saved). Sandbox: NIN `70123456789`, BVN `22222222222`; any other number is not found.",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                "v1",
+                "kyc",
+                "identity"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{bearerToken}}"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"idType\": \"NIN\",\n  \"idNumber\": \"70123456789\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "id": "1ec190d2-5572-4ee9-ab22-4851dc36e063",
+              "name": "Success",
+              "originalRequest": {
+                "url": {
+                  "path": [
+                    "api",
+                    "v1",
+                    "kyc",
+                    "identity"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "method": "POST",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"idType\": \"NIN\",\n  \"idNumber\": \"70123456789\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": true,\n  \"data\": {\n    \"status\": \"IN_PROGRESS\",\n    \"tier\": \"TIER_1\",\n    \"steps\": {\n      \"profile\": \"PASSED\",\n      \"identity\": \"PASSED\",\n      \"liveness\": \"PENDING\"\n    },\n    \"livenessAttemptsRemaining\": 5,\n    \"nextStep\": \"submit_liveness\",\n    \"message\": \"Take a selfie to finish verification.\",\n    \"idType\": \"NIN\",\n    \"idNumberMasked\": \"*******6789\",\n    \"failureReason\": null,\n    \"approvedAt\": null,\n    \"salaryAccount\": {\n      \"status\": \"ACTIVE\",\n      \"accounts\": [\n        {\n          \"bankCode\": \"035\",\n          \"accountNumber\": \"7810234567\",\n          \"bankName\": \"Wema Bank\",\n          \"accountName\": \"PaySpit - Ada Obi\"\n        },\n        {\n          \"bankCode\": \"035\",\n          \"accountNumber\": \"7810234567\",\n          \"bankName\": \"Wema Bank\",\n          \"accountName\": \"PaySpit - Ada Obi\"\n        }\n      ],\n      \"provider\": \"HEPAID\",\n      \"nextStep\": \"none\",\n      \"message\": \"Share these details with your employer so your salary is paid into PaySplit.\",\n      \"bankName\": \"Wema Bank\",\n      \"accountNumber\": \"7810234567\",\n      \"accountName\": \"PaySpit - Ada Obi\",\n      \"provisionedAt\": \"2026-12-11T10:00:00.000Z\",\n      \"failureReason\": null\n    }\n  }\n}",
+              "cookie": [],
+              "_postman_previewlanguage": "json"
+            },
+            {
+              "id": "b58e56f4-4e06-4407-849d-0f9eb84f85ee",
+              "name": "Validation failed (`validation_failed`) or malformed request.",
+              "originalRequest": {
+                "url": {
+                  "path": [
+                    "api",
+                    "v1",
+                    "kyc",
+                    "identity"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "method": "POST",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"idType\": \"NIN\",\n  \"idNumber\": \"70123456789\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"error\": {\n    \"code\": \"validation_failed\",\n    \"message\": \"Some fields are missing or invalid.\",\n    \"details\": {\n      \"email\": [\n        \"email must be an email\"\n      ]\n    }\n  }\n}",
+              "cookie": [],
+              "_postman_previewlanguage": "json"
+            },
+            {
+              "id": "41ce8c18-2674-4a3a-9f5a-51a8c512753e",
+              "name": "Missing or invalid access token (`unauthorized`).",
+              "originalRequest": {
+                "url": {
+                  "path": [
+                    "api",
+                    "v1",
+                    "kyc",
+                    "identity"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "method": "POST",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"idType\": \"NIN\",\n  \"idNumber\": \"70123456789\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"error\": {\n    \"code\": \"validation_failed\",\n    \"message\": \"Some fields are missing or invalid.\",\n    \"details\": {\n      \"email\": [\n        \"email must be an email\"\n      ]\n    }\n  }\n}",
+              "cookie": [],
+              "_postman_previewlanguage": "json"
+            },
+            {
+              "id": "16928d62-636f-4541-8fe5-95eb263f46fd",
+              "name": "Authenticated but not allowed (`forbidden`, `email_not_verified`, `kyc_required`).",
+              "originalRequest": {
+                "url": {
+                  "path": [
+                    "api",
+                    "v1",
+                    "kyc",
+                    "identity"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "method": "POST",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"idType\": \"NIN\",\n  \"idNumber\": \"70123456789\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Forbidden",
+              "code": 403,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"error\": {\n    \"code\": \"validation_failed\",\n    \"message\": \"Some fields are missing or invalid.\",\n    \"details\": {\n      \"email\": [\n        \"email must be an email\"\n      ]\n    }\n  }\n}",
+              "cookie": [],
+              "_postman_previewlanguage": "json"
+            },
+            {
+              "id": "2ec898b8-f352-41ae-9c03-a542cf1e98f1",
+              "name": "Conflicts with existing state (`conflict` or a specific code).",
+              "originalRequest": {
+                "url": {
+                  "path": [
+                    "api",
+                    "v1",
+                    "kyc",
+                    "identity"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "method": "POST",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"idType\": \"NIN\",\n  \"idNumber\": \"70123456789\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Conflict",
+              "code": 409,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"error\": {\n    \"code\": \"validation_failed\",\n    \"message\": \"Some fields are missing or invalid.\",\n    \"details\": {\n      \"email\": [\n        \"email must be an email\"\n      ]\n    }\n  }\n}",
+              "cookie": [],
+              "_postman_previewlanguage": "json"
+            },
+            {
+              "id": "1cc36aa6-1ccb-428c-af91-8f44c648a0dd",
+              "name": "Understood but cannot be carried out; see the specific `error.code`.",
+              "originalRequest": {
+                "url": {
+                  "path": [
+                    "api",
+                    "v1",
+                    "kyc",
+                    "identity"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "method": "POST",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"idType\": \"NIN\",\n  \"idNumber\": \"70123456789\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Unprocessable Entity (WebDAV) (RFC 4918)",
+              "code": 422,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"error\": {\n    \"code\": \"validation_failed\",\n    \"message\": \"Some fields are missing or invalid.\",\n    \"details\": {\n      \"email\": [\n        \"email must be an email\"\n      ]\n    }\n  }\n}",
+              "cookie": [],
+              "_postman_previewlanguage": "json"
+            },
+            {
+              "id": "d9857415-c34d-4472-b5e2-b2a8ff407cf1",
+              "name": "Rate limit exceeded (`rate_limited`).",
+              "originalRequest": {
+                "url": {
+                  "path": [
+                    "api",
+                    "v1",
+                    "kyc",
+                    "identity"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "method": "POST",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"idType\": \"NIN\",\n  \"idNumber\": \"70123456789\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Too Many Requests",
+              "code": 429,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"error\": {\n    \"code\": \"validation_failed\",\n    \"message\": \"Some fields are missing or invalid.\",\n    \"details\": {\n      \"email\": [\n        \"email must be an email\"\n      ]\n    }\n  }\n}",
+              "cookie": [],
+              "_postman_previewlanguage": "json"
+            },
+            {
+              "id": "59d52772-7839-4f7f-848d-b7a19366b4be",
+              "name": "A dependency is unavailable (`service_unavailable`, `provider_unavailable`).",
+              "originalRequest": {
+                "url": {
+                  "path": [
+                    "api",
+                    "v1",
+                    "kyc",
+                    "identity"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "method": "POST",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"idType\": \"NIN\",\n  \"idNumber\": \"70123456789\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Service Unavailable",
+              "code": 503,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"error\": {\n    \"code\": \"validation_failed\",\n    \"message\": \"Some fields are missing or invalid.\",\n    \"details\": {\n      \"email\": [\n        \"email must be an email\"\n      ]\n    }\n  }\n}",
+              "cookie": [],
+              "_postman_previewlanguage": "json"
+            }
+          ],
+          "event": [],
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          }
+        },
+        {
+          "id": "45663464-752f-46f5-a34f-89ff7d76dc91",
+          "name": "Selfie liveness and face match",
+          "request": {
+            "name": "Selfie liveness and face match",
+            "description": {
+              "content": "Step 3. Runs a liveness check on the selfie and matches it to the photo on the ID record. Both must pass PaySplit thresholds. On success KYC is `APPROVED`, the user reaches `TIER_2`, the salary account is created and returned in `salaryAccount`, and a confirmation email is sent. On failure: `liveness_failed` (422) with `reason` and `attemptsRemaining`; after the last attempt the status is `REJECTED`. `invalid_image` (422) does not use an attempt, nor does `provider_unavailable` (503). Note: the Dojah sandbox passes every selfie.",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                "v1",
+                "kyc",
+                "liveness"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{bearerToken}}"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"selfieImage\": \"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\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "id": "5240abf9-cc13-442d-95e1-66d61443b5bd",
+              "name": "Success",
+              "originalRequest": {
+                "url": {
+                  "path": [
+                    "api",
+                    "v1",
+                    "kyc",
+                    "liveness"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "method": "POST",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"selfieImage\": \"/9j/4AAQSkZJRgABAQAAAQABAAD...\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": true,\n  \"data\": {\n    \"status\": \"IN_PROGRESS\",\n    \"tier\": \"TIER_1\",\n    \"steps\": {\n      \"profile\": \"PASSED\",\n      \"identity\": \"PASSED\",\n      \"liveness\": \"PENDING\"\n    },\n    \"livenessAttemptsRemaining\": 5,\n    \"nextStep\": \"submit_liveness\",\n    \"message\": \"Take a selfie to finish verification.\",\n    \"idType\": \"NIN\",\n    \"idNumberMasked\": \"*******6789\",\n    \"failureReason\": null,\n    \"approvedAt\": null,\n    \"salaryAccount\": {\n      \"status\": \"ACTIVE\",\n      \"accounts\": [\n        {\n          \"bankCode\": \"035\",\n          \"accountNumber\": \"7810234567\",\n          \"bankName\": \"Wema Bank\",\n          \"accountName\": \"PaySpit - Ada Obi\"\n        },\n        {\n          \"bankCode\": \"035\",\n          \"accountNumber\": \"7810234567\",\n          \"bankName\": \"Wema Bank\",\n          \"accountName\": \"PaySpit - Ada Obi\"\n        }\n      ],\n      \"provider\": \"HEPAID\",\n      \"nextStep\": \"none\",\n      \"message\": \"Share these details with your employer so your salary is paid into PaySplit.\",\n      \"bankName\": \"Wema Bank\",\n      \"accountNumber\": \"7810234567\",\n      \"accountName\": \"PaySpit - Ada Obi\",\n      \"provisionedAt\": \"2026-12-11T10:00:00.000Z\",\n      \"failureReason\": null\n    }\n  }\n}",
+              "cookie": [],
+              "_postman_previewlanguage": "json"
+            },
+            {
+              "id": "3cecea9a-6933-4dca-979c-5e987ac2bdf7",
+              "name": "Validation failed (`validation_failed`) or malformed request.",
+              "originalRequest": {
+                "url": {
+                  "path": [
+                    "api",
+                    "v1",
+                    "kyc",
+                    "liveness"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "method": "POST",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"selfieImage\": \"/9j/4AAQSkZJRgABAQAAAQABAAD...\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"error\": {\n    \"code\": \"validation_failed\",\n    \"message\": \"Some fields are missing or invalid.\",\n    \"details\": {\n      \"email\": [\n        \"email must be an email\"\n      ]\n    }\n  }\n}",
+              "cookie": [],
+              "_postman_previewlanguage": "json"
+            },
+            {
+              "id": "7c5cdb15-a0fb-4030-a4ea-abc4cb7be366",
+              "name": "Missing or invalid access token (`unauthorized`).",
+              "originalRequest": {
+                "url": {
+                  "path": [
+                    "api",
+                    "v1",
+                    "kyc",
+                    "liveness"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "method": "POST",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"selfieImage\": \"/9j/4AAQSkZJRgABAQAAAQABAAD...\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"error\": {\n    \"code\": \"validation_failed\",\n    \"message\": \"Some fields are missing or invalid.\",\n    \"details\": {\n      \"email\": [\n        \"email must be an email\"\n      ]\n    }\n  }\n}",
+              "cookie": [],
+              "_postman_previewlanguage": "json"
+            },
+            {
+              "id": "b624f291-d96e-4ca5-8dd1-88efecde177b",
+              "name": "Authenticated but not allowed (`forbidden`, `email_not_verified`, `kyc_required`).",
+              "originalRequest": {
+                "url": {
+                  "path": [
+                    "api",
+                    "v1",
+                    "kyc",
+                    "liveness"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "method": "POST",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"selfieImage\": \"/9j/4AAQSkZJRgABAQAAAQABAAD...\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Forbidden",
+              "code": 403,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"error\": {\n    \"code\": \"validation_failed\",\n    \"message\": \"Some fields are missing or invalid.\",\n    \"details\": {\n      \"email\": [\n        \"email must be an email\"\n      ]\n    }\n  }\n}",
+              "cookie": [],
+              "_postman_previewlanguage": "json"
+            },
+            {
+              "id": "709025e7-9070-4b7e-9aee-1c9d69fc4f42",
+              "name": "Conflicts with existing state (`conflict` or a specific code).",
+              "originalRequest": {
+                "url": {
+                  "path": [
+                    "api",
+                    "v1",
+                    "kyc",
+                    "liveness"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "method": "POST",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"selfieImage\": \"/9j/4AAQSkZJRgABAQAAAQABAAD...\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Conflict",
+              "code": 409,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"error\": {\n    \"code\": \"validation_failed\",\n    \"message\": \"Some fields are missing or invalid.\",\n    \"details\": {\n      \"email\": [\n        \"email must be an email\"\n      ]\n    }\n  }\n}",
+              "cookie": [],
+              "_postman_previewlanguage": "json"
+            },
+            {
+              "id": "a1d20d3b-cdd2-40cb-8138-efcbb2e85fe0",
+              "name": "Request body too large (`payload_too_large`).",
+              "originalRequest": {
+                "url": {
+                  "path": [
+                    "api",
+                    "v1",
+                    "kyc",
+                    "liveness"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "method": "POST",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"selfieImage\": \"/9j/4AAQSkZJRgABAQAAAQABAAD...\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Request Entity Too Large",
+              "code": 413,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"error\": {\n    \"code\": \"validation_failed\",\n    \"message\": \"Some fields are missing or invalid.\",\n    \"details\": {\n      \"email\": [\n        \"email must be an email\"\n      ]\n    }\n  }\n}",
+              "cookie": [],
+              "_postman_previewlanguage": "json"
+            },
+            {
+              "id": "55233c3f-e7e3-4150-a989-28937b8c30b5",
+              "name": "Understood but cannot be carried out; see the specific `error.code`.",
+              "originalRequest": {
+                "url": {
+                  "path": [
+                    "api",
+                    "v1",
+                    "kyc",
+                    "liveness"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "method": "POST",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"selfieImage\": \"/9j/4AAQSkZJRgABAQAAAQABAAD...\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Unprocessable Entity (WebDAV) (RFC 4918)",
+              "code": 422,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"error\": {\n    \"code\": \"validation_failed\",\n    \"message\": \"Some fields are missing or invalid.\",\n    \"details\": {\n      \"email\": [\n        \"email must be an email\"\n      ]\n    }\n  }\n}",
+              "cookie": [],
+              "_postman_previewlanguage": "json"
+            },
+            {
+              "id": "f8c935d3-787d-43f0-bf69-7c11a50164ea",
+              "name": "Rate limit exceeded (`rate_limited`).",
+              "originalRequest": {
+                "url": {
+                  "path": [
+                    "api",
+                    "v1",
+                    "kyc",
+                    "liveness"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "method": "POST",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"selfieImage\": \"/9j/4AAQSkZJRgABAQAAAQABAAD...\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Too Many Requests",
+              "code": 429,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"error\": {\n    \"code\": \"validation_failed\",\n    \"message\": \"Some fields are missing or invalid.\",\n    \"details\": {\n      \"email\": [\n        \"email must be an email\"\n      ]\n    }\n  }\n}",
+              "cookie": [],
+              "_postman_previewlanguage": "json"
+            },
+            {
+              "id": "359965f5-6db6-4b20-bb7f-2239a4b9eb9a",
+              "name": "A dependency is unavailable (`service_unavailable`, `provider_unavailable`).",
+              "originalRequest": {
+                "url": {
+                  "path": [
+                    "api",
+                    "v1",
+                    "kyc",
+                    "liveness"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "method": "POST",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"selfieImage\": \"/9j/4AAQSkZJRgABAQAAAQABAAD...\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Service Unavailable",
+              "code": 503,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"error\": {\n    \"code\": \"validation_failed\",\n    \"message\": \"Some fields are missing or invalid.\",\n    \"details\": {\n      \"email\": [\n        \"email must be an email\"\n      ]\n    }\n  }\n}",
+              "cookie": [],
+              "_postman_previewlanguage": "json"
+            }
+          ],
+          "event": [],
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          }
+        }
+      ],
+      "event": []
+    },
+    {
+      "id": "172f0194-0bb8-4c84-ac91-597920f67e48",
+      "name": "Salary account",
+      "description": {
+        "content": "",
+        "type": "text/plain"
+      },
+      "item": [
+        {
+          "id": "820cf168-2b82-4d90-9030-d734a7823dfe",
+          "name": "My salary account",
+          "request": {
+            "name": "My salary account",
+            "description": {
+              "content": "The dedicated account your employer pays your salary into: bank name, account number and account name. Created automatically when identity verification is approved. While `PENDING` it is refreshed from the payment partner on each call; when `FAILED`, `nextStep` says whether to retry. Requires `TIER_2`.",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                "v1",
+                "salary-account"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{bearerToken}}"
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "id": "29e8f467-f2fd-4bf7-b913-fb71e5f40635",
+              "name": "Success",
+              "originalRequest": {
+                "url": {
+                  "path": [
+                    "api",
+                    "v1",
+                    "salary-account"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "method": "GET",
+                "body": {}
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": true,\n  \"data\": {\n    \"status\": \"ACTIVE\",\n    \"accounts\": [\n      {\n        \"bankCode\": \"035\",\n        \"accountNumber\": \"7810234567\",\n        \"bankName\": \"Wema Bank\",\n        \"accountName\": \"PaySpit - Ada Obi\"\n      },\n      {\n        \"bankCode\": \"035\",\n        \"accountNumber\": \"7810234567\",\n        \"bankName\": \"Wema Bank\",\n        \"accountName\": \"PaySpit - Ada Obi\"\n      }\n    ],\n    \"provider\": \"HEPAID\",\n    \"nextStep\": \"none\",\n    \"message\": \"Share these details with your employer so your salary is paid into PaySplit.\",\n    \"bankName\": \"Wema Bank\",\n    \"accountNumber\": \"7810234567\",\n    \"accountName\": \"PaySpit - Ada Obi\",\n    \"provisionedAt\": \"2026-12-11T10:00:00.000Z\",\n    \"failureReason\": null\n  }\n}",
+              "cookie": [],
+              "_postman_previewlanguage": "json"
+            },
+            {
+              "id": "dd19917e-012b-4889-980e-d1588cb2cbd8",
+              "name": "Missing or invalid access token (`unauthorized`).",
+              "originalRequest": {
+                "url": {
+                  "path": [
+                    "api",
+                    "v1",
+                    "salary-account"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "method": "GET",
+                "body": {}
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"error\": {\n    \"code\": \"validation_failed\",\n    \"message\": \"Some fields are missing or invalid.\",\n    \"details\": {\n      \"email\": [\n        \"email must be an email\"\n      ]\n    }\n  }\n}",
+              "cookie": [],
+              "_postman_previewlanguage": "json"
+            },
+            {
+              "id": "3d3e71bd-11a2-4699-887e-82ea80629e0d",
+              "name": "Authenticated but not allowed (`forbidden`, `email_not_verified`, `kyc_required`).",
+              "originalRequest": {
+                "url": {
+                  "path": [
+                    "api",
+                    "v1",
+                    "salary-account"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "method": "GET",
+                "body": {}
+              },
+              "status": "Forbidden",
+              "code": 403,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"error\": {\n    \"code\": \"validation_failed\",\n    \"message\": \"Some fields are missing or invalid.\",\n    \"details\": {\n      \"email\": [\n        \"email must be an email\"\n      ]\n    }\n  }\n}",
+              "cookie": [],
+              "_postman_previewlanguage": "json"
+            },
+            {
+              "id": "b70736a2-ecb5-4047-91f3-fdd87976414c",
+              "name": "Not found, or not yours (`not_found`).",
+              "originalRequest": {
+                "url": {
+                  "path": [
+                    "api",
+                    "v1",
+                    "salary-account"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "method": "GET",
+                "body": {}
+              },
+              "status": "Not Found",
+              "code": 404,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"error\": {\n    \"code\": \"validation_failed\",\n    \"message\": \"Some fields are missing or invalid.\",\n    \"details\": {\n      \"email\": [\n        \"email must be an email\"\n      ]\n    }\n  }\n}",
+              "cookie": [],
+              "_postman_previewlanguage": "json"
+            }
+          ],
+          "event": [],
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          }
+        },
+        {
+          "id": "ff924223-c1fe-4b5e-a58b-3390e381f528",
+          "name": "Retry salary account setup",
+          "request": {
+            "name": "Retry salary account setup",
+            "description": {
+              "content": "Tries again when setup `FAILED` with a temporary problem, or has been `PENDING` for over a minute. Otherwise `409 salary_account_not_retryable`.",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                "v1",
+                "salary-account",
+                "retry"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{bearerToken}}"
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "id": "f922f560-1d32-42cd-aa63-34fb700abbf8",
+              "name": "Success",
+              "originalRequest": {
+                "url": {
+                  "path": [
+                    "api",
+                    "v1",
+                    "salary-account",
+                    "retry"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "method": "POST",
+                "body": {}
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": true,\n  \"data\": {\n    \"status\": \"ACTIVE\",\n    \"accounts\": [\n      {\n        \"bankCode\": \"035\",\n        \"accountNumber\": \"7810234567\",\n        \"bankName\": \"Wema Bank\",\n        \"accountName\": \"PaySpit - Ada Obi\"\n      },\n      {\n        \"bankCode\": \"035\",\n        \"accountNumber\": \"7810234567\",\n        \"bankName\": \"Wema Bank\",\n        \"accountName\": \"PaySpit - Ada Obi\"\n      }\n    ],\n    \"provider\": \"HEPAID\",\n    \"nextStep\": \"none\",\n    \"message\": \"Share these details with your employer so your salary is paid into PaySplit.\",\n    \"bankName\": \"Wema Bank\",\n    \"accountNumber\": \"7810234567\",\n    \"accountName\": \"PaySpit - Ada Obi\",\n    \"provisionedAt\": \"2026-12-11T10:00:00.000Z\",\n    \"failureReason\": null\n  }\n}",
+              "cookie": [],
+              "_postman_previewlanguage": "json"
+            },
+            {
+              "id": "79c17b98-4d74-4a3d-a5f9-8ab4a41eafb8",
+              "name": "Missing or invalid access token (`unauthorized`).",
+              "originalRequest": {
+                "url": {
+                  "path": [
+                    "api",
+                    "v1",
+                    "salary-account",
+                    "retry"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "method": "POST",
+                "body": {}
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"error\": {\n    \"code\": \"validation_failed\",\n    \"message\": \"Some fields are missing or invalid.\",\n    \"details\": {\n      \"email\": [\n        \"email must be an email\"\n      ]\n    }\n  }\n}",
+              "cookie": [],
+              "_postman_previewlanguage": "json"
+            },
+            {
+              "id": "34b135d3-8c8d-4de1-bc85-a077d298692a",
+              "name": "Authenticated but not allowed (`forbidden`, `email_not_verified`, `kyc_required`).",
+              "originalRequest": {
+                "url": {
+                  "path": [
+                    "api",
+                    "v1",
+                    "salary-account",
+                    "retry"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "method": "POST",
+                "body": {}
+              },
+              "status": "Forbidden",
+              "code": 403,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"error\": {\n    \"code\": \"validation_failed\",\n    \"message\": \"Some fields are missing or invalid.\",\n    \"details\": {\n      \"email\": [\n        \"email must be an email\"\n      ]\n    }\n  }\n}",
+              "cookie": [],
+              "_postman_previewlanguage": "json"
+            },
+            {
+              "id": "1c8d3696-d932-40d6-aba6-380b341f420b",
+              "name": "Not found, or not yours (`not_found`).",
+              "originalRequest": {
+                "url": {
+                  "path": [
+                    "api",
+                    "v1",
+                    "salary-account",
+                    "retry"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "method": "POST",
+                "body": {}
+              },
+              "status": "Not Found",
+              "code": 404,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"error\": {\n    \"code\": \"validation_failed\",\n    \"message\": \"Some fields are missing or invalid.\",\n    \"details\": {\n      \"email\": [\n        \"email must be an email\"\n      ]\n    }\n  }\n}",
+              "cookie": [],
+              "_postman_previewlanguage": "json"
+            },
+            {
+              "id": "b650822b-1311-4ee9-b28e-4b5730181484",
+              "name": "Conflicts with existing state (`conflict` or a specific code).",
+              "originalRequest": {
+                "url": {
+                  "path": [
+                    "api",
+                    "v1",
+                    "salary-account",
+                    "retry"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "method": "POST",
+                "body": {}
+              },
+              "status": "Conflict",
+              "code": 409,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"error\": {\n    \"code\": \"validation_failed\",\n    \"message\": \"Some fields are missing or invalid.\",\n    \"details\": {\n      \"email\": [\n        \"email must be an email\"\n      ]\n    }\n  }\n}",
+              "cookie": [],
+              "_postman_previewlanguage": "json"
+            },
+            {
+              "id": "781ee28b-71ab-4ee5-9cfc-6f31b758498f",
+              "name": "Rate limit exceeded (`rate_limited`).",
+              "originalRequest": {
+                "url": {
+                  "path": [
+                    "api",
+                    "v1",
+                    "salary-account",
+                    "retry"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "method": "POST",
+                "body": {}
+              },
+              "status": "Too Many Requests",
+              "code": 429,
               "header": [
                 {
                   "key": "Content-Type",
@@ -2437,7 +4678,7 @@
     }
   ],
   "info": {
-    "_postman_id": "20807ee1-ade9-4e51-8d2c-590d78be104b",
+    "_postman_id": "bff666ea-d635-4317-be1f-42a76c13d541",
     "name": "PaySplit API",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
     "description": "Generated from docs/openapi.json. Set `baseUrl` (or pick an environment), sign in, and `accessToken` / `refreshToken` are saved automatically."

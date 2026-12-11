@@ -8,7 +8,7 @@ Backend for PaySplit: it routes a user's incoming salary into savings Wallets an
 - **Postman:** [`docs/postman/`](docs/postman) (collection plus Local and Production environments), walkthrough in [`docs/TESTING_GUIDE.md`](docs/TESTING_GUIDE.md)
 - **Provider findings:** [`docs/provider-notes.md`](docs/provider-notes.md)
 
-> Status: platform, deployment and accounts (signup, email verification, sign-in, sessions, password reset, admin sign-in) are live. Feature modules are added task by task; the API reference above always reflects what is deployed.
+> Status: platform, deployment, accounts (signup, email verification, sign-in, sessions, password reset, admin sign-in), profile, identity verification (KYC) and the dedicated salary account are live. Feature modules are added task by task; the API reference above always reflects what is deployed.
 
 ## Stack
 
@@ -60,7 +60,7 @@ Required variables are validated at startup; see [`.env.example`](.env.example) 
 
 ```bash
 npm test             # unit tests
-npm run test:e2e     # end-to-end tests: real database, real Resend sends to its delivered@resend.dev test inbox
+npm run test:e2e     # end-to-end tests: real database, Dojah and HePaid sandboxes, and Resend's delivered@resend.dev test inbox
 npm run lint         # oxlint
 npm run typecheck
 npm run build
@@ -74,15 +74,29 @@ npm run docs:export
 
 This writes `docs/openapi.json` and regenerates `docs/postman/PaySplit.postman_collection.json` plus Local and Production environment files. The collection uses a `baseUrl` variable and bearer auth `{{accessToken}}`; sign-in, email verification and refresh save the tokens automatically.
 
+## Identity verification and eligibility
+
+- **Flow (Nigeria):** profile (country and phone) → NIN or BVN check → selfie liveness check and face match against the ID photo → `APPROVED`. Each completed step is saved, so the flow resumes where the user stopped. `GET /kyc/status` always gives the `nextStep`.
+- **Tiers** are enforced on the server with `@RequiresTier()`: `TIER_0` (email verified: configure only), `TIER_1` (ID verified), `TIER_2` (KYC approved: salary account, rule activation, transfers). A missing tier fails with `403 kyc_required` and the next step.
+- **Liveness rule:** a selfie passes only when Dojah's liveness check and face match both pass **and** their scores clear PaySplit's own thresholds (`KYC_LIVENESS_MIN_PROBABILITY`, `KYC_FACE_MATCH_MIN_CONFIDENCE`, default 90). Images are checked first (JPEG/PNG, 2 KB to 5 MB). Five failed attempts end in `REJECTED`.
+- **Identity data:** the NIN/BVN is stored encrypted (AES-256-GCM), masked (`*******6789`) and as a keyed hash used to stop one ID number being approved on two accounts. Nothing else from the ID record (name, date of birth, phone, photo) is kept, and selfies are never stored or logged.
+- **Salary account:** on approval PaySplit opens a HePaid wallet for the user (reference `<prefix>sa_<userId>`, customer `<prefix>user_<userId>`, the user's phone is never sent). `GET /salary-account` shows the bank name, account number and account name; a failed setup can be retried with `POST /salary-account/retry`.
+- **International users** are not supported yet: `country_not_supported`.
+
 ## Provider sandboxes
 
 ```bash
 npm run spike:hepaid              # read-only HePaid checks
 npm run spike:hepaid -- --write   # also creates a test wallet, credit and transfer
-npm run spike:dojah               # Dojah NIN/BVN lookups and selfie verification
+npm run spike:dojah               # Dojah NIN/BVN lookups, selfie match and liveness
 ```
 
 The HePaid test key is shared with other teams, so every HePaid `reference` and `Idempotency-Key` starts with `HEPAID_REF_PREFIX`, and records are looked up only by our own reference.
+
+**Sandbox limits that affect testing** (details in [`docs/provider-notes.md`](docs/provider-notes.md)):
+- The Dojah sandbox approves every selfie (liveness and face match return a fixed pass), so the liveness failure and rejection paths are built to the rules above but cannot be triggered with real sandbox responses.
+- All test users share Dojah's published sandbox NIN `70123456789` and BVN `22222222222`; these two numbers alone are exempt from the one-account-per-ID rule, and only while `DOJAH_BASE_URL` is the sandbox.
+- The end-to-end tests open one real HePaid sandbox wallet per run (prefixed reference). HePaid has no delete for wallets, so these stay in the shared sandbox.
 
 ## Deploy (Google Cloud Run)
 
