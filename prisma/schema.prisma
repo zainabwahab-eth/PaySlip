@@ -66,6 +66,8 @@ model User {
   wallets           Wallet[]
   beneficiaries     Beneficiary[]
   splitRules        SplitRule[]
+  splitExecutions   SplitExecution[]
+  transfers         Transfer[]
 
   @@index([role])
   @@index([kycStatus])
@@ -353,6 +355,8 @@ model Transaction {
   updatedAt         DateTime          @updatedAt
   postings          Posting[]
   salaryPayment     SalaryPayment?
+  allocation        SplitAllocation?
+  transfer          Transfer?         @relation("TransferTransaction")
 
   @@index([userId, createdAt])
   @@index([userId, type, status])
@@ -399,6 +403,7 @@ model SalaryPayment {
   processedAt        DateTime?
   transactionId      String              @unique @db.Uuid
   transaction        Transaction         @relation(fields: [transactionId], references: [id], onDelete: Restrict)
+  splitExecutions    SplitExecution[]
   createdAt          DateTime            @default(now())
 
   @@unique([salaryAccountId, providerReference])
@@ -537,6 +542,7 @@ model Beneficiary {
   createdAt              DateTime            @default(now())
   updatedAt              DateTime            @updatedAt
   splitRules             SplitRule[]
+  transfers              Transfer[]
 
   @@index([userId, deletedAt, createdAt])
 }
@@ -583,6 +589,182 @@ model SplitRule {
   deletedAt       DateTime?
   createdAt       DateTime             @default(now())
   updatedAt       DateTime             @updatedAt
+  allocations     SplitAllocation[]
 
   @@index([userId, deletedAt, priority, createdAt])
+}
+
+// ---------------------------------------------------------------- split engine and transfers
+
+enum SplitTrigger {
+  AUTO
+  MANUAL
+}
+
+enum SplitExecutionStatus {
+  PENDING
+  SUCCESSFUL
+  PARTIALLY_COMPLETED
+  FAILED
+}
+
+/// One run of the user's active rules: automatic (a confirmed salary) or
+/// manual (Run Now on unallocated salary). At most one AUTO run per salary
+/// payment and per user per pay cycle (partial unique indexes in the migration).
+model SplitExecution {
+  id                   String               @id @default(uuid()) @db.Uuid
+  /// Shown to users and used in transfer references, e.g. SE20261211K3F9Q2ZD.
+  reference            String               @unique
+  userId               String               @db.Uuid
+  user                 User                 @relation(fields: [userId], references: [id], onDelete: Restrict)
+  trigger              SplitTrigger
+  salaryPaymentId      String?              @db.Uuid
+  salaryPayment        SalaryPayment?       @relation(fields: [salaryPaymentId], references: [id], onDelete: Restrict)
+  /// Pay cycle of the salary (AUTO only), e.g. 2026-12.
+  payCycle             String?
+  /// Percentage base in kobo: the salary amount (AUTO) or the unallocated balance (MANUAL).
+  baseAmount           BigInt
+  /// Funds the rules could draw from when the run started.
+  availableAmount      BigInt
+  totalToWallets       BigInt               @default(0)
+  totalToBeneficiaries BigInt               @default(0)
+  /// Estimated transfer fees reserved by this run.
+  totalFees            BigInt               @default(0)
+  /// availableAmount minus everything allocated (stays in USER_SALARY).
+  remainingAmount      BigInt
+  status               SplitExecutionStatus @default(PENDING)
+  completedAt          DateTime?
+  createdAt            DateTime             @default(now())
+  updatedAt            DateTime             @updatedAt
+  allocations          SplitAllocation[]
+
+  @@index([userId, createdAt])
+}
+
+enum AllocationStatus {
+  PENDING
+  SUCCESSFUL
+  FAILED
+  SKIPPED
+  REVERSED
+}
+
+enum SkipReason {
+  INSUFFICIENT_FUNDS
+  INELIGIBLE
+  LIMIT_EXCEEDED
+  DESTINATION_REMOVED
+  ZERO_AMOUNT
+}
+
+/// What one rule did in one execution. Keeps a snapshot of the rule, so
+/// history survives later edits and deletes.
+model SplitAllocation {
+  id              String               @id @default(uuid()) @db.Uuid
+  executionId     String               @db.Uuid
+  execution       SplitExecution       @relation(fields: [executionId], references: [id], onDelete: Restrict)
+  /// Position in the run (0 = first rule evaluated).
+  position        Int
+  ruleId          String               @db.Uuid
+  rule            SplitRule            @relation(fields: [ruleId], references: [id], onDelete: Restrict)
+  ruleName        String
+  destinationType SplitDestinationType
+  walletId        String?              @db.Uuid
+  beneficiaryId   String?              @db.Uuid
+  destinationName String
+  method          AllocationMethod
+  fixedAmount     BigInt?
+  percentageBps   Int?
+  priority        Int
+  /// What the rule asked for, in kobo.
+  requestedAmount BigInt
+  /// What was actually allocated (0 when skipped).
+  allocatedAmount BigInt               @default(0)
+  /// Funds left when this rule was evaluated.
+  availableBefore BigInt
+  status          AllocationStatus
+  skipReason      SkipReason?
+  /// Human-readable detail for a skip or a failure.
+  reasonDetail    String?
+  transactionId   String?              @unique @db.Uuid
+  transaction     Transaction?         @relation(fields: [transactionId], references: [id], onDelete: Restrict)
+  transfer        Transfer?
+  createdAt       DateTime             @default(now())
+  updatedAt       DateTime             @updatedAt
+
+  @@unique([executionId, position])
+  @@index([ruleId, createdAt])
+}
+
+enum TransferStatus {
+  /// Recorded and funds reserved; not yet accepted by the provider.
+  QUEUED
+  /// The provider has it (Pending or Processing there).
+  SUBMITTED
+  SUCCEEDED
+  FAILED
+  REVERSED
+}
+
+/// An outgoing bank transfer from the user's HePaid wallet to a beneficiary.
+/// The reference is deterministic and doubles as the HePaid Idempotency-Key,
+/// so retrying never sends twice. Bank details are snapshotted.
+model Transfer {
+  id                     String            @id @default(uuid()) @db.Uuid
+  userId                 String            @db.Uuid
+  user                   User              @relation(fields: [userId], references: [id], onDelete: Restrict)
+  allocationId           String            @unique @db.Uuid
+  allocation             SplitAllocation   @relation(fields: [allocationId], references: [id], onDelete: Restrict)
+  beneficiaryId          String            @db.Uuid
+  beneficiary            Beneficiary       @relation(fields: [beneficiaryId], references: [id], onDelete: Restrict)
+  /// HePaid reference and Idempotency-Key: ${prefix}trf_${executionRef}_${ruleId}.
+  reference              String            @unique
+  /// The user's HePaid wallet reference (source of the money).
+  sourceWalletReference  String
+  amount                 BigInt
+  /// Fee reserved in USER_PAYOUT_PENDING (estimate, corrected to the real fee once known).
+  feeReserved            BigInt            @default(0)
+  /// Fee HePaid reported.
+  fee                    BigInt?
+  bankCode               String
+  bankName               String
+  accountNumberEncrypted String
+  accountNumberMasked    String
+  accountName            String
+  narration              String
+  status                 TransferStatus    @default(QUEUED)
+  /// Set while the outcome of a create call is unknown (timeout or 5xx): GET before any retry.
+  outcomeUncertain       Boolean           @default(false)
+  providerTransferId     String?
+  providerStatus         String?
+  failureReason          String?
+  transactionId          String            @unique @db.Uuid
+  transaction            Transaction       @relation("TransferTransaction", fields: [transactionId], references: [id], onDelete: Restrict)
+  submittedAt            DateTime?
+  completedAt            DateTime?
+  reversedAt             DateTime?
+  lastCheckedAt          DateTime?
+  createdAt              DateTime          @default(now())
+  updatedAt              DateTime          @updatedAt
+  attempts               TransferAttempt[]
+
+  @@index([status, lastCheckedAt])
+  @@index([beneficiaryId, createdAt])
+}
+
+/// Every call made to the provider for a transfer, with its outcome.
+model TransferAttempt {
+  id             String   @id @default(uuid()) @db.Uuid
+  transferId     String   @db.Uuid
+  transfer       Transfer @relation(fields: [transferId], references: [id], onDelete: Restrict)
+  /// CREATE or STATUS.
+  kind           String
+  /// ACCEPTED, REJECTED, UNCERTAIN, NOT_FOUND or the provider status read.
+  outcome        String
+  httpStatus     Int?
+  errorCode      String?
+  providerStatus String?
+  createdAt      DateTime @default(now())
+
+  @@index([transferId, createdAt])
 }
