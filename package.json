@@ -28,7 +28,9 @@
     "docs:export": "nest build && node dist/docs/export-docs.js",
     "spike:hepaid": "tsx scripts/spike-hepaid.ts",
     "spike:dojah": "tsx scripts/spike-dojah.ts",
-    "seed:admin": "tsx scripts/seed-admin.ts"
+    "seed:admin": "tsx scripts/seed-admin.ts",
+    "jobs:tick": "tsx scripts/jobs-tick.ts",
+    "sandbox:credit": "tsx scripts/sandbox-credit.ts"
   },
   "dependencies": {
     "@nestjs/common": "^12.0.1",
