@@ -45,6 +45,16 @@ SECRETS=(
 
 join() { local IFS=","; echo "$*"; }
 
+# Apply pending migrations to the production database first. Migrations are
+# additive, so the running revision keeps working against the new schema.
+# The URL comes from the same secret Cloud Run uses (direct host, not the
+# pooler) and is never printed. SKIP_MIGRATIONS=1 skips this step.
+if [[ "${SKIP_MIGRATIONS:-}" != "1" ]]; then
+  PROD_DATABASE_URL="$(gcloud secrets versions access latest --secret paysplit-database-url --project "$PROJECT")"
+  DIRECT_URL="${PROD_DATABASE_URL/-pooler./.}" npx prisma migrate deploy
+  unset PROD_DATABASE_URL
+fi
+
 # Build into our own Artifact Registry repo (deploying with --source would
 # create an unprefixed shared repository).
 gcloud builds submit --project "$PROJECT" --region "$REGION" --tag "$IMAGE" .
