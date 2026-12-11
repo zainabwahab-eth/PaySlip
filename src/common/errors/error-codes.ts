@@ -16,8 +16,14 @@ export const ErrorCode = {
   INTERNAL_ERROR: 'internal_error',
   SERVICE_UNAVAILABLE: 'service_unavailable',
   PROVIDER_UNAVAILABLE: 'provider_unavailable',
-  // Reserved for later tasks (listed so the catalogue is complete in one place)
+  // Auth
+  INVALID_CREDENTIALS: 'invalid_credentials',
   EMAIL_NOT_VERIFIED: 'email_not_verified',
+  INVALID_CODE: 'invalid_code',
+  INVALID_REFRESH_TOKEN: 'invalid_refresh_token',
+  REFRESH_TOKEN_REUSED: 'refresh_token_reused',
+  TOKEN_EXPIRED: 'token_expired',
+  // Reserved for later tasks (listed so the catalogue is complete in one place)
   KYC_REQUIRED: 'kyc_required',
   COUNTRY_NOT_SUPPORTED: 'country_not_supported',
   INSUFFICIENT_FUNDS: 'insufficient_funds',
