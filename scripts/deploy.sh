@@ -14,8 +14,14 @@ SERVICE="paysplit-api"
 SA="paysplit-run-sa@${PROJECT}.iam.gserviceaccount.com"
 IMAGE="${REGION}-docker.pkg.dev/${PROJECT}/paysplit-images/${SERVICE}:$(git rev-parse --short HEAD 2>/dev/null || date +%s)"
 
+# EMAIL_FROM is not secret but is account-specific: take it from the shell,
+# else from the local .env.
+EMAIL_FROM="${EMAIL_FROM:-$(grep -E '^EMAIL_FROM=' .env 2>/dev/null | cut -d= -f2- | tr -d '"')}"
+: "${EMAIL_FROM:?set EMAIL_FROM}"
+
 ENV_VARS=(
   "NODE_ENV=production"
+  "EMAIL_FROM=${EMAIL_FROM}"
   "HEPAID_BASE_URL=https://hepaid-be-dev-14573850302.europe-west1.run.app/v1"
   "HEPAID_REF_PREFIX=${HEPAID_REF_PREFIX:-zw_}"
   "DOJAH_BASE_URL=https://sandbox.dojah.io"
@@ -26,6 +32,8 @@ CORS="${CORS_ORIGINS:-}"
 SECRETS=(
   "DATABASE_URL=paysplit-database-url:latest"
   "HEPAID_SECRET_KEY=paysplit-hepaid-secret-key:latest"
+  "JWT_ACCESS_SECRET=paysplit-jwt-access-secret:latest"
+  "RESEND_API_KEY=paysplit-resend-api-key:latest"
 )
 
 join() { local IFS=","; echo "$*"; }
