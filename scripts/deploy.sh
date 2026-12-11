@@ -14,10 +14,13 @@ SERVICE="paysplit-api"
 SA="paysplit-run-sa@${PROJECT}.iam.gserviceaccount.com"
 IMAGE="${REGION}-docker.pkg.dev/${PROJECT}/paysplit-images/${SERVICE}:$(git rev-parse --short HEAD 2>/dev/null || date +%s)"
 
-# EMAIL_FROM is not secret but is account-specific: take it from the shell,
-# else from the local .env.
-EMAIL_FROM="${EMAIL_FROM:-$(grep -E '^EMAIL_FROM=' .env 2>/dev/null | cut -d= -f2- | tr -d '"')}"
+# EMAIL_FROM and DOJAH_APP_ID are not secret but are account-specific: take
+# them from the shell, else from the local .env.
+from_env_file() { grep -E "^$1=" .env 2>/dev/null | cut -d= -f2- | tr -d '"'; }
+EMAIL_FROM="${EMAIL_FROM:-$(from_env_file EMAIL_FROM)}"
+DOJAH_APP_ID="${DOJAH_APP_ID:-$(from_env_file DOJAH_APP_ID)}"
 : "${EMAIL_FROM:?set EMAIL_FROM}"
+: "${DOJAH_APP_ID:?set DOJAH_APP_ID}"
 
 ENV_VARS=(
   "NODE_ENV=production"
@@ -25,6 +28,7 @@ ENV_VARS=(
   "HEPAID_BASE_URL=https://hepaid-be-dev-14573850302.europe-west1.run.app/v1"
   "HEPAID_REF_PREFIX=${HEPAID_REF_PREFIX:-zw_}"
   "DOJAH_BASE_URL=https://sandbox.dojah.io"
+  "DOJAH_APP_ID=${DOJAH_APP_ID}"
 )
 # CORS origins contain commas and EMAIL_FROM contains @, so use | as the delimiter.
 CORS="${CORS_ORIGINS:-}"
@@ -34,6 +38,8 @@ SECRETS=(
   "HEPAID_SECRET_KEY=paysplit-hepaid-secret-key:latest"
   "JWT_ACCESS_SECRET=paysplit-jwt-access-secret:latest"
   "RESEND_API_KEY=paysplit-resend-api-key:latest"
+  "FIELD_ENCRYPTION_KEY=paysplit-field-encryption-key:latest"
+  "DOJAH_SECRET_KEY=paysplit-dojah-secret-key:latest"
 )
 
 join() { local IFS=","; echo "$*"; }
