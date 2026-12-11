@@ -7,6 +7,7 @@ import { ErrorCode } from '../common/errors/error-codes.js';
 import { maskTail } from '../common/masking.js';
 import type { RequestMeta } from '../common/request-meta.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { nextExpectedSalaryDate } from '../users/salary-date.js';
 import { linkedRuleDto } from '../wallets/wallets.service.js';
 import { BanksService } from './banks.service.js';
 import type {
@@ -21,7 +22,10 @@ export const BENEFICIARY_PARTY = 'BENEFICIARY';
 
 const OPEN_STATUSES = ['PENDING', 'PROCESSING'] as const;
 
-type BeneficiaryWithRule = Beneficiary & { splitRules: SplitRule[] };
+type BeneficiaryWithRule = Beneficiary & {
+  splitRules: SplitRule[];
+  user: { expectedSalaryDay: number | null };
+};
 
 /**
  * Saved bank accounts for transfers. Every beneficiary has passed the
@@ -40,6 +44,7 @@ export class BeneficiariesService {
 
   private readonly include = {
     splitRules: { where: { deletedAt: null } },
+    user: { select: { expectedSalaryDay: true } },
   } as const;
 
   async create(
@@ -294,7 +299,9 @@ export class BeneficiariesService {
     return b;
   }
 
-  toDto(b: BeneficiaryWithRule): BeneficiaryDto {
+  toDto(b: BeneficiaryWithRule, now = new Date()): BeneficiaryDto {
+    const rule = b.splitRules[0];
+    const day = b.user.expectedSalaryDay;
     return {
       id: b.id,
       name: b.name,
@@ -304,7 +311,11 @@ export class BeneficiariesService {
       accountNumberMasked: b.accountNumberMasked,
       accountName: b.accountName,
       narration: b.narration,
-      linkedRule: linkedRuleDto(b.splitRules[0]),
+      linkedRule: linkedRuleDto(rule),
+      nextSplitDate:
+        rule?.status === 'ACTIVE' && day
+          ? nextExpectedSalaryDate(day, now)
+          : null,
       createdAt: b.createdAt,
       updatedAt: b.updatedAt,
     };

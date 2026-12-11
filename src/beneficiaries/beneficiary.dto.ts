@@ -177,6 +177,14 @@ export class BeneficiaryDto {
   narration!: string | null;
   @ApiPropertyOptional({ type: LinkedRuleDto, nullable: true })
   linkedRule!: LinkedRuleDto | null;
+  @ApiPropertyOptional({
+    example: '2026-12-25',
+    nullable: true,
+    type: String,
+    description:
+      'Lagos date of the next expected split to this beneficiary: the next expected salary date, when its rule is active and a salary day is set. Otherwise null.',
+  })
+  nextSplitDate!: string | null;
   @ApiProperty({
     example: '2026-12-11T10:00:00.000Z',
     description: 'Date added.',
