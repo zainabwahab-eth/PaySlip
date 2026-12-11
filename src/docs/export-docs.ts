@@ -31,7 +31,10 @@ interface ConversionResult {
 interface PostmanItem {
   name: string;
   item?: PostmanItem[];
-  request?: { url?: { raw?: string; path?: string[] } };
+  request?: {
+    url?: { raw?: string; path?: string[] };
+    body?: { raw?: string };
+  };
   event?: { listen: string; script: { type: string; exec: string[] } }[];
 }
 
@@ -85,12 +88,20 @@ function postProcess(collection: PostmanCollection): PostmanCollection {
 
   visit(collection.item, (item) => {
     const path = item.request?.url?.path?.join('/') ?? '';
-    // Also matches admin/auth/signin.
-    if (/auth\/(signin|refresh)$/.test(path)) {
+    // Also matches admin/auth/signin. verify-email starts a session too.
+    if (/auth\/(signin|refresh|verify-email)$/.test(path)) {
       item.event = [
         ...(item.event ?? []).filter((e) => e.listen !== 'test'),
-        { listen: 'test', script: { type: 'text/javascript', exec: SAVE_TOKENS_SCRIPT } },
+        {
+          listen: 'test',
+          script: { type: 'text/javascript', exec: SAVE_TOKENS_SCRIPT },
+        },
       ];
+    }
+    // Refresh and logout send the saved refresh token.
+    const body = item.request?.body;
+    if (/auth\/(refresh|logout)$/.test(path) && body) {
+      body.raw = JSON.stringify({ refreshToken: '{{refreshToken}}' }, null, 2);
     }
   });
   return collection;
