@@ -40,6 +40,7 @@ interface PostmanItem {
     };
     body?: { raw?: string };
     header?: { key: string; value: string; description?: string }[];
+    auth?: { type: string; [key: string]: unknown };
   };
   event?: { listen: string; script: { type: string; exec: string[] } }[];
 }
@@ -118,6 +119,13 @@ function postProcess(collection: PostmanCollection): PostmanCollection {
 
   visit(collection.item, (item) => {
     const path = item.request?.url?.path?.join('/') ?? '';
+    // The converter gives every protected request its own bearer token
+    // ({{bearerToken}}, never set). Drop it so the request inherits the
+    // collection's {{accessToken}}; public requests send no token at all.
+    if (item.request) {
+      if (item.request.auth?.type === 'bearer') delete item.request.auth;
+      else if (!item.request.auth) item.request.auth = { type: 'noauth' };
+    }
     // Also matches admin/auth/signin. verify-email starts a session too.
     if (/auth\/(signin|refresh|verify-email)$/.test(path)) {
       item.event = [
@@ -256,6 +264,8 @@ async function main(): Promise<void> {
 
   const forPostman = { ...document, servers: [{ url: '{{baseUrl}}' }] };
   const collection = postProcess(await convert(forPostman));
+  if (JSON.stringify(collection).includes('{{bearerToken}}'))
+    throw new Error('A Postman request still has its own {{bearerToken}} auth');
   writeJson(join(POSTMAN_DIR, 'PaySplit.postman_collection.json'), collection);
   writeJson(
     join(POSTMAN_DIR, 'PaySplit.local.postman_environment.json'),
