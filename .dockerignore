@@ -1,0 +1,14 @@
+.git
+.env
+.env.*
+!.env.example
+node_modules
+dist
+coverage
+src/generated
+docs
+test
+scripts
+*.md
+.vscode
+.idea

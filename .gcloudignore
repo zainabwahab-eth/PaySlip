@@ -1,0 +1,14 @@
+# Files never uploaded to Cloud Build (in addition to .dockerignore at build time).
+.git
+.gitignore
+.env
+.env.*
+node_modules
+dist
+coverage
+src/generated
+docs
+test
+*.md
+.vscode
+.idea
