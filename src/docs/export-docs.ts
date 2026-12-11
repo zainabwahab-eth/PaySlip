@@ -37,6 +37,7 @@ interface PostmanItem {
       raw?: string;
       path?: string[];
       variable?: { key: string; value: string }[];
+      query?: { key: string; value: string; disabled?: boolean }[];
     };
     body?: { raw?: string };
     header?: { key: string; value: string; description?: string }[];
@@ -111,6 +112,7 @@ function postProcess(collection: PostmanCollection): PostmanCollection {
     { key: 'accessToken', value: '', type: 'string' },
     { key: 'refreshToken', value: '', type: 'string' },
     ...ID_VARIABLES.map(([, key]) => ({ key, value: '', type: 'string' })),
+    { key: 'transactionReference', value: '', type: 'string' },
   ];
   collection.auth = {
     type: 'bearer',
@@ -155,6 +157,35 @@ function postProcess(collection: PostmanCollection): PostmanCollection {
           },
         ];
       }
+    }
+    // Optional filters start switched off (an example filter would hide
+    // results); page and limit stay, and a statement needs its dates.
+    for (const q of item.request?.url?.query ?? []) {
+      const required =
+        ['page', 'limit'].includes(q.key) ||
+        (path.endsWith('statements') && ['from', 'to'].includes(q.key));
+      q.disabled = !required;
+      if (q.key === 'walletId' || q.key === 'beneficiaryId')
+        q.value = `{{${q.key}}}`;
+    }
+    // The history list saves the newest reference for detail and receipt.
+    if (path.endsWith('api/v1/transactions') && item.request) {
+      item.event = [
+        ...(item.event ?? []).filter((e) => e.listen !== 'test'),
+        {
+          listen: 'test',
+          script: {
+            type: 'text/javascript',
+            exec: [
+              'const body = pm.response.json();',
+              'if (body && body.success && body.data && body.data[0]) pm.collectionVariables.set("transactionReference", body.data[0].reference);',
+            ],
+          },
+        },
+      ];
+    }
+    for (const v of item.request?.url?.variable ?? []) {
+      if (v.key === 'reference') v.value = '{{transactionReference}}';
     }
     const body = item.request?.body;
     // Rule examples list both allocation fields; send a valid FIXED rule for

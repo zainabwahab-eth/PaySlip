@@ -47,6 +47,146 @@
         ]
       }
     },
+    "/api/v1/me/notification-preferences": {
+      "get": {
+        "description": "Which optional emails are on (all are on until you change them), and the security emails that are always sent.",
+        "operationId": "NotificationPreferencesController_get",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/NotificationPreferencesDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token (`unauthorized`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authenticated but not allowed (`forbidden`, `email_not_verified`, `kyc_required`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Email preferences",
+        "tags": [
+          "Me"
+        ]
+      },
+      "patch": {
+        "description": "Send only the fields to change. Security emails are not listed here because they cannot be turned off.",
+        "operationId": "NotificationPreferencesController_update",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateNotificationPreferencesDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/NotificationPreferencesDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed (`validation_failed`) or malformed request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token (`unauthorized`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authenticated but not allowed (`forbidden`, `email_not_verified`, `kyc_required`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Turn optional emails on or off",
+        "tags": [
+          "Me"
+        ]
+      }
+    },
     "/api/v1/auth/signup": {
       "post": {
         "description": "Creates a customer account and emails a 6-digit verification code. Password rules: At least 8 characters, with at least one uppercase letter, one lowercase letter and one digit.\n\nTo prevent account discovery, the response is the same whether or not the email is already registered (an existing owner is emailed instead). Next step: `POST /auth/verify-email`. Limited to 5 requests per minute.",
@@ -1508,6 +1648,440 @@
         "summary": "Retry salary account setup",
         "tags": [
           "Salary account"
+        ]
+      }
+    },
+    "/api/v1/transactions": {
+      "get": {
+        "description": "Every movement, newest first: salary in, wallet allocations, beneficiary transfers, fees and returned transfers. Filter by type, status, direction, wallet, beneficiary and date range (Lagos days, inclusive); `q` searches the reference and description. A transfer whose outcome is not known yet stays `PENDING`/`PROCESSING`; it is never shown as failed. Amounts in kobo.",
+        "operationId": "TransactionsController_list",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "example": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "example": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "type",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "SALARY_IN",
+                "WALLET_ALLOCATION",
+                "BENEFICIARY_TRANSFER",
+                "WALLET_TO_SALARY",
+                "FEE",
+                "REVERSAL"
+              ]
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "PENDING",
+                "PROCESSING",
+                "SUCCESSFUL",
+                "FAILED",
+                "REVERSED"
+              ]
+            }
+          },
+          {
+            "name": "direction",
+            "required": false,
+            "in": "query",
+            "description": "`IN` money that arrived (salary, returned transfers), `OUT` money that left (transfers, fees), `INTERNAL` moves between your salary balance and your wallets. The history tabs: Wallets = INTERNAL, Transfer = OUT.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "IN",
+                "OUT",
+                "INTERNAL"
+              ]
+            }
+          },
+          {
+            "name": "walletId",
+            "required": false,
+            "in": "query",
+            "description": "Only movements into or out of this wallet.",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "beneficiaryId",
+            "required": false,
+            "in": "query",
+            "description": "Only transfers to (or returned from) this beneficiary.",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "required": false,
+            "in": "query",
+            "description": "From this day (Lagos time), inclusive.",
+            "schema": {
+              "example": "2026-12-01",
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "required": false,
+            "in": "query",
+            "description": "Up to this day (Lagos time), inclusive.",
+            "schema": {
+              "example": "2026-12-31",
+              "type": "string"
+            }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "description": "Search the reference or the description (case-insensitive).",
+            "schema": {
+              "example": "Rent",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/TransactionDto"
+                      }
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/PageMetaDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed (`validation_failed`) or malformed request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token (`unauthorized`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authenticated but not allowed (`forbidden`, `email_not_verified`, `kyc_required`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Transaction history",
+        "tags": [
+          "Transactions"
+        ]
+      }
+    },
+    "/api/v1/transactions/{reference}": {
+      "get": {
+        "description": "Full detail: the split and rule that created it, the provider (settlement) reference, fee, the transfer with bank and masked account, the failure reason in plain words, and what happens next. Another user's reference returns 404.",
+        "operationId": "TransactionsController_detail",
+        "parameters": [
+          {
+            "name": "reference",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "example": "PS20261211K3F9Q2ZD",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/TransactionDetailDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token (`unauthorized`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authenticated but not allowed (`forbidden`, `email_not_verified`, `kyc_required`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found, or not yours (`not_found`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "One transaction",
+        "tags": [
+          "Transactions"
+        ]
+      }
+    },
+    "/api/v1/transactions/{reference}/receipt": {
+      "get": {
+        "description": "JSON by default; `?format=pdf` downloads a PDF. Only for `SUCCESSFUL` transactions: anything else returns `422 receipt_unavailable`.",
+        "operationId": "TransactionsController_receipt",
+        "parameters": [
+          {
+            "name": "reference",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "example": "PS20261211K3F9Q2ZD",
+              "type": "string"
+            }
+          },
+          {
+            "name": "format",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "json",
+              "type": "string",
+              "enum": [
+                "json",
+                "pdf"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ReceiptDto"
+                    }
+                  }
+                }
+              },
+              "application/pdf": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ReceiptDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed (`validation_failed`) or malformed request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              },
+              "application/pdf": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token (`unauthorized`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              },
+              "application/pdf": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authenticated but not allowed (`forbidden`, `email_not_verified`, `kyc_required`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              },
+              "application/pdf": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found, or not yours (`not_found`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              },
+              "application/pdf": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Understood but cannot be carried out; see the specific `error.code`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              },
+              "application/pdf": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Receipt for a successful transaction",
+        "tags": [
+          "Transactions"
         ]
       }
     },
@@ -3865,6 +4439,230 @@
           "Split rules"
         ]
       }
+    },
+    "/api/v1/dashboard": {
+      "get": {
+        "description": "Salary account and balances, this month (salary received, allocated to wallets and beneficiaries, fees), six months of cash flow, the next expected salary date (labelled expected), whether Run Now is possible, the setup checklist, wallets, the latest splits and transactions. Every amount comes from the ledger: moves into wallets are not income, and a transfer counts as sent only once the bank confirms it (until then it is `inTransit`). Amounts in kobo.",
+        "operationId": "DashboardController_get",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/DashboardDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token (`unauthorized`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authenticated but not allowed (`forbidden`, `email_not_verified`, `kyc_required`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Home screen",
+        "tags": [
+          "Dashboard"
+        ]
+      }
+    },
+    "/api/v1/statements": {
+      "get": {
+        "description": "Your salary balance (or one wallet with `walletId`) between two Lagos days, from the ledger: opening balance, every entry with its running balance, totals, and closing balance (= opening + credits - debits). A transfer shows as money held (amount and fee) when it starts; a failed one shows the release back. JSON by default; `format=csv` downloads a CSV with amounts in naira. Period at most 366 days.",
+        "operationId": "StatementsController_get",
+        "parameters": [
+          {
+            "name": "from",
+            "required": true,
+            "in": "query",
+            "description": "First day (Lagos time), inclusive.",
+            "schema": {
+              "example": "2026-12-01",
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "required": true,
+            "in": "query",
+            "description": "Last day (Lagos time), inclusive. At most 366 days after `from`.",
+            "schema": {
+              "example": "2026-12-31",
+              "type": "string"
+            }
+          },
+          {
+            "name": "walletId",
+            "required": false,
+            "in": "query",
+            "description": "A wallet to state instead of the salary balance.",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "format",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "json",
+              "type": "string",
+              "enum": [
+                "json",
+                "csv"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/StatementDto"
+                    }
+                  }
+                }
+              },
+              "text/csv": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/StatementDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed (`validation_failed`) or malformed request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              },
+              "text/csv": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token (`unauthorized`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              },
+              "text/csv": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authenticated but not allowed (`forbidden`, `email_not_verified`, `kyc_required`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              },
+              "text/csv": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found, or not yours (`not_found`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              },
+              "text/csv": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Account statement",
+        "tags": [
+          "Transactions"
+        ]
+      }
     }
   },
   "info": {
@@ -3943,6 +4741,8 @@
               "confirmation_required",
               "nothing_to_split",
               "no_active_rules",
+              "receipt_unavailable",
+              "invalid_date_range",
               "insufficient_funds"
             ],
             "example": "validation_failed"
@@ -4044,6 +4844,73 @@
           "limit",
           "total"
         ]
+      },
+      "NotificationPreferencesDto": {
+        "type": "object",
+        "properties": {
+          "salaryReceived": {
+            "type": "boolean",
+            "example": true,
+            "description": "Email when salary arrives in your salary account."
+          },
+          "splitSummary": {
+            "type": "boolean",
+            "example": true,
+            "description": "Email summary when a split (automatic or Run Now) finishes."
+          },
+          "transferReceipt": {
+            "type": "boolean",
+            "example": true,
+            "description": "Email receipt for each successful beneficiary transfer."
+          },
+          "transferFailed": {
+            "type": "boolean",
+            "example": true,
+            "description": "Email when a beneficiary transfer fails or is returned by the bank."
+          },
+          "mandatory": {
+            "example": [
+              "Email verification codes",
+              "Password reset codes",
+              "Password changed",
+              "Identity verification result",
+              "Sign-up attempt on your email"
+            ],
+            "description": "Security and account emails. Always sent; they cannot be turned off.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "salaryReceived",
+          "splitSummary",
+          "transferReceipt",
+          "transferFailed",
+          "mandatory"
+        ]
+      },
+      "UpdateNotificationPreferencesDto": {
+        "type": "object",
+        "properties": {
+          "salaryReceived": {
+            "type": "boolean",
+            "example": false
+          },
+          "splitSummary": {
+            "type": "boolean",
+            "example": true
+          },
+          "transferReceipt": {
+            "type": "boolean",
+            "example": true
+          },
+          "transferFailed": {
+            "type": "boolean",
+            "example": true
+          }
+        }
       },
       "MessageDto": {
         "type": "object",
@@ -4661,6 +5528,501 @@
         },
         "required": [
           "selfieImage"
+        ]
+      },
+      "CounterpartyDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "WALLET",
+              "BENEFICIARY",
+              "SALARY_ACCOUNT",
+              "EXTERNAL",
+              "PROVIDER"
+            ],
+            "example": "BENEFICIARY"
+          },
+          "id": {
+            "type": "object",
+            "example": "5c2e9d1a-7b3f-4e6a-8c9d-0e1f2a3b4c5d",
+            "nullable": true
+          },
+          "name": {
+            "type": "string",
+            "example": "Landlord"
+          }
+        },
+        "required": [
+          "type",
+          "name"
+        ]
+      },
+      "TransactionDto": {
+        "type": "object",
+        "properties": {
+          "reference": {
+            "type": "string",
+            "example": "PS20261211K3F9Q2ZD"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "SALARY_IN",
+              "WALLET_ALLOCATION",
+              "BENEFICIARY_TRANSFER",
+              "WALLET_TO_SALARY",
+              "FEE",
+              "REVERSAL"
+            ],
+            "example": "BENEFICIARY_TRANSFER"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "PROCESSING",
+              "SUCCESSFUL",
+              "FAILED",
+              "REVERSED"
+            ],
+            "example": "SUCCESSFUL",
+            "description": "`PENDING`/`PROCESSING` means the outcome is not known yet (never shown as failed). `REVERSED` means the bank returned the money."
+          },
+          "statusLabel": {
+            "type": "string",
+            "example": "Successful"
+          },
+          "direction": {
+            "type": "string",
+            "enum": [
+              "IN",
+              "OUT",
+              "INTERNAL"
+            ],
+            "example": "OUT"
+          },
+          "amount": {
+            "format": "int64",
+            "type": "integer",
+            "example": 15000000,
+            "description": "Kobo."
+          },
+          "fee": {
+            "format": "int64",
+            "type": "integer",
+            "example": 2500,
+            "description": "Fee in kobo (transfers)."
+          },
+          "currency": {
+            "type": "string",
+            "example": "NGN"
+          },
+          "description": {
+            "type": "object",
+            "example": "Transfer to Landlord",
+            "nullable": true
+          },
+          "counterparty": {
+            "$ref": "#/components/schemas/CounterpartyDto"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string",
+            "example": "2026-12-11T09:00:00.000Z"
+          },
+          "completedAt": {
+            "type": "object",
+            "example": "2026-12-11T09:04:12.000Z",
+            "nullable": true
+          }
+        },
+        "required": [
+          "reference",
+          "type",
+          "status",
+          "statusLabel",
+          "direction",
+          "amount",
+          "fee",
+          "currency",
+          "counterparty",
+          "createdAt"
+        ]
+      },
+      "TransactionSplitDto": {
+        "type": "object",
+        "properties": {
+          "executionId": {
+            "type": "string",
+            "example": "5c2e9d1a-7b3f-4e6a-8c9d-0e1f2a3b4c5d"
+          },
+          "executionReference": {
+            "type": "string",
+            "example": "SE20261211K3F9Q2ZD"
+          },
+          "trigger": {
+            "type": "string",
+            "enum": [
+              "AUTO",
+              "MANUAL"
+            ],
+            "example": "AUTO"
+          },
+          "ruleId": {
+            "type": "string",
+            "example": "9a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d"
+          },
+          "ruleName": {
+            "type": "string",
+            "example": "Rent",
+            "description": "Rule name when the split ran."
+          }
+        },
+        "required": [
+          "executionId",
+          "executionReference",
+          "trigger",
+          "ruleId",
+          "ruleName"
+        ]
+      },
+      "TransactionTransferDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "QUEUED",
+              "SUBMITTED",
+              "SUCCEEDED",
+              "FAILED",
+              "REVERSED"
+            ],
+            "example": "SUCCEEDED"
+          },
+          "bankName": {
+            "type": "string",
+            "example": "Sterling Bank"
+          },
+          "accountNumberMasked": {
+            "type": "string",
+            "example": "******7503"
+          },
+          "accountName": {
+            "type": "string",
+            "example": "DAMILARE SAMUEL OGUNNAIKE"
+          },
+          "narration": {
+            "type": "string",
+            "example": "PaySplit Rent"
+          },
+          "submittedAt": {
+            "type": "object",
+            "example": "2026-12-11T09:00:05.000Z",
+            "nullable": true
+          },
+          "reversedAt": {
+            "type": "object",
+            "example": null,
+            "nullable": true
+          }
+        },
+        "required": [
+          "status",
+          "bankName",
+          "accountNumberMasked",
+          "accountName",
+          "narration"
+        ]
+      },
+      "TransactionSalaryDto": {
+        "type": "object",
+        "properties": {
+          "senderName": {
+            "type": "object",
+            "example": "ACME LTD",
+            "nullable": true
+          },
+          "receivedAt": {
+            "format": "date-time",
+            "type": "string",
+            "example": "2026-12-11T08:00:00.000Z"
+          },
+          "payCycle": {
+            "type": "string",
+            "example": "2026-12"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "WEBHOOK",
+              "POLL",
+              "ADMIN"
+            ],
+            "example": "POLL",
+            "description": "How we learned of it: provider webhook, wallet poll, or an admin test pay-in."
+          }
+        },
+        "required": [
+          "receivedAt",
+          "payCycle",
+          "source"
+        ]
+      },
+      "TransactionDetailDto": {
+        "type": "object",
+        "properties": {
+          "reference": {
+            "type": "string",
+            "example": "PS20261211K3F9Q2ZD"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "SALARY_IN",
+              "WALLET_ALLOCATION",
+              "BENEFICIARY_TRANSFER",
+              "WALLET_TO_SALARY",
+              "FEE",
+              "REVERSAL"
+            ],
+            "example": "BENEFICIARY_TRANSFER"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "PROCESSING",
+              "SUCCESSFUL",
+              "FAILED",
+              "REVERSED"
+            ],
+            "example": "SUCCESSFUL",
+            "description": "`PENDING`/`PROCESSING` means the outcome is not known yet (never shown as failed). `REVERSED` means the bank returned the money."
+          },
+          "statusLabel": {
+            "type": "string",
+            "example": "Successful"
+          },
+          "direction": {
+            "type": "string",
+            "enum": [
+              "IN",
+              "OUT",
+              "INTERNAL"
+            ],
+            "example": "OUT"
+          },
+          "amount": {
+            "format": "int64",
+            "type": "integer",
+            "example": 15000000,
+            "description": "Kobo."
+          },
+          "fee": {
+            "format": "int64",
+            "type": "integer",
+            "example": 2500,
+            "description": "Fee in kobo (transfers)."
+          },
+          "currency": {
+            "type": "string",
+            "example": "NGN"
+          },
+          "description": {
+            "type": "object",
+            "example": "Transfer to Landlord",
+            "nullable": true
+          },
+          "counterparty": {
+            "$ref": "#/components/schemas/CounterpartyDto"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string",
+            "example": "2026-12-11T09:00:00.000Z"
+          },
+          "completedAt": {
+            "type": "object",
+            "example": "2026-12-11T09:04:12.000Z",
+            "nullable": true
+          },
+          "providerReference": {
+            "type": "object",
+            "example": "ps_trf_SE20261211K3F9Q2ZD_9a1b…",
+            "nullable": true,
+            "description": "Reference at the payment provider (settlement reference)."
+          },
+          "failureReason": {
+            "type": "object",
+            "example": "The bank rejected the account details",
+            "nullable": true,
+            "description": "Why it failed or was returned, in plain words."
+          },
+          "nextStep": {
+            "type": "object",
+            "example": "The money is back in your salary balance. Check the beneficiary details, then use Run Now.",
+            "nullable": true,
+            "description": "What happens next or what you can do, when it is not simply complete."
+          },
+          "receiptAvailable": {
+            "type": "boolean",
+            "example": true,
+            "description": "A receipt is available (successful transactions only)."
+          },
+          "split": {
+            "nullable": true,
+            "description": "The split and rule that created it.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TransactionSplitDto"
+              }
+            ]
+          },
+          "transfer": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TransactionTransferDto"
+              }
+            ]
+          },
+          "salary": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TransactionSalaryDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "reference",
+          "type",
+          "status",
+          "statusLabel",
+          "direction",
+          "amount",
+          "fee",
+          "currency",
+          "counterparty",
+          "createdAt",
+          "receiptAvailable"
+        ]
+      },
+      "ReceiptPartyDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "Landlord"
+          },
+          "detail": {
+            "type": "object",
+            "example": "Sterling Bank ******7503",
+            "nullable": true
+          }
+        },
+        "required": [
+          "name"
+        ]
+      },
+      "ReceiptDto": {
+        "type": "object",
+        "properties": {
+          "reference": {
+            "type": "string",
+            "example": "PS20261211K3F9Q2ZD"
+          },
+          "title": {
+            "type": "string",
+            "example": "Transfer receipt"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "SALARY_IN",
+              "WALLET_ALLOCATION",
+              "BENEFICIARY_TRANSFER",
+              "WALLET_TO_SALARY",
+              "FEE",
+              "REVERSAL"
+            ],
+            "example": "BENEFICIARY_TRANSFER"
+          },
+          "status": {
+            "type": "string",
+            "example": "SUCCESSFUL"
+          },
+          "amount": {
+            "format": "int64",
+            "type": "integer",
+            "example": 15000000
+          },
+          "fee": {
+            "format": "int64",
+            "type": "integer",
+            "example": 2500
+          },
+          "total": {
+            "format": "int64",
+            "type": "integer",
+            "example": 15002500,
+            "description": "Amount plus fee, in kobo."
+          },
+          "totalFormatted": {
+            "type": "string",
+            "example": "₦150,025.00"
+          },
+          "currency": {
+            "type": "string",
+            "example": "NGN"
+          },
+          "from": {
+            "$ref": "#/components/schemas/ReceiptPartyDto"
+          },
+          "to": {
+            "$ref": "#/components/schemas/ReceiptPartyDto"
+          },
+          "description": {
+            "type": "object",
+            "example": "Transfer to Landlord",
+            "nullable": true
+          },
+          "providerReference": {
+            "type": "object",
+            "nullable": true,
+            "example": "ps_trf_SE20261211K3F9Q2ZD_9a1b…"
+          },
+          "completedAt": {
+            "format": "date-time",
+            "type": "string",
+            "example": "2026-12-11T09:04:12.000Z"
+          },
+          "completedAtLocal": {
+            "type": "string",
+            "example": "11 Dec 2026, 10:04 WAT"
+          }
+        },
+        "required": [
+          "reference",
+          "title",
+          "type",
+          "status",
+          "amount",
+          "fee",
+          "total",
+          "totalFormatted",
+          "currency",
+          "from",
+          "to",
+          "completedAt",
+          "completedAtLocal"
         ]
       },
       "AllocationDestinationDto": {
@@ -6573,6 +7935,455 @@
         },
         "required": [
           "confirm"
+        ]
+      },
+      "DashboardSalaryAccountDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "ACTIVE",
+              "FAILED"
+            ],
+            "example": "ACTIVE"
+          },
+          "bankName": {
+            "type": "object",
+            "example": "Sterling Bank",
+            "nullable": true
+          },
+          "accountNumber": {
+            "type": "object",
+            "example": "0123456789",
+            "nullable": true,
+            "description": "Your own funding account number, in full so you can share it with your employer."
+          },
+          "accountName": {
+            "type": "object",
+            "example": "PaySplit / Ada Obi",
+            "nullable": true
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "DashboardBalancesDto": {
+        "type": "object",
+        "properties": {
+          "salary": {
+            "format": "int64",
+            "type": "integer",
+            "example": 23750000,
+            "description": "Unallocated salary (the \"remaining salary\"), kobo."
+          },
+          "wallets": {
+            "format": "int64",
+            "type": "integer",
+            "example": 47750000,
+            "description": "Sum of all wallet balances, kobo."
+          },
+          "inTransit": {
+            "format": "int64",
+            "type": "integer",
+            "example": 0,
+            "description": "Held for beneficiary transfers the bank has not confirmed yet, kobo."
+          },
+          "total": {
+            "format": "int64",
+            "type": "integer",
+            "example": 71500000,
+            "description": "salary + wallets + inTransit."
+          }
+        },
+        "required": [
+          "salary",
+          "wallets",
+          "inTransit",
+          "total"
+        ]
+      },
+      "MonthFlowDto": {
+        "type": "object",
+        "properties": {
+          "month": {
+            "type": "string",
+            "example": "2026-12"
+          },
+          "salaryReceived": {
+            "format": "int64",
+            "type": "integer",
+            "example": 85000000,
+            "description": "Salary that arrived this month (allocations are not income)."
+          },
+          "toWallets": {
+            "format": "int64",
+            "type": "integer",
+            "example": 47750000
+          },
+          "fromWallets": {
+            "format": "int64",
+            "type": "integer",
+            "example": 0,
+            "description": "Moved back from wallets to the salary balance."
+          },
+          "toBeneficiaries": {
+            "format": "int64",
+            "type": "integer",
+            "example": 13500000,
+            "description": "Transfers the bank confirmed (pending ones are not counted)."
+          },
+          "fees": {
+            "format": "int64",
+            "type": "integer",
+            "example": 5000
+          },
+          "returned": {
+            "format": "int64",
+            "type": "integer",
+            "example": 0,
+            "description": "Transfers the bank sent back."
+          },
+          "totalAllocated": {
+            "format": "int64",
+            "type": "integer",
+            "example": 61255000,
+            "description": "toWallets + toBeneficiaries + fees."
+          }
+        },
+        "required": [
+          "month",
+          "salaryReceived",
+          "toWallets",
+          "fromWallets",
+          "toBeneficiaries",
+          "fees",
+          "returned",
+          "totalAllocated"
+        ]
+      },
+      "ExpectedDateDto": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "example": "2026-12-25"
+          },
+          "label": {
+            "type": "string",
+            "example": "expected",
+            "description": "Always \"expected\": salary may arrive on another day; the split runs when it actually arrives."
+          }
+        },
+        "required": [
+          "date",
+          "label"
+        ]
+      },
+      "SetupStepDto": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "example": "VERIFY_IDENTITY"
+          },
+          "title": {
+            "type": "string",
+            "example": "Verify your identity"
+          },
+          "done": {
+            "type": "boolean",
+            "example": true
+          }
+        },
+        "required": [
+          "key",
+          "title",
+          "done"
+        ]
+      },
+      "SetupDto": {
+        "type": "object",
+        "properties": {
+          "percent": {
+            "type": "number",
+            "example": 67
+          },
+          "complete": {
+            "type": "boolean",
+            "example": false
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SetupStepDto"
+            }
+          }
+        },
+        "required": [
+          "percent",
+          "complete",
+          "steps"
+        ]
+      },
+      "DashboardWalletDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "5c2e9d1a-7b3f-4e6a-8c9d-0e1f2a3b4c5d"
+          },
+          "name": {
+            "type": "string",
+            "example": "Emergency"
+          },
+          "category": {
+            "type": "string",
+            "example": "EMERGENCY"
+          },
+          "balance": {
+            "format": "int64",
+            "type": "integer",
+            "example": 12000000
+          },
+          "targetAmount": {
+            "type": "object",
+            "example": 100000000,
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "category",
+          "balance"
+        ]
+      },
+      "DashboardDto": {
+        "type": "object",
+        "properties": {
+          "firstName": {
+            "type": "string",
+            "example": "Ada"
+          },
+          "tier": {
+            "type": "string",
+            "enum": [
+              "TIER_0",
+              "TIER_1",
+              "TIER_2"
+            ],
+            "example": "TIER_2"
+          },
+          "salaryAccount": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DashboardSalaryAccountDto"
+              }
+            ]
+          },
+          "balances": {
+            "description": "From the ledger.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DashboardBalancesDto"
+              }
+            ]
+          },
+          "thisMonth": {
+            "description": "This Lagos calendar month, from the ledger.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MonthFlowDto"
+              }
+            ]
+          },
+          "monthly": {
+            "description": "The last 6 months, oldest first (the cash-flow chart).",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MonthFlowDto"
+            }
+          },
+          "nextExpectedSalaryDate": {
+            "nullable": true,
+            "description": "Null until you set your salary day.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ExpectedDateDto"
+              }
+            ]
+          },
+          "canRunNow": {
+            "type": "boolean",
+            "example": true
+          },
+          "runNowBlocker": {
+            "type": "string",
+            "enum": [
+              "kyc_required",
+              "no_active_rules",
+              "nothing_to_split"
+            ],
+            "nullable": true,
+            "example": null
+          },
+          "activeRules": {
+            "type": "number",
+            "example": 2
+          },
+          "setup": {
+            "$ref": "#/components/schemas/SetupDto"
+          },
+          "wallets": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DashboardWalletDto"
+            }
+          },
+          "recentExecutions": {
+            "description": "Latest 5 splits.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SplitExecutionDto"
+            }
+          },
+          "recentTransactions": {
+            "description": "Latest 5 transactions.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TransactionDto"
+            }
+          }
+        },
+        "required": [
+          "firstName",
+          "tier",
+          "balances",
+          "thisMonth",
+          "monthly",
+          "canRunNow",
+          "activeRules",
+          "setup",
+          "wallets",
+          "recentExecutions",
+          "recentTransactions"
+        ]
+      },
+      "StatementLineDto": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "format": "date-time",
+            "type": "string",
+            "example": "2026-12-11T09:00:00.000Z"
+          },
+          "reference": {
+            "type": "object",
+            "example": "PS20261211K3F9Q2ZD",
+            "nullable": true
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "SALARY_IN",
+              "WALLET_ALLOCATION",
+              "TRANSFER_RESERVE",
+              "TRANSFER_SETTLE",
+              "TRANSFER_RELEASE",
+              "TRANSFER_REVERSAL",
+              "FEE",
+              "WALLET_TO_SALARY"
+            ],
+            "example": "TRANSFER_RESERVE"
+          },
+          "description": {
+            "type": "string",
+            "example": "Transfer to Landlord"
+          },
+          "amount": {
+            "format": "int64",
+            "type": "integer",
+            "example": -15002500,
+            "description": "Signed kobo: positive in, negative out."
+          },
+          "balance": {
+            "format": "int64",
+            "type": "integer",
+            "example": 34997500,
+            "description": "Balance after this line, kobo."
+          }
+        },
+        "required": [
+          "date",
+          "kind",
+          "description",
+          "amount",
+          "balance"
+        ]
+      },
+      "StatementDto": {
+        "type": "object",
+        "properties": {
+          "account": {
+            "type": "string",
+            "example": "Salary balance"
+          },
+          "from": {
+            "type": "string",
+            "example": "2026-12-01"
+          },
+          "to": {
+            "type": "string",
+            "example": "2026-12-31"
+          },
+          "currency": {
+            "type": "string",
+            "example": "NGN"
+          },
+          "openingBalance": {
+            "format": "int64",
+            "type": "integer",
+            "example": 0
+          },
+          "totalCredits": {
+            "format": "int64",
+            "type": "integer",
+            "example": 50000000
+          },
+          "totalDebits": {
+            "format": "int64",
+            "type": "integer",
+            "example": 15002500
+          },
+          "closingBalance": {
+            "format": "int64",
+            "type": "integer",
+            "example": 34997500,
+            "description": "openingBalance + totalCredits - totalDebits."
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StatementLineDto"
+            }
+          }
+        },
+        "required": [
+          "account",
+          "from",
+          "to",
+          "currency",
+          "openingBalance",
+          "totalCredits",
+          "totalDebits",
+          "closingBalance",
+          "lines"
         ]
       }
     }
