@@ -13,6 +13,9 @@ export const NotificationType = {
   KYC_APPROVED: 'KYC_APPROVED',
   KYC_REJECTED: 'KYC_REJECTED',
   SALARY_RECEIVED: 'SALARY_RECEIVED',
+  SPLIT_SUMMARY: 'SPLIT_SUMMARY',
+  TRANSFER_FAILED: 'TRANSFER_FAILED',
+  TRANSFER_REVERSED: 'TRANSFER_REVERSED',
 } as const;
 export type NotificationType =
   (typeof NotificationType)[keyof typeof NotificationType];

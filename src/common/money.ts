@@ -16,3 +16,13 @@ export function payCycleOf(date: Date): string {
   }).formatToParts(date);
   return `${parts.find((p) => p.type === 'year')!.value}-${parts.find((p) => p.type === 'month')!.value}`;
 }
+
+/** Start of the current calendar day in Africa/Lagos (UTC+1 all year, no daylight saving). */
+export function startOfLagosDay(now: Date): Date {
+  const HOUR = 3_600_000;
+  const lagos = new Date(now.getTime() + HOUR);
+  return new Date(
+    Date.UTC(lagos.getUTCFullYear(), lagos.getUTCMonth(), lagos.getUTCDate()) -
+      HOUR,
+  );
+}

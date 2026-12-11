@@ -48,6 +48,9 @@ export const ErrorCode = {
   RULE_EXISTS_FOR_DESTINATION: 'rule_exists_for_destination',
   RULE_STATE_INVALID: 'rule_state_invalid',
   CONFIRMATION_REQUIRED: 'confirmation_required',
+  // Split engine
+  NOTHING_TO_SPLIT: 'nothing_to_split',
+  NO_ACTIVE_RULES: 'no_active_rules',
   // Reserved for later tasks (listed so the catalogue is complete in one place)
   INSUFFICIENT_FUNDS: 'insufficient_funds',
 } as const;

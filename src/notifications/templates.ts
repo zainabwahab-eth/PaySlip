@@ -151,3 +151,87 @@ export function salaryReceivedEmail(
     text: `Hi ${firstName},\n\nWe received ${amount}${from} in your PaySplit salary account on ${receivedOn}.\n\nYour active split rules will run on it automatically. You can see the details in PaySplit.`,
   };
 }
+
+export interface SplitSummaryLine {
+  name: string;
+  amount: string;
+  status: string;
+}
+
+export function splitSummaryEmail(
+  firstName: string,
+  s: {
+    trigger: 'AUTO' | 'MANUAL';
+    reference: string;
+    status: string;
+    available: string;
+    toWallets: string;
+    toBeneficiaries: string;
+    remaining: string;
+    lines: SplitSummaryLine[];
+  },
+): RenderedEmail {
+  const name = escapeHtml(firstName);
+  const what =
+    s.trigger === 'AUTO'
+      ? 'Your salary was split'
+      : 'Your Run Now split finished';
+  const rows = s.lines
+    .map(
+      (l) =>
+        `<tr><td style="padding:4px 8px 4px 0">${escapeHtml(l.name)}</td><td style="padding:4px 8px;text-align:right">${escapeHtml(l.amount)}</td><td style="padding:4px 0 4px 8px;color:#6b7280">${escapeHtml(l.status)}</td></tr>`,
+    )
+    .join('');
+  const textLines = s.lines
+    .map((l) => `- ${l.name}: ${l.amount} (${l.status})`)
+    .join('\n');
+  return {
+    subject: `${what}: ${s.status.toLowerCase().replace('_', ' ')}`,
+    html: layout(
+      what,
+      `<p>Hi ${name},</p>
+<p>Split ${escapeHtml(s.reference)} finished with status <strong>${escapeHtml(s.status)}</strong>.</p>
+<p>Available: ${escapeHtml(s.available)}<br>To wallets: ${escapeHtml(s.toWallets)}<br>To beneficiaries: ${escapeHtml(s.toBeneficiaries)}<br>Left unallocated: ${escapeHtml(s.remaining)}</p>
+<table role="presentation" style="font-size:14px;border-collapse:collapse">${rows}</table>
+<p>Unallocated money stays in your salary balance. You can see every allocation in PaySplit.</p>`,
+    ),
+    text: `Hi ${firstName},\n\nSplit ${s.reference} finished with status ${s.status}.\n\nAvailable: ${s.available}\nTo wallets: ${s.toWallets}\nTo beneficiaries: ${s.toBeneficiaries}\nLeft unallocated: ${s.remaining}\n\n${textLines}\n\nUnallocated money stays in your salary balance.`,
+  };
+}
+
+export function transferFailedEmail(
+  firstName: string,
+  amount: string,
+  beneficiaryName: string,
+  reason: string,
+): RenderedEmail {
+  const name = escapeHtml(firstName);
+  return {
+    subject: `Transfer to ${beneficiaryName} failed`,
+    html: layout(
+      'A transfer failed',
+      `<p>Hi ${name},</p>
+<p>Your transfer of <strong>${escapeHtml(amount)}</strong> to ${escapeHtml(beneficiaryName)} did not go through: ${escapeHtml(reason)}.</p>
+<p>The money (and any fee held for it) is back in your salary balance. You can check the beneficiary's details and use Run Now to try again.</p>`,
+    ),
+    text: `Hi ${firstName},\n\nYour transfer of ${amount} to ${beneficiaryName} did not go through: ${reason}.\n\nThe money (and any fee held for it) is back in your salary balance. You can check the beneficiary's details and use Run Now to try again.`,
+  };
+}
+
+export function transferReversedEmail(
+  firstName: string,
+  amount: string,
+  beneficiaryName: string,
+): RenderedEmail {
+  const name = escapeHtml(firstName);
+  return {
+    subject: `Transfer to ${beneficiaryName} was returned`,
+    html: layout(
+      'A transfer was returned',
+      `<p>Hi ${name},</p>
+<p>The receiving bank sent back your transfer of <strong>${escapeHtml(amount)}</strong> to ${escapeHtml(beneficiaryName)}.</p>
+<p>The amount is back in your salary balance. The transfer fee, if any, is not refunded by the bank.</p>`,
+    ),
+    text: `Hi ${firstName},\n\nThe receiving bank sent back your transfer of ${amount} to ${beneficiaryName}.\n\nThe amount is back in your salary balance. The transfer fee, if any, is not refunded by the bank.`,
+  };
+}

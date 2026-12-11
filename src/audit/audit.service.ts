@@ -32,6 +32,11 @@ export const AuditAction = {
   BENEFICIARY_CREATED: 'beneficiary.created',
   BENEFICIARY_UPDATED: 'beneficiary.updated',
   BENEFICIARY_DELETED: 'beneficiary.deleted',
+  SPLIT_EXECUTED: 'split.executed',
+  SPLIT_RUN_NOW: 'split.run_now',
+  TRANSFER_CREATED: 'transfer.created',
+  TRANSFER_FAILED: 'transfer.failed',
+  TRANSFER_REVERSED: 'transfer.reversed',
 } as const;
 export type AuditAction = (typeof AuditAction)[keyof typeof AuditAction];
 
