@@ -91,6 +91,33 @@ export class UsersService {
     return toNextSalaryDate(day);
   }
 
+  async updateName(
+    userId: string,
+    firstName: string,
+    lastName: string,
+    meta: RequestMeta,
+  ): Promise<User> {
+    return this.prisma.$transaction(async (tx) => {
+      const user = await tx.user.update({
+        where: { id: userId },
+        data: { firstName, lastName },
+      });
+      await this.audit.record(
+        {
+          action: AuditAction.PROFILE_UPDATED,
+          actorId: userId,
+          actorRole: 'USER',
+          targetType: 'User',
+          targetId: userId,
+          metadata: { fields: ['firstName', 'lastName'] },
+          meta,
+        },
+        tx,
+      );
+      return user;
+    });
+  }
+
   async salaryIncome(userId: string): Promise<SalaryIncomeDto> {
     const user = await this.prisma.user.findUniqueOrThrow({
       where: { id: userId },

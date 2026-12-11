@@ -91,7 +91,8 @@ export class AdminOverviewDto {
 export class AdminUserListQueryDto extends PageQueryDto {
   @ApiPropertyOptional({
     example: 'ada',
-    description: 'Name or email contains (case-insensitive).',
+    description:
+      'Name or email contains (case-insensitive), or an exact customer number (`PS0000042`).',
   })
   @IsOptional()
   @Transform(trim)
@@ -165,6 +166,8 @@ export class AdminSalaryAccountDto {
 export class AdminUserDto {
   @ApiProperty({ example: '5c2e9d1a-7b3f-4e6a-8c9d-0e1f2a3b4c5d' })
   id!: string;
+  @ApiProperty({ example: 'PS0000042', description: 'Short customer number.' })
+  customerRef!: string;
   @ApiProperty({ example: 'Ada' })
   firstName!: string;
   @ApiProperty({ example: 'Obi' })

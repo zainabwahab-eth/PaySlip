@@ -35,6 +35,22 @@ export class UpdateProfileDto {
   phone!: string;
 }
 
+export class UpdateNameDto {
+  @ApiProperty({ example: 'Ada' })
+  @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
+  @IsString()
+  @MinLength(1)
+  @MaxLength(100)
+  firstName!: string;
+
+  @ApiProperty({ example: 'Obi' })
+  @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
+  @IsString()
+  @MinLength(1)
+  @MaxLength(100)
+  lastName!: string;
+}
+
 export class UpdateSalaryDateDto {
   @ApiProperty({
     example: 25,

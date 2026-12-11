@@ -4,6 +4,12 @@ import { KycStatus, Tier, UserRole } from '../generated/prisma/enums.js';
 /** The safe public view of a user. Never add password or token fields here. */
 export class UserDto {
   @ApiProperty({ example: '0192e0a1-0b6c-7a10-8000-0a1b2c3d4e07' }) id!: string;
+  @ApiProperty({
+    example: 'PS0000042',
+    description:
+      'Short customer number for people (profile "Account ID", support).',
+  })
+  customerRef!: string;
   @ApiProperty({ example: 'Ada' }) firstName!: string;
   @ApiProperty({ example: 'Obi' }) lastName!: string;
   @ApiProperty({ example: 'ada.obi@example.com' }) email!: string;
@@ -51,8 +57,14 @@ export class UserDto {
   @ApiProperty({ example: '2026-12-11T09:30:00.000Z' }) createdAt!: string;
 }
 
+/** `42` → `PS0000042`. */
+export function customerRef(n: number): string {
+  return `PS${String(n).padStart(7, '0')}`;
+}
+
 export function toUserDto(user: {
   id: string;
+  customerNumber: number;
   firstName: string;
   lastName: string;
   email: string;
@@ -69,6 +81,7 @@ export function toUserDto(user: {
 }): UserDto {
   return {
     id: user.id,
+    customerRef: customerRef(user.customerNumber),
     firstName: user.firstName,
     lastName: user.lastName,
     email: user.email,

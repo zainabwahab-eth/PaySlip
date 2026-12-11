@@ -12,6 +12,7 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import {
   NextSalaryDateDto,
   SalaryIncomeDto,
+  UpdateNameDto,
   UpdateProfileDto,
   UpdateSalaryDateDto,
   UpdateSalaryIncomeDto,
@@ -58,6 +59,25 @@ export class MeController {
   ): Promise<UserDto> {
     return toUserDto(
       await this.users.updateProfile(user.id, dto.country, dto.phone, meta),
+    );
+  }
+
+  @Patch('name')
+  @ApiOperation({
+    summary: 'Change your name',
+    description:
+      'First and last name (Profile Details, "Full Name"). The email can\'t be changed. Your verified identity ' +
+      'is not re-checked against the new name.',
+  })
+  @ApiOkEnvelope(UserDto)
+  @ApiErrorResponses(400, 401, 403)
+  async updateName(
+    @CurrentUser() user: AuthUser,
+    @Body() dto: UpdateNameDto,
+    @ReqMeta() meta: RequestMeta,
+  ): Promise<UserDto> {
+    return toUserDto(
+      await this.users.updateName(user.id, dto.firstName, dto.lastName, meta),
     );
   }
 
