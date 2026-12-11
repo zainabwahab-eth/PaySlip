@@ -6073,6 +6073,204 @@
         ]
       }
     },
+    "/api/v1/analytics/cash-flow": {
+      "get": {
+        "description": "Per month (default, up to 24) or per day (up to 92): to wallets vs to beneficiaries, salary received, totals, the same totals for the period of equal length just before, and the percent change (\"+18% from last month\"). From the ledger, Lagos time, kobo. Default range: the last 6 months.",
+        "operationId": "AnalyticsController_cashFlow",
+        "parameters": [
+          {
+            "name": "from",
+            "required": false,
+            "in": "query",
+            "description": "First day (Lagos time), inclusive. Default: the first day of the month 5 months before `to` (6 months).",
+            "schema": {
+              "example": "2026-07-01",
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "required": false,
+            "in": "query",
+            "description": "Last day (Lagos time), inclusive. Default: today.",
+            "schema": {
+              "example": "2026-12-11",
+              "type": "string"
+            }
+          },
+          {
+            "name": "granularity",
+            "required": false,
+            "in": "query",
+            "description": "At most 92 days, or 24 months.",
+            "schema": {
+              "default": "month",
+              "type": "string",
+              "enum": [
+                "day",
+                "month"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AnalyticsCashFlowDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed (`validation_failed`) or malformed request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token (`unauthorized`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authenticated but not allowed (`forbidden`, `email_not_verified`, `kyc_required`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Cash flow with change vs the previous period",
+        "tags": [
+          "Analytics"
+        ]
+      }
+    },
+    "/api/v1/analytics/summary": {
+      "get": {
+        "description": "Total Confirmed Inflow (amount, payments, % settled), Total Funds Distributed (and ratio to inflow), Rule Execution Success (settled, held, skipped, failed, returned) for the range, and Monthly Target Attainment (active rules paid this month; wallets at their target). Default range: the last 6 months, up to 24.",
+        "operationId": "AnalyticsController_summary",
+        "parameters": [
+          {
+            "name": "from",
+            "required": false,
+            "in": "query",
+            "description": "First day (Lagos time), inclusive. Default: the first day of the month 5 months before `to` (6 months).",
+            "schema": {
+              "example": "2026-07-01",
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "required": false,
+            "in": "query",
+            "description": "Last day (Lagos time), inclusive. Default: today.",
+            "schema": {
+              "example": "2026-12-11",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AnalyticsSummaryDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed (`validation_failed`) or malformed request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token (`unauthorized`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authenticated but not allowed (`forbidden`, `email_not_verified`, `kyc_required`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Analytics cards",
+        "tags": [
+          "Analytics"
+        ]
+      }
+    },
     "/api/v1/statements": {
       "get": {
         "description": "Your salary balance (or one wallet with `walletId`) between two Lagos days, from the ledger: opening balance, every entry with its running balance, totals, and closing balance (= opening + credits - debits). A transfer shows as money held (amount and fee) when it starts; a failed one shows the release back. JSON by default; `format=csv` downloads a CSV with amounts in naira. Period at most 366 days.",
@@ -7692,6 +7890,10 @@
     {
       "name": "Notifications",
       "description": "The in-app notification feed."
+    },
+    {
+      "name": "Analytics",
+      "description": "Inflow, distribution, rule success and cash flow over time."
     },
     {
       "name": "Admin: auth",
@@ -12308,6 +12510,247 @@
           "totals"
         ]
       },
+      "FlowChangeDto": {
+        "type": "object",
+        "properties": {
+          "salaryReceived": {
+            "type": "number",
+            "example": 18,
+            "nullable": true,
+            "description": "Percent change, one decimal (\"+18% from last month\"). Null when the previous period is 0."
+          },
+          "toWallets": {
+            "type": "number",
+            "example": 2.5,
+            "nullable": true
+          },
+          "toBeneficiaries": {
+            "type": "number",
+            "example": -2.5,
+            "nullable": true
+          },
+          "totalAllocated": {
+            "type": "number",
+            "example": 12.4,
+            "nullable": true
+          }
+        }
+      },
+      "AnalyticsCashFlowDto": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "example": "2026-07-01"
+          },
+          "to": {
+            "type": "string",
+            "example": "2026-12-11"
+          },
+          "granularity": {
+            "type": "string",
+            "enum": [
+              "day",
+              "month"
+            ],
+            "example": "month"
+          },
+          "points": {
+            "description": "Bars: `toWallets` up, `toBeneficiaries` down. Oldest first.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CashFlowPointDto"
+            }
+          },
+          "totals": {
+            "description": "This period.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CashFlowPointDto"
+              }
+            ]
+          },
+          "previousTotals": {
+            "nullable": true,
+            "description": "The same length of time just before `from`.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CashFlowPointDto"
+              }
+            ]
+          },
+          "change": {
+            "$ref": "#/components/schemas/FlowChangeDto"
+          }
+        },
+        "required": [
+          "from",
+          "to",
+          "granularity",
+          "points",
+          "totals",
+          "change"
+        ]
+      },
+      "InflowCardDto": {
+        "type": "object",
+        "properties": {
+          "amount": {
+            "format": "int64",
+            "type": "integer",
+            "example": 70000000,
+            "description": "\"Total Confirmed Inflow\" (ledger)."
+          },
+          "payments": {
+            "type": "number",
+            "example": 2,
+            "description": "\"From 2 incoming payment\"."
+          },
+          "settledPercent": {
+            "type": "number",
+            "example": 100,
+            "description": "\"100% Settled\": share of those payments whose split has been handled."
+          }
+        },
+        "required": [
+          "amount",
+          "payments",
+          "settledPercent"
+        ]
+      },
+      "DistributedCardDto": {
+        "type": "object",
+        "properties": {
+          "amount": {
+            "format": "int64",
+            "type": "integer",
+            "example": 25250000,
+            "description": "\"Total Funds Distributed\": to wallets + to beneficiaries (bank-confirmed)."
+          },
+          "ratioPercent": {
+            "type": "number",
+            "example": 36,
+            "description": "\"36% ratio\": of the inflow."
+          }
+        },
+        "required": [
+          "amount",
+          "ratioPercent"
+        ]
+      },
+      "RuleExecutionCardDto": {
+        "type": "object",
+        "properties": {
+          "successPercent": {
+            "type": "number",
+            "example": 100,
+            "description": "\"Rule Execution Success\": settled allocations out of all finished ones (settled, skipped, failed, returned)."
+          },
+          "settled": {
+            "type": "number",
+            "example": 4,
+            "description": "\"4 Settled\"."
+          },
+          "held": {
+            "type": "number",
+            "example": 0,
+            "description": "\"0 held\": transfers still with the bank."
+          },
+          "skipped": {
+            "type": "number",
+            "example": 0,
+            "description": "\"0 condition skips\": rules skipped (e.g. not enough money)."
+          },
+          "failed": {
+            "type": "number",
+            "example": 0
+          },
+          "returned": {
+            "type": "number",
+            "example": 0,
+            "description": "Transfers the bank sent back."
+          }
+        },
+        "required": [
+          "successPercent",
+          "settled",
+          "held",
+          "skipped",
+          "failed",
+          "returned"
+        ]
+      },
+      "TargetAttainmentCardDto": {
+        "type": "object",
+        "properties": {
+          "percent": {
+            "type": "number",
+            "example": 50,
+            "description": "\"Monthly Target Attainment\": active rules that were paid this Lagos month."
+          },
+          "activeRules": {
+            "type": "number",
+            "example": 2,
+            "description": "\"2 total monthly rules configured\"."
+          },
+          "met": {
+            "type": "number",
+            "example": 1,
+            "description": "\"1 of 2 Met\"."
+          },
+          "walletsWithTarget": {
+            "type": "number",
+            "example": 3,
+            "description": "Wallets with a target amount."
+          },
+          "walletTargetsReached": {
+            "type": "number",
+            "example": 1,
+            "description": "Of those, wallets at or above their target."
+          }
+        },
+        "required": [
+          "percent",
+          "activeRules",
+          "met",
+          "walletsWithTarget",
+          "walletTargetsReached"
+        ]
+      },
+      "AnalyticsSummaryDto": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "example": "2026-07-01"
+          },
+          "to": {
+            "type": "string",
+            "example": "2026-12-11"
+          },
+          "inflow": {
+            "$ref": "#/components/schemas/InflowCardDto"
+          },
+          "distributed": {
+            "$ref": "#/components/schemas/DistributedCardDto"
+          },
+          "ruleExecution": {
+            "$ref": "#/components/schemas/RuleExecutionCardDto"
+          },
+          "targetAttainment": {
+            "$ref": "#/components/schemas/TargetAttainmentCardDto"
+          }
+        },
+        "required": [
+          "from",
+          "to",
+          "inflow",
+          "distributed",
+          "ruleExecution",
+          "targetAttainment"
+        ]
+      },
       "StatementLineDto": {
         "type": "object",
         "properties": {
@@ -12436,72 +12879,6 @@
             "description": "Nigerian mobile number; stored as E.164."
           }
         }
-      },
-      "AdminOverviewDto": {
-        "type": "object",
-        "properties": {
-          "totalUsers": {
-            "type": "number",
-            "example": 42,
-            "description": "Registered customers (administrators excluded)."
-          },
-          "verifiedUsers": {
-            "type": "number",
-            "example": 17,
-            "description": "Identity verified (KYC approved)."
-          },
-          "unverifiedUsers": {
-            "type": "number",
-            "example": 25
-          },
-          "payinEligibleUsers": {
-            "type": "number",
-            "example": 12,
-            "description": "Verified users with an active salary account (can receive a pay-in)."
-          },
-          "totalConfirmedSalary": {
-            "format": "int64",
-            "type": "integer",
-            "example": 850000000,
-            "description": "Confirmed salary received from outside PaySplit, kobo. Admin test pay-ins are excluded."
-          },
-          "totalTestSalary": {
-            "format": "int64",
-            "type": "integer",
-            "example": 30000000,
-            "description": "Confirmed admin test pay-ins, kobo (shown apart, never as customer salary)."
-          },
-          "salaryPayments": {
-            "type": "number",
-            "example": 9
-          },
-          "payinRuns": {
-            "type": "number",
-            "example": 4
-          },
-          "pendingVerificationUsers": {
-            "type": "number",
-            "example": 1,
-            "description": "Customers whose KYC is under way or waiting on them (IN_PROGRESS, PENDING_REVIEW, ACTION_REQUIRED)."
-          },
-          "salaryRecipients": {
-            "type": "number",
-            "example": 7,
-            "description": "Customers who have received at least one salary (employer or test pay-in): \"disbursed to N employees\"."
-          }
-        },
-        "required": [
-          "totalUsers",
-          "verifiedUsers",
-          "unverifiedUsers",
-          "payinEligibleUsers",
-          "totalConfirmedSalary",
-          "totalTestSalary",
-          "salaryPayments",
-          "payinRuns",
-          "pendingVerificationUsers",
-          "salaryRecipients"
-        ]
       },
       "PayinEligibilityDto": {
         "type": "object",
@@ -12702,6 +13079,240 @@
           "totalSalaryReceived",
           "paidThisCycle",
           "createdAt"
+        ]
+      },
+      "AdminUserRefDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string",
+            "example": "Ada Obi"
+          },
+          "email": {
+            "type": "string",
+            "example": "ada@example.com"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "email"
+        ]
+      },
+      "SalaryTransactionDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "reference": {
+            "type": "string",
+            "example": "PS20261211K3F9Q2ZD",
+            "description": "The SALARY_IN transaction reference."
+          },
+          "amount": {
+            "format": "int64",
+            "type": "integer",
+            "example": 30000000
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "WEBHOOK",
+              "POLL",
+              "ADMIN"
+            ]
+          },
+          "isTest": {
+            "type": "boolean",
+            "example": false,
+            "description": "An admin test pay-in, not customer salary."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "RECEIVED",
+              "PROCESSED"
+            ]
+          },
+          "payCycle": {
+            "type": "string",
+            "example": "2026-12"
+          },
+          "senderName": {
+            "type": "object",
+            "nullable": true
+          },
+          "receivedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "splitSkipReason": {
+            "type": "object",
+            "nullable": true,
+            "example": "cycle_already_split",
+            "description": "Why the automatic split did not run."
+          },
+          "user": {
+            "$ref": "#/components/schemas/AdminUserRefDto"
+          },
+          "splitStatus": {
+            "type": "object",
+            "nullable": true,
+            "example": "SUCCESSFUL",
+            "description": "Status of the automatic split of this salary, if one ran."
+          }
+        },
+        "required": [
+          "id",
+          "reference",
+          "amount",
+          "source",
+          "isTest",
+          "status",
+          "payCycle",
+          "receivedAt",
+          "user"
+        ]
+      },
+      "AdminOverviewDto": {
+        "type": "object",
+        "properties": {
+          "totalUsers": {
+            "type": "number",
+            "example": 42,
+            "description": "Registered customers (administrators excluded)."
+          },
+          "verifiedUsers": {
+            "type": "number",
+            "example": 17,
+            "description": "Identity verified (KYC approved)."
+          },
+          "unverifiedUsers": {
+            "type": "number",
+            "example": 25
+          },
+          "payinEligibleUsers": {
+            "type": "number",
+            "example": 12,
+            "description": "Verified users with an active salary account (can receive a pay-in)."
+          },
+          "totalConfirmedSalary": {
+            "format": "int64",
+            "type": "integer",
+            "example": 850000000,
+            "description": "Confirmed salary received from outside PaySplit, kobo. Admin test pay-ins are excluded."
+          },
+          "totalTestSalary": {
+            "format": "int64",
+            "type": "integer",
+            "example": 30000000,
+            "description": "Confirmed admin test pay-ins, kobo (shown apart, never as customer salary)."
+          },
+          "salaryPayments": {
+            "type": "number",
+            "example": 9
+          },
+          "payinRuns": {
+            "type": "number",
+            "example": 4
+          },
+          "pendingVerificationUsers": {
+            "type": "number",
+            "example": 1,
+            "description": "Customers whose KYC is under way or waiting on them (IN_PROGRESS, PENDING_REVIEW, ACTION_REQUIRED)."
+          },
+          "salaryRecipients": {
+            "type": "number",
+            "example": 7,
+            "description": "Customers who have received at least one salary (employer or test pay-in): \"disbursed to N employees\"."
+          },
+          "verificationRatePercent": {
+            "type": "number",
+            "example": 40,
+            "description": "\"Verification rate\": verified customers out of all, whole percent."
+          },
+          "recentUsers": {
+            "description": "\"Recent Users\": the 5 newest customers (same rows as GET /admin/users).",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminUserDto"
+            }
+          },
+          "recentSalaryPayments": {
+            "description": "\"Recent Salary payment\": the 5 latest confirmed salaries (same rows as GET /admin/salary-transactions).",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SalaryTransactionDto"
+            }
+          }
+        },
+        "required": [
+          "totalUsers",
+          "verifiedUsers",
+          "unverifiedUsers",
+          "payinEligibleUsers",
+          "totalConfirmedSalary",
+          "totalTestSalary",
+          "salaryPayments",
+          "payinRuns",
+          "pendingVerificationUsers",
+          "salaryRecipients",
+          "verificationRatePercent",
+          "recentUsers",
+          "recentSalaryPayments"
+        ]
+      },
+      "AdminUserSummaryDto": {
+        "type": "object",
+        "properties": {
+          "activeWallets": {
+            "type": "number",
+            "example": 3,
+            "description": "\"Active Wallet\"."
+          },
+          "walletsBalance": {
+            "format": "int64",
+            "type": "integer",
+            "example": 278000000,
+            "description": "\"Cumulative balance\" of the active wallets (ledger), kobo."
+          },
+          "beneficiaries": {
+            "type": "number",
+            "example": 4,
+            "description": "\"Saved Beneficiaries\"."
+          },
+          "beneficiaryCategories": {
+            "type": "number",
+            "example": 3,
+            "description": "\"Across 3 categories\"."
+          },
+          "activeRules": {
+            "type": "number",
+            "example": 3,
+            "description": "\"Active Split Rule\"."
+          },
+          "expectedSalaryDay": {
+            "type": "number",
+            "example": 25,
+            "nullable": true,
+            "description": "\"Expected Salary Date\": day of the month."
+          },
+          "nextExpectedSalaryDate": {
+            "type": "string",
+            "example": "2026-12-25",
+            "nullable": true
+          }
+        },
+        "required": [
+          "activeWallets",
+          "walletsBalance",
+          "beneficiaries",
+          "beneficiaryCategories",
+          "activeRules"
         ]
       },
       "AdminKycDto": {
@@ -12927,6 +13538,12 @@
             "type": "boolean",
             "example": false
           },
+          "nextSplitDate": {
+            "type": "string",
+            "example": "2026-12-25",
+            "nullable": true,
+            "description": "\"Next split\": the next expected salary date when its rule is active."
+          },
           "createdAt": {
             "format": "date-time",
             "type": "string"
@@ -13139,6 +13756,14 @@
             "type": "string",
             "example": "2026-12-10T09:00:00.000Z"
           },
+          "summary": {
+            "description": "The header cards.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AdminUserSummaryDto"
+              }
+            ]
+          },
           "phoneMasked": {
             "type": "object",
             "nullable": true,
@@ -13201,6 +13826,7 @@
           "totalSalaryReceived",
           "paidThisCycle",
           "createdAt",
+          "summary",
           "kyc",
           "balances",
           "salaryPayments",
@@ -13208,103 +13834,6 @@
           "beneficiaries",
           "rules",
           "executions"
-        ]
-      },
-      "AdminUserRefDto": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string"
-          },
-          "name": {
-            "type": "string",
-            "example": "Ada Obi"
-          },
-          "email": {
-            "type": "string",
-            "example": "ada@example.com"
-          }
-        },
-        "required": [
-          "id",
-          "name",
-          "email"
-        ]
-      },
-      "SalaryTransactionDto": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string"
-          },
-          "reference": {
-            "type": "string",
-            "example": "PS20261211K3F9Q2ZD",
-            "description": "The SALARY_IN transaction reference."
-          },
-          "amount": {
-            "format": "int64",
-            "type": "integer",
-            "example": 30000000
-          },
-          "source": {
-            "type": "string",
-            "enum": [
-              "WEBHOOK",
-              "POLL",
-              "ADMIN"
-            ]
-          },
-          "isTest": {
-            "type": "boolean",
-            "example": false,
-            "description": "An admin test pay-in, not customer salary."
-          },
-          "status": {
-            "type": "string",
-            "enum": [
-              "RECEIVED",
-              "PROCESSED"
-            ]
-          },
-          "payCycle": {
-            "type": "string",
-            "example": "2026-12"
-          },
-          "senderName": {
-            "type": "object",
-            "nullable": true
-          },
-          "receivedAt": {
-            "format": "date-time",
-            "type": "string"
-          },
-          "splitSkipReason": {
-            "type": "object",
-            "nullable": true,
-            "example": "cycle_already_split",
-            "description": "Why the automatic split did not run."
-          },
-          "user": {
-            "$ref": "#/components/schemas/AdminUserRefDto"
-          },
-          "splitStatus": {
-            "type": "object",
-            "nullable": true,
-            "example": "SUCCESSFUL",
-            "description": "Status of the automatic split of this salary, if one ran."
-          }
-        },
-        "required": [
-          "id",
-          "reference",
-          "amount",
-          "source",
-          "isTest",
-          "status",
-          "payCycle",
-          "receivedAt",
-          "user"
         ]
       },
       "SalaryTransactionDetailDto": {
