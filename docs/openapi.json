@@ -4743,6 +4743,87 @@
         ]
       }
     },
+    "/api/v1/admin/reconciliation": {
+      "get": {
+        "description": "Checks that every posting sums to 0, that cached balances equal their entries, and that customer balances equal −PROVIDER_CLEARING. Then, for each active salary account, compares the ledger (salary + wallets + held for transfers) with the real HePaid wallet balance (available + in transit, read by our own wallet reference), and the sum of those wallets with −PROVIDER_CLEARING. `IN_FLIGHT` differences are explained by transfers the bank has not settled yet. Nothing is corrected automatically. Amounts in kobo.",
+        "operationId": "AdminController_reconcile",
+        "parameters": [
+          {
+            "name": "userId",
+            "required": false,
+            "in": "query",
+            "description": "Check one customer only (the ledger-wide checks still run; the platform HePaid total is then null).",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ReconciliationDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed (`validation_failed`) or malformed request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token (`unauthorized`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authenticated but not allowed (`forbidden`, `email_not_verified`, `kyc_required`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Reconcile the ledger with HePaid (read-only)",
+        "tags": [
+          "Admin"
+        ]
+      }
+    },
     "/api/v1/admin/overview": {
       "get": {
         "description": "Customers, verified customers, customers eligible for a test pay-in, confirmed customer salary and admin test salary (kept apart), salary payment and pay-in counts. Amounts in kobo.",
@@ -5832,11 +5913,68 @@
   },
   "info": {
     "title": "PaySplit API",
-    "description": "The PaySplit API: automatic salary splitting into Wallets and Beneficiaries.\n\n## Conventions\n- **Base path:** `/api/v1`. JSON only.\n- **Amounts:** always **integers in kobo** (₦1 = 100 kobo) with `currency: \"NGN\"`.\n  `60000000` means ₦600,000.00. There are no decimals anywhere in the API.\n- **Percentages:** basis points (10% = `1000`). Percentage allocations round **down**.\n- **Dates:** ISO 8601, UTC.\n- **Success envelope:** `{ \"success\": true, \"data\": …, \"meta\"?: { \"page\", \"limit\", \"total\" } }`.\n- **Error envelope:** `{ \"success\": false, \"error\": { \"code\", \"message\", \"details\"? } }`.\n  Branch on `error.code`; it is stable.\n- **Pagination:** `?page=1&limit=20` (max 100).\n- **Idempotency:** money-moving POSTs require an `Idempotency-Key` header.\n- **Auth:** send `Authorization: Bearer <accessToken>`.",
+    "description": "PaySplit receives a customer's salary into a dedicated account and splits it automatically, by the customer's\nown rules, into internal **Wallets** (savings, rent, …) and transfers to **Beneficiaries** (bank accounts).\nPayments run on the HePaid sandbox and identity checks on the Dojah sandbox; nothing here is mocked.\n\n## Conventions\n- **Base path:** `/api/v1`. JSON only.\n- **Amounts:** always **integers in kobo** (₦1 = 100 kobo) with `currency: \"NGN\"`.\n  `60000000` means ₦600,000.00. There are no decimals anywhere in the API.\n- **Percentages:** basis points (10% = `1000`). Percentage allocations round **down** to the kobo.\n- **Dates:** ISO 8601, UTC. Pay cycles, \"today\" and statement days use Africa/Lagos.\n- **Success envelope:** `{ \"success\": true, \"data\": …, \"meta\"?: { \"page\", \"limit\", \"total\" } }`.\n- **Error envelope:** `{ \"success\": false, \"error\": { \"code\", \"message\", \"details\"? } }`.\n  Branch on `error.code` (snake_case, stable); `details` carries field errors or the reason.\n- **Pagination:** `?page=1&limit=20` (max 100).\n\n## Authentication\n1. `POST /auth/signup` → a 6-digit code is emailed → `POST /auth/verify-email` returns a session.\n2. Send `Authorization: Bearer <accessToken>` (15 minutes). `POST /auth/refresh` swaps the refresh token\n   (7 days) for a new pair; each refresh token works once, and reusing an old one signs the device family out.\n3. Admins sign in at `POST /admin/auth/signin`; customer tokens get `403 forbidden` on `/admin/*`.\n\n## Verification tiers\n| Tier | Reached when | Allows |\n|---|---|---|\n| `TIER_0` | email verified | profile, wallets, beneficiaries, draft rules |\n| `TIER_1` | ID number verified (Dojah) | the above; liveness still pending |\n| `TIER_2` | ID **and** selfie liveness passed | salary account, active rules, splits, transfers |\n\nA restricted call below the needed tier answers `403 kyc_required` with the next step. Transfer limits:\n₦1,000,000 per transfer, ₦5,000,000 per Lagos day.\n\n## Idempotency\nMoney-moving POSTs (`/split/run`, `/admin/payins`) need an `Idempotency-Key` header (any unique string,\ne.g. a UUID). Repeating the request with the same key returns the first response (header\n`Idempotent-Replayed: true`) and never moves money twice; the same key with a different body is\n`422 idempotency_key_reused`.\n\n## From salary to split\n1. A verified customer gets a **salary account** (a HePaid wallet with a bank account number).\n2. Money paid into it is detected by a poller every minute (and webhooks when delivered), recorded once in\n   the double-entry ledger, and the customer is emailed.\n3. The customer's **active rules** run in priority order: wallet allocations settle at once; beneficiary\n   transfers start `PENDING` and settle when the bank confirms. A rule that doesn't fit is skipped, never\n   paid in part. One automatic split per pay cycle (month); **Run Now** splits what is left on demand.\n4. Every movement appears in `/transactions`, statements and the dashboard, all read from the ledger.\n   Admins can send a test salary (`POST /admin/payins`) and reconcile the ledger with HePaid\n   (`GET /admin/reconciliation`).",
     "version": "1.0.0",
     "contact": {}
   },
-  "tags": [],
+  "tags": [
+    {
+      "name": "Auth",
+      "description": "Sign up, verify email, sign in, refresh, reset password."
+    },
+    {
+      "name": "Me",
+      "description": "Profile and email preferences."
+    },
+    {
+      "name": "KYC",
+      "description": "Identity (NIN or BVN) and selfie liveness through Dojah; sets the tier."
+    },
+    {
+      "name": "Salary account",
+      "description": "The HePaid account salaries are paid into (TIER_2)."
+    },
+    {
+      "name": "Wallets",
+      "description": "Internal savings pots, held in the ledger."
+    },
+    {
+      "name": "Beneficiaries",
+      "description": "Bank accounts transfers go to (name checked with the bank)."
+    },
+    {
+      "name": "Split rules",
+      "description": "Fixed or percentage rules, in priority order."
+    },
+    {
+      "name": "Split",
+      "description": "Previews, Run Now and split history."
+    },
+    {
+      "name": "Transactions",
+      "description": "History, receipts and statements, from the ledger."
+    },
+    {
+      "name": "Dashboard",
+      "description": "Balances, this month and the last six months."
+    },
+    {
+      "name": "Admin: auth",
+      "description": "Admin sign-in."
+    },
+    {
+      "name": "Admin",
+      "description": "Overview, customers, salary transactions, reconciliation."
+    },
+    {
+      "name": "Admin: test pay-ins",
+      "description": "Send a test salary through the HePaid sandbox."
+    },
+    {
+      "name": "Health",
+      "description": "Liveness and database check."
+    }
+  ],
   "servers": [
     {
       "url": "https://paysplit-api-598920525559.europe-west1.run.app",
@@ -9553,6 +9691,203 @@
           "lines"
         ]
       },
+      "ReconLedgerChecksDto": {
+        "type": "object",
+        "properties": {
+          "unbalancedPostings": {
+            "type": "number",
+            "example": 0,
+            "description": "Postings whose entries do not sum to 0 (must be 0)."
+          },
+          "cachedBalanceDrift": {
+            "type": "number",
+            "example": 0,
+            "description": "Ledger accounts whose cached balance differs from the sum of their entries (must be 0)."
+          },
+          "customerTotal": {
+            "format": "int64",
+            "type": "integer",
+            "example": 15000000,
+            "description": "Sum of every customer ledger account (from entries), kobo."
+          },
+          "providerClearing": {
+            "format": "int64",
+            "type": "integer",
+            "example": -15000000,
+            "description": "PROVIDER_CLEARING balance (from entries), kobo. Mirrors the money held at HePaid, so it is negative."
+          },
+          "clearingMatchesCustomers": {
+            "type": "boolean",
+            "description": "customerTotal == −providerClearing."
+          }
+        },
+        "required": [
+          "unbalancedPostings",
+          "cachedBalanceDrift",
+          "customerTotal",
+          "providerClearing",
+          "clearingMatchesCustomers"
+        ]
+      },
+      "ReconProviderTotalsDto": {
+        "type": "object",
+        "properties": {
+          "walletsChecked": {
+            "type": "number",
+            "example": 3
+          },
+          "walletsUnreachable": {
+            "type": "number",
+            "example": 0
+          },
+          "hepaidTotal": {
+            "type": "object",
+            "nullable": true,
+            "example": 15000000,
+            "description": "Sum of available + in transit across the checked HePaid wallets; null if any was unreachable."
+          },
+          "differenceFromClearing": {
+            "type": "object",
+            "nullable": true,
+            "example": 0,
+            "description": "hepaidTotal − (−providerClearing); 0 when PaySplit's books equal the money at HePaid."
+          }
+        },
+        "required": [
+          "walletsChecked",
+          "walletsUnreachable"
+        ]
+      },
+      "ReconAccountDto": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string",
+            "example": "Ada Obi"
+          },
+          "email": {
+            "type": "string",
+            "example": "ada@example.com"
+          },
+          "walletReference": {
+            "type": "string",
+            "example": "zw_wallet_…"
+          },
+          "ledgerSalary": {
+            "format": "int64",
+            "type": "integer",
+            "example": 12000000,
+            "description": "Unallocated salary (kobo)."
+          },
+          "ledgerWallets": {
+            "format": "int64",
+            "type": "integer",
+            "example": 3000000
+          },
+          "ledgerPayoutPending": {
+            "format": "int64",
+            "type": "integer",
+            "example": 0,
+            "description": "Held for transfers not settled yet."
+          },
+          "ledgerTotal": {
+            "format": "int64",
+            "type": "integer",
+            "example": 15000000
+          },
+          "hepaidAvailable": {
+            "type": "object",
+            "nullable": true,
+            "example": 15000000
+          },
+          "hepaidInTransit": {
+            "type": "object",
+            "nullable": true,
+            "example": 0
+          },
+          "hepaidTotal": {
+            "type": "object",
+            "nullable": true,
+            "example": 15000000
+          },
+          "difference": {
+            "type": "object",
+            "nullable": true,
+            "example": 0,
+            "description": "HePaid total − ledger total."
+          },
+          "openTransfers": {
+            "type": "number",
+            "example": 0
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "MATCH",
+              "IN_FLIGHT",
+              "MISMATCH",
+              "UNREACHABLE"
+            ]
+          },
+          "explanation": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "userId",
+          "name",
+          "email",
+          "walletReference",
+          "ledgerSalary",
+          "ledgerWallets",
+          "ledgerPayoutPending",
+          "ledgerTotal",
+          "openTransfers",
+          "status",
+          "explanation"
+        ]
+      },
+      "ReconciliationDto": {
+        "type": "object",
+        "properties": {
+          "checkedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "BALANCED",
+              "IN_FLIGHT",
+              "MISMATCH",
+              "INCOMPLETE"
+            ],
+            "description": "BALANCED: every check passed. IN_FLIGHT: differences explained by unsettled transfers. INCOMPLETE: a wallet could not be read. MISMATCH: investigate."
+          },
+          "ledger": {
+            "$ref": "#/components/schemas/ReconLedgerChecksDto"
+          },
+          "provider": {
+            "$ref": "#/components/schemas/ReconProviderTotalsDto"
+          },
+          "accounts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReconAccountDto"
+            }
+          }
+        },
+        "required": [
+          "checkedAt",
+          "status",
+          "ledger",
+          "provider",
+          "accounts"
+        ]
+      },
       "UpdateAdminProfileDto": {
         "type": "object",
         "properties": {
@@ -9796,7 +10131,8 @@
           "accountNumber": {
             "type": "object",
             "nullable": true,
-            "example": "0123456789"
+            "example": "******6789",
+            "description": "Masked: last 4 digits."
           },
           "accountName": {
             "type": "object",
