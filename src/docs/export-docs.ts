@@ -93,6 +93,19 @@ const ID_VARIABLES: [RegExp, string][] = [
   [/beneficiaries(\/:id)?$/, 'beneficiaryId'],
   [/split-rules(\/:id(\/(activate|pause|resume))?)?$/, 'ruleId'],
   [/split\/(run|executions(\/:id)?)$/, 'executionId'],
+  [/admin\/payins(\/:id)?$/, 'payinId'],
+];
+
+/** List requests that save their first row's id for the detail requests after them. */
+const LIST_SAVES: [RegExp, string][] = [
+  [/api\/v1\/admin\/users$/, 'customerId'],
+  [/api\/v1\/admin\/salary-transactions$/, 'salaryPaymentId'],
+];
+/** Detail requests whose `:id` is one of the saved ids. */
+const DETAIL_IDS: [RegExp, string][] = [
+  [/admin\/users\/:id$/, 'customerId'],
+  [/admin\/salary-transactions\/:id$/, 'salaryPaymentId'],
+  [/admin\/executions\/:id$/, 'executionId'],
 ];
 
 function visit(items: PostmanItem[], fn: (item: PostmanItem) => void): void {
@@ -113,6 +126,7 @@ function postProcess(collection: PostmanCollection): PostmanCollection {
     { key: 'refreshToken', value: '', type: 'string' },
     ...ID_VARIABLES.map(([, key]) => ({ key, value: '', type: 'string' })),
     { key: 'transactionReference', value: '', type: 'string' },
+    ...LIST_SAVES.map(([, key]) => ({ key, value: '', type: 'string' })),
   ];
   collection.auth = {
     type: 'bearer',
@@ -187,6 +201,36 @@ function postProcess(collection: PostmanCollection): PostmanCollection {
     for (const v of item.request?.url?.variable ?? []) {
       if (v.key === 'reference') v.value = '{{transactionReference}}';
     }
+    // Admin: lists save the first customer / salary payment for the detail
+    // requests; pay-in requests use the saved customer.
+    const listVariable = LIST_SAVES.find(([re]) => re.test(path))?.[1];
+    if (listVariable && item.request?.method === 'GET') {
+      item.event = [
+        ...(item.event ?? []).filter((e) => e.listen !== 'test'),
+        {
+          listen: 'test',
+          script: {
+            type: 'text/javascript',
+            exec: [
+              'const body = pm.response.json();',
+              `if (body && body.success && body.data && body.data[0]) pm.collectionVariables.set("${listVariable}", body.data[0].id);`,
+            ],
+          },
+        },
+      ];
+    }
+    const detailVariable = DETAIL_IDS.find(([re]) => re.test(path))?.[1];
+    for (const v of item.request?.url?.variable ?? []) {
+      if (detailVariable && v.key === 'id') v.value = `{{${detailVariable}}}`;
+    }
+    if (path.endsWith('admin/payins/preview')) {
+      for (const q of item.request?.url?.query ?? []) {
+        if (q.key === 'userId') {
+          q.value = '{{customerId}}';
+          q.disabled = false;
+        }
+      }
+    }
     const body = item.request?.body;
     // Rule examples list both allocation fields; send a valid FIXED rule for
     // the beneficiary created just before, and a small confirmed edit.
@@ -229,6 +273,17 @@ function postProcess(collection: PostmanCollection): PostmanCollection {
     // to see a replay, copy the key and send it again.
     for (const h of item.request?.header ?? []) {
       if (h.key.toLowerCase() === 'idempotency-key') h.value = '{{$guid}}';
+    }
+    if (
+      path.endsWith('admin/payins') &&
+      item.request?.method === 'POST' &&
+      body
+    ) {
+      body.raw = JSON.stringify(
+        { userId: '{{customerId}}', amount: 500000 },
+        null,
+        2,
+      );
     }
     if (path.endsWith('split/preview') && body) {
       body.raw = JSON.stringify({ basis: 'UNALLOCATED' }, null, 2);
