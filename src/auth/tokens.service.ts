@@ -23,6 +23,8 @@ export interface AccessTokenClaims {
   sub: string;
   role: UserRole;
   typ: 'access';
+  /** The session (refresh-token family) the token was issued for. */
+  sid?: string;
   /** Issued-at, seconds. */
   iat: number;
 }
@@ -33,6 +35,15 @@ export interface SessionTokens {
   refreshToken: string;
   refreshTokenExpiresAt: string;
   tokenType: 'Bearer';
+}
+
+export interface SessionRow {
+  id: string;
+  userAgent: string | null;
+  ip: string | null;
+  signedInAt: Date;
+  lastActiveAt: Date;
+  expiresAt: Date;
 }
 
 @Injectable()
@@ -54,9 +65,9 @@ export class TokensService {
     );
   }
 
-  private signAccess(userId: string, role: UserRole): string {
+  private signAccess(userId: string, role: UserRole, sid: string): string {
     return this.jwt.sign(
-      { sub: userId, role, typ: 'access' },
+      { sub: userId, role, typ: 'access', sid },
       {
         secret: this.config.get('JWT_ACCESS_SECRET'),
         expiresIn: this.accessTtl,
@@ -87,17 +98,18 @@ export class TokensService {
     const db = tx ?? this.prisma;
     const { secret, hash } = newRefreshSecret();
     const expiresAt = this.refreshExpiry();
+    const familyId = randomUUID();
     const row = await db.refreshToken.create({
       data: {
         userId: user.id,
-        familyId: randomUUID(),
+        familyId,
         tokenHash: hash,
         expiresAt,
         ip: meta.ip,
         userAgent: meta.userAgent?.slice(0, 300),
       },
     });
-    return this.bundle(user, row.id, secret, expiresAt);
+    return this.bundle(user, familyId, row.id, secret, expiresAt);
   }
 
   /**
@@ -166,7 +178,13 @@ export class TokensService {
       });
       return {
         kind: 'valid',
-        tokens: this.bundle(stored!.user, next.id, secret, expiresAt),
+        tokens: this.bundle(
+          stored!.user,
+          stored!.familyId,
+          next.id,
+          secret,
+          expiresAt,
+        ),
       } as const;
     });
 
@@ -203,26 +221,69 @@ export class TokensService {
     return { userId: stored.userId, role: stored.user.role };
   }
 
-  /** Ends every session of a user (password reset). */
+  /** Ends every session of a user (password reset or change, sign out everywhere). */
   async revokeAllForUser(
     userId: string,
     reason: string,
     tx?: Prisma.TransactionClient,
-  ): Promise<void> {
-    await (tx ?? this.prisma).refreshToken.updateMany({
+  ): Promise<number> {
+    const res = await (tx ?? this.prisma).refreshToken.updateMany({
       where: { userId, revokedAt: null },
       data: { revokedAt: new Date(), revokeReason: reason },
     });
+    return res.count;
+  }
+
+  /**
+   * The user's signed-in devices: one per sign-in (refresh-token family) that
+   * still has a live token. Newest activity first.
+   */
+  async listSessions(userId: string, now = new Date()): Promise<SessionRow[]> {
+    const live = await this.prisma.refreshToken.findMany({
+      where: { userId, revokedAt: null, expiresAt: { gt: now } },
+      orderBy: { createdAt: 'desc' },
+    });
+    if (live.length === 0) return [];
+    const started = await this.prisma.refreshToken.groupBy({
+      by: ['familyId'],
+      where: { familyId: { in: live.map((t) => t.familyId) } },
+      _min: { createdAt: true },
+    });
+    const startedAt = new Map(
+      started.map((s) => [s.familyId, s._min.createdAt]),
+    );
+    return live.map((t) => ({
+      id: t.familyId,
+      userAgent: t.userAgent,
+      ip: t.ip,
+      signedInAt: startedAt.get(t.familyId) ?? t.createdAt,
+      lastActiveAt: t.createdAt,
+      expiresAt: t.expiresAt,
+    }));
+  }
+
+  /** Ends one of the user's sessions. False when it is not theirs or already ended. */
+  async revokeSession(
+    userId: string,
+    familyId: string,
+    reason: string,
+  ): Promise<boolean> {
+    const res = await this.prisma.refreshToken.updateMany({
+      where: { userId, familyId, revokedAt: null },
+      data: { revokedAt: new Date(), revokeReason: reason },
+    });
+    return res.count > 0;
   }
 
   private bundle(
     user: { id: string; role: UserRole },
+    familyId: string,
     refreshId: string,
     secret: string,
     expiresAt: Date,
   ): SessionTokens {
     return {
-      accessToken: this.signAccess(user.id, user.role),
+      accessToken: this.signAccess(user.id, user.role, familyId),
       accessTokenExpiresIn: this.accessTtl,
       refreshToken: formatRefreshToken(refreshId, secret),
       refreshTokenExpiresAt: expiresAt.toISOString(),

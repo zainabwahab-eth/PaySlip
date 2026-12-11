@@ -30,6 +30,8 @@ export interface AuthUser {
   emailVerified: boolean;
   tier: Tier;
   kycStatus: KycStatus;
+  /** The session the access token belongs to; null for tokens issued before sessions were tracked. */
+  sessionId: string | null;
 }
 
 export type AuthedRequest = Request & { user?: AuthUser };

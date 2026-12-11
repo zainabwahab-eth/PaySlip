@@ -95,6 +95,7 @@ export class JwtAuthGuard implements CanActivate {
       emailVerified: true,
       tier: user.tier,
       kycStatus: user.kycStatus,
+      sessionId: claims.sid ?? null,
     };
     return true;
   }
