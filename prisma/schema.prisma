@@ -49,9 +49,112 @@ model User {
   expectedSalaryDay Int?
   kycStatus         KycStatus @default(NOT_STARTED)
   tier              Tier      @default(TIER_0)
+  lastLoginAt       DateTime?
+  /// Bumped on password reset; access tokens issued before it are rejected.
+  passwordChangedAt DateTime?
   createdAt         DateTime  @default(now())
   updatedAt         DateTime  @updatedAt
 
+  verificationCodes VerificationCode[]
+  refreshTokens     RefreshToken[]
+  notifications     Notification[]
+
   @@index([role])
   @@index([kycStatus])
+}
+
+enum CodePurpose {
+  VERIFY_EMAIL
+  RESET_PASSWORD
+}
+
+/// One-time 6-digit codes. Only an HMAC of the code is stored.
+model VerificationCode {
+  id        String      @id @default(uuid()) @db.Uuid
+  userId    String      @db.Uuid
+  user      User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  purpose   CodePurpose
+  codeHash  String
+  expiresAt DateTime
+  /// Set when the code is used, or when a newer code replaces it.
+  usedAt    DateTime?
+  attempts  Int         @default(0)
+  createdAt DateTime    @default(now())
+
+  @@index([userId, purpose, createdAt])
+}
+
+/// Rotating refresh tokens. Every token belongs to a family (one sign-in).
+/// Presenting a token that was already rotated revokes the whole family.
+model RefreshToken {
+  id           String    @id @default(uuid()) @db.Uuid
+  userId       String    @db.Uuid
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  familyId     String    @db.Uuid
+  /// SHA-256 of the token's random secret (the secret has 256 bits of entropy).
+  tokenHash    String
+  expiresAt    DateTime
+  revokedAt    DateTime?
+  revokeReason String?
+  replacedById String?   @db.Uuid
+  createdAt    DateTime  @default(now())
+  ip           String?
+  userAgent    String?
+
+  @@index([familyId])
+  @@index([userId])
+}
+
+enum ActorRole {
+  USER
+  ADMIN
+  SYSTEM
+  ANONYMOUS
+}
+
+/// Append-only record of security-relevant and financial actions.
+model AuditLog {
+  id         String    @id @default(uuid()) @db.Uuid
+  /// No foreign key on purpose: audit entries outlive the records they mention.
+  actorId    String?   @db.Uuid
+  actorRole  ActorRole
+  action     String
+  targetType String?
+  targetId   String?
+  ip         String?
+  userAgent  String?
+  metadata   Json?
+  createdAt  DateTime  @default(now())
+
+  @@index([actorId, createdAt])
+  @@index([action, createdAt])
+  @@index([targetType, targetId])
+}
+
+enum NotificationStatus {
+  PENDING
+  SENT
+  FAILED
+}
+
+/// Every email we send. dedupeKey stops the same event emailing twice.
+model Notification {
+  id                String             @id @default(uuid()) @db.Uuid
+  userId            String?            @db.Uuid
+  user              User?              @relation(fields: [userId], references: [id], onDelete: SetNull)
+  type              String
+  channel           String             @default("EMAIL")
+  dedupeKey         String             @unique
+  /// Recipient address, masked (the full address is on the user record).
+  recipientMasked   String
+  status            NotificationStatus @default(PENDING)
+  attempts          Int                @default(0)
+  providerMessageId String?
+  error             String?
+  sentAt            DateTime?
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+
+  @@index([userId, createdAt])
+  @@index([status])
 }
