@@ -5,6 +5,9 @@ const base = {
   HEPAID_BASE_URL: 'https://hepaid.example/v1',
   HEPAID_SECRET_KEY: 'hp_test_sk_x',
   HEPAID_REF_PREFIX: 'zw_',
+  JWT_ACCESS_SECRET: 'x'.repeat(32),
+  RESEND_API_KEY: 're_test',
+  EMAIL_FROM: 'team@mail.example.com',
 };
 
 describe('validateEnv', () => {
@@ -49,6 +52,15 @@ describe('validateEnv', () => {
     expect(() => validateEnv({ ...base, HEPAID_REF_PREFIX: 'bad prefix!' })).toThrow(
       /HEPAID_REF_PREFIX/,
     );
+  });
+
+  it('gives a bare sender address the PaySplit display name', () => {
+    expect(validateEnv(base).EMAIL_FROM).toBe('PaySplit <team@mail.example.com>');
+    expect(validateEnv({ ...base, EMAIL_FROM: 'Pay <a@b.co>' }).EMAIL_FROM).toBe('Pay <a@b.co>');
+  });
+
+  it('rejects a short JWT secret', () => {
+    expect(() => validateEnv({ ...base, JWT_ACCESS_SECRET: 'short' })).toThrow(/JWT_ACCESS_SECRET/);
   });
 
   it('rejects negative money limits', () => {

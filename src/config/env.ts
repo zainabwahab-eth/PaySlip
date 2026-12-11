@@ -33,16 +33,24 @@ export const envSchema = z.object({
   DATABASE_URL: requiredString,
   DIRECT_URL: optionalSecret,
 
-  // Auth (Task 1)
-  JWT_ACCESS_SECRET: optionalSecret,
-  JWT_ACCESS_TTL: z.string().default('15m'),
+  // Auth
+  JWT_ACCESS_SECRET: z
+    .string()
+    .min(32, 'must be at least 32 characters (use a random secret)'),
+  /** Access-token lifetime in seconds (default 15 minutes). */
+  JWT_ACCESS_TTL_SECONDS: z.coerce.number().int().positive().default(900),
   REFRESH_TOKEN_TTL_DAYS: z.coerce.number().int().positive().default(7),
   FIELD_ENCRYPTION_KEY: optionalSecret,
   CRON_SECRET: optionalSecret,
 
-  // Email (Task 1)
-  RESEND_API_KEY: optionalSecret,
-  EMAIL_FROM: z.string().default('PaySplit <no-reply@example.com>'),
+  // Email
+  RESEND_API_KEY: requiredString,
+  /** Accepts "name@domain" or "Name <name@domain>"; a bare address gets the PaySplit name. */
+  EMAIL_FROM: z
+    .string()
+    .trim()
+    .min(3)
+    .transform((v) => (v.includes('<') ? v : `PaySplit <${v}>`)),
 
   // KYC (Task 2)
   DOJAH_BASE_URL: z.url().default('https://sandbox.dojah.io'),
