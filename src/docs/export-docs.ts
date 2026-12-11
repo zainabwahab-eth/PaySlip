@@ -39,6 +39,7 @@ interface PostmanItem {
       variable?: { key: string; value: string }[];
     };
     body?: { raw?: string };
+    header?: { key: string; value: string; description?: string }[];
   };
   event?: { listen: string; script: { type: string; exec: string[] } }[];
 }
@@ -82,6 +83,7 @@ const ID_VARIABLES: [RegExp, string][] = [
   [/wallets(\/:id)?$/, 'walletId'],
   [/beneficiaries(\/:id)?$/, 'beneficiaryId'],
   [/split-rules(\/:id(\/(activate|pause|resume))?)?$/, 'ruleId'],
+  [/split\/(run|executions(\/:id)?)$/, 'executionId'],
 ];
 
 function visit(items: PostmanItem[], fn: (item: PostmanItem) => void): void {
@@ -176,6 +178,14 @@ function postProcess(collection: PostmanCollection): PostmanCollection {
         null,
         2,
       );
+    }
+    // Money POSTs get a fresh Idempotency-Key per send (Postman's {{$guid}});
+    // to see a replay, copy the key and send it again.
+    for (const h of item.request?.header ?? []) {
+      if (h.key.toLowerCase() === 'idempotency-key') h.value = '{{$guid}}';
+    }
+    if (path.endsWith('split/preview') && body) {
+      body.raw = JSON.stringify({ basis: 'UNALLOCATED' }, null, 2);
     }
     // Refresh and logout send the saved refresh token.
     if (/auth\/(refresh|logout)$/.test(path) && body) {

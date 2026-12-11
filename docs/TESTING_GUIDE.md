@@ -157,3 +157,28 @@ Task 4 is also tested **locally** (`npm run start:dev`, *PaySplit Local* environ
 
 Not testable yet: wallet balances and activity, beneficiary transfers and rule history stay empty until the split engine runs (Task 5).
 
+
+## Task 5: Split engine, transfers and reconciliation
+
+Task 5 is live on Cloud Run: pick the *PaySplit Production* environment (or *Local* with `npm run start:dev`). In production Cloud Scheduler runs the background tick every minute, so salary detection, the automatic split and transfer confirmation happen on their own. Locally, run `npm run jobs:tick` where the table says "wait".
+
+The requests are in the **Split** folder. `{{executionId}}` is saved automatically after `POST /split/run`. Amounts are **kobo**.
+
+**You need** a `TIER_2` customer (Task 2) with an active salary account, and from Task 4: two wallets (e.g. Rent and Savings) and one beneficiary (Sterling `232` / `0068687503`).
+
+| Step | Request | Expect |
+|---|---|---|
+| 1 | Create and activate three rules (`POST /split-rules`, then `…/activate` with `"confirm": true`): beneficiary FIXED `50317` priority 1, Rent wallet PERCENTAGE `1000` priority 2, Savings wallet FIXED `100000` priority 3 | Three `ACTIVE` rules. Use an odd amount for the beneficiary: the sandbox gateway refuses a transfer that repeats a recent one ("Duplicate request"), and every candidate pays the same sandbox account. |
+| 2 | `POST /split/run` | `422 nothing_to_split`: no salary yet. (`POST /split/preview` shows `canRunNow: false`, `runNowBlocker: nothing_to_split`.) |
+| 3 | Pay in a salary: `npm run sandbox:credit -- <your email> 300000` (₦3,000) | `Credited 300000 kobo …` (a real HePaid credit). The admin pay-in replaces this in Task 7. |
+| 4 | Wait about a minute (locally: `npm run jobs:tick`), then `GET /split/executions` | One `AUTO` execution: `salaryAmount 300000`, `totalToWallets 130000`, `totalToBeneficiaries 50317`, `remainingAmount 119683`, `status PENDING` while the transfer is with the bank. You also get "Salary received". |
+| 5 | `GET /split/executions/{{executionId}}` (copy the id from step 4) | Allocations in run order. Rent and Savings are `SUCCESSFUL` at once; the beneficiary is `PENDING` with a transfer (`status SUBMITTED`, `accountNumberMasked ******7503`). |
+| 6 | Wait (sandbox transfers take from a few seconds to a few minutes), then repeat step 5 | Transfer `SUCCEEDED`, allocation `SUCCESSFUL`, execution `SUCCESSFUL`. A "Your salary was split" email arrives. `GET /wallets/{{walletId}}` shows the money. |
+| 7 | `GET /split-rules/{{ruleId}}` | `history` lists the allocation. |
+| 8 | `POST /split/preview` with `{"basis": "LAST_SALARY"}` | The rules-screen header: `baseAmount 300000`, `totalAllocated 180317`, `remaining 119683`. With `{"basis": "UNALLOCATED"}`: what Run Now would do with the ₦1,196.83 left. |
+| 9 | `PATCH` the beneficiary rule to a new amount (e.g. `41129`, `"confirm": true`), then `POST /split/run` | `201`, a `MANUAL` execution on the unallocated ₦1,196.83. Savings (₦1,000) is `SKIPPED` with `INSUFFICIENT_FUNDS` and the `availableBefore` amount: never paid in part. |
+| 10 | Send step 9 again with the **same** `Idempotency-Key` (copy it from the Headers tab) | The same response with header `Idempotent-Replayed: true`; no second split. A new key splits what is left. |
+| 11 | Run Now as a `TIER_0`/`TIER_1` customer | `403 kyc_required`. |
+| 12 | Credit a second salary in the same month (step 3 with `10000`), wait, then `GET /split/executions` | Still one `AUTO` execution: one automatic split per pay cycle. The ₦100 stays unallocated for Run Now. |
+
+**Failures, live in the sandbox.** A beneficiary rule worth under ₦1 (e.g. PERCENTAGE `1` on a small balance) makes HePaid answer `validation_failed`. The transfer is `FAILED`, the money returns to the salary balance, and you get a "Transfer … failed" email. The end-to-end tests also produce `insufficient_balance` (they take money out of the HePaid wallet outside PaySplit first). A bank reversal can't be produced in the sandbox; it is covered by the same reconciliation code (see README).

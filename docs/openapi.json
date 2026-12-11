@@ -1511,6 +1511,405 @@
         ]
       }
     },
+    "/api/v1/split/preview": {
+      "post": {
+        "description": "Runs the split calculation without moving money. `basis: UNALLOCATED` (default) previews Run Now on your unallocated salary; `basis: LAST_SALARY` shows how your rules split your latest confirmed salary (the rules screen header: salary baseline, total allocated, unallocated). Rules run by priority (1 first, ties by creation); percentages are of the base, rounded down to the kobo; a rule that does not fit is skipped, never paid in part, and the next rule is tried. Amounts in kobo.",
+        "operationId": "SplitController_preview",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SplitPreviewRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SplitPreviewDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed (`validation_failed`) or malformed request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token (`unauthorized`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authenticated but not allowed (`forbidden`, `email_not_verified`, `kyc_required`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Preview what your active rules would do (moves nothing)",
+        "tags": [
+          "Split"
+        ]
+      }
+    },
+    "/api/v1/split/run": {
+      "post": {
+        "description": "Runs your active rules on the salary that is still unallocated (the percentage base is that amount). Needs TIER_2 and an `Idempotency-Key` header: repeating the request with the same key returns the first result and never splits twice. Wallet allocations settle at once; beneficiary transfers start as `PENDING` and settle when the bank confirms. `422 nothing_to_split` when nothing is unallocated, `422 no_active_rules` when no rule is active.",
+        "operationId": "SplitController_run",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Unique per operation (8-255 chars). Repeating a request with the same key returns the original response; the same key with a different body is refused (`idempotency_key_reused`).",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SplitExecutionDetailDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed (`validation_failed`) or malformed request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token (`unauthorized`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authenticated but not allowed (`forbidden`, `email_not_verified`, `kyc_required`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicts with existing state (`conflict` or a specific code).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Understood but cannot be carried out; see the specific `error.code`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Run Now: split your unallocated salary",
+        "tags": [
+          "Split"
+        ]
+      }
+    },
+    "/api/v1/split/executions": {
+      "get": {
+        "description": "Your splits, newest first: date, salary amount, totals to wallets and beneficiaries, what was left, and status (`PENDING` while transfers await the bank, then `SUCCESSFUL`, `PARTIALLY_COMPLETED` or `FAILED`).",
+        "operationId": "SplitController_list",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "example": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "example": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "PENDING",
+                "SUCCESSFUL",
+                "PARTIALLY_COMPLETED",
+                "FAILED"
+              ]
+            }
+          },
+          {
+            "name": "trigger",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "AUTO",
+                "MANUAL"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/SplitExecutionDto"
+                      }
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/PageMetaDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed (`validation_failed`) or malformed request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token (`unauthorized`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authenticated but not allowed (`forbidden`, `email_not_verified`, `kyc_required`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Split history",
+        "tags": [
+          "Split"
+        ]
+      }
+    },
+    "/api/v1/split/executions/{id}": {
+      "get": {
+        "description": "Each rule in run order with a snapshot of the rule as it was, the requested and actual amounts, status, skip reason, transaction reference and, for beneficiaries, the transfer (bank, masked account, status, fee).",
+        "operationId": "SplitController_detail",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SplitExecutionDetailDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed (`validation_failed`) or malformed request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token (`unauthorized`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authenticated but not allowed (`forbidden`, `email_not_verified`, `kyc_required`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found, or not yours (`not_found`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "One split, allocation by allocation",
+        "tags": [
+          "Split"
+        ]
+      }
+    },
     "/api/v1/wallets": {
       "post": {
         "description": "A wallet is a named portion of your salary account (Savings, Rent, …). It starts at ₦0 and receives money only through split rules. Amounts are integer kobo. Any verified email can create wallets (no KYC needed).",
@@ -3542,6 +3941,8 @@
               "rule_exists_for_destination",
               "rule_state_invalid",
               "confirmation_required",
+              "nothing_to_split",
+              "no_active_rules",
               "insufficient_funds"
             ],
             "example": "validation_failed"
@@ -4260,6 +4661,632 @@
         },
         "required": [
           "selfieImage"
+        ]
+      },
+      "AllocationDestinationDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "WALLET",
+              "BENEFICIARY"
+            ],
+            "example": "WALLET"
+          },
+          "id": {
+            "type": "string",
+            "example": "6a1f0c1e-9a8b-4c7d-8e6f-5a4b3c2d1e0f"
+          },
+          "name": {
+            "type": "string",
+            "example": "Rent"
+          }
+        },
+        "required": [
+          "type",
+          "id",
+          "name"
+        ]
+      },
+      "PreviewAllocationDto": {
+        "type": "object",
+        "properties": {
+          "ruleId": {
+            "type": "string",
+            "example": "0b8c5f7e-1a2b-4c3d-9e8f-7a6b5c4d3e2f"
+          },
+          "ruleName": {
+            "type": "string",
+            "example": "Rent 10%"
+          },
+          "destination": {
+            "$ref": "#/components/schemas/AllocationDestinationDto"
+          },
+          "method": {
+            "type": "string",
+            "enum": [
+              "FIXED",
+              "PERCENTAGE"
+            ],
+            "example": "PERCENTAGE"
+          },
+          "fixedAmount": {
+            "type": "number",
+            "example": null,
+            "nullable": true
+          },
+          "percentageBps": {
+            "type": "number",
+            "example": 1000,
+            "nullable": true
+          },
+          "priority": {
+            "type": "number",
+            "example": 2
+          },
+          "requestedAmount": {
+            "format": "int64",
+            "type": "integer",
+            "example": 6000000,
+            "description": "Kobo the rule asks for."
+          },
+          "amount": {
+            "format": "int64",
+            "type": "integer",
+            "example": 6000000,
+            "description": "Kobo that would be allocated (0 when skipped)."
+          },
+          "fee": {
+            "format": "int64",
+            "type": "integer",
+            "example": 0,
+            "description": "Estimated transfer fee reserved (beneficiaries only)."
+          },
+          "availableBefore": {
+            "format": "int64",
+            "type": "integer",
+            "example": 50000000,
+            "description": "Funds left when this rule is evaluated."
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "WILL_ALLOCATE",
+              "WILL_SKIP"
+            ],
+            "example": "WILL_ALLOCATE"
+          },
+          "skipReason": {
+            "type": "string",
+            "enum": [
+              "INSUFFICIENT_FUNDS",
+              "INELIGIBLE",
+              "LIMIT_EXCEEDED",
+              "DESTINATION_REMOVED",
+              "ZERO_AMOUNT"
+            ],
+            "nullable": true,
+            "example": null
+          }
+        },
+        "required": [
+          "ruleId",
+          "ruleName",
+          "destination",
+          "method",
+          "priority",
+          "requestedAmount",
+          "amount",
+          "fee",
+          "availableBefore",
+          "outcome"
+        ]
+      },
+      "SplitPreviewDto": {
+        "type": "object",
+        "properties": {
+          "basis": {
+            "type": "string",
+            "enum": [
+              "UNALLOCATED",
+              "LAST_SALARY"
+            ],
+            "example": "UNALLOCATED"
+          },
+          "currency": {
+            "type": "string",
+            "example": "NGN"
+          },
+          "baseAmount": {
+            "format": "int64",
+            "type": "integer",
+            "example": 60000000,
+            "description": "Percentage base in kobo."
+          },
+          "availableAmount": {
+            "format": "int64",
+            "type": "integer",
+            "example": 60000000,
+            "description": "Funds the rules draw from, in kobo."
+          },
+          "totalToWallets": {
+            "format": "int64",
+            "type": "integer",
+            "example": 26000000
+          },
+          "totalToBeneficiaries": {
+            "format": "int64",
+            "type": "integer",
+            "example": 15000000
+          },
+          "totalFees": {
+            "format": "int64",
+            "type": "integer",
+            "example": 0
+          },
+          "totalAllocated": {
+            "format": "int64",
+            "type": "integer",
+            "example": 41000000,
+            "description": "Wallets + beneficiaries + fees."
+          },
+          "remaining": {
+            "format": "int64",
+            "type": "integer",
+            "example": 19000000,
+            "description": "Stays unallocated in your salary balance."
+          },
+          "activeRules": {
+            "type": "number",
+            "example": 4,
+            "description": "Active rules evaluated."
+          },
+          "canRunNow": {
+            "type": "boolean",
+            "example": true,
+            "description": "Whether Run Now can run now: TIER_2, at least one active rule and unallocated funds."
+          },
+          "runNowBlocker": {
+            "type": "string",
+            "example": null,
+            "nullable": true,
+            "enum": [
+              "kyc_required",
+              "no_active_rules",
+              "nothing_to_split"
+            ],
+            "description": "Why Run Now cannot run, when it cannot."
+          },
+          "allocations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PreviewAllocationDto"
+            }
+          }
+        },
+        "required": [
+          "basis",
+          "currency",
+          "baseAmount",
+          "availableAmount",
+          "totalToWallets",
+          "totalToBeneficiaries",
+          "totalFees",
+          "totalAllocated",
+          "remaining",
+          "activeRules",
+          "canRunNow",
+          "allocations"
+        ]
+      },
+      "SplitPreviewRequestDto": {
+        "type": "object",
+        "properties": {
+          "basis": {
+            "type": "string",
+            "enum": [
+              "UNALLOCATED",
+              "LAST_SALARY"
+            ],
+            "default": "UNALLOCATED",
+            "description": "`UNALLOCATED` (default): what Run Now would do with your unallocated salary right now; the percentage base is the unallocated amount. `LAST_SALARY`: how your active rules split your most recent confirmed salary, as an automatic split would (for the rules screen header). Nothing moves either way."
+          }
+        }
+      },
+      "AllocationTransferDto": {
+        "type": "object",
+        "properties": {
+          "reference": {
+            "type": "string",
+            "example": "zw_trf_SE20261211K3F9Q2ZD_0b8c5f7e-…"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "QUEUED",
+              "SUBMITTED",
+              "SUCCEEDED",
+              "FAILED",
+              "REVERSED"
+            ],
+            "example": "SUCCEEDED"
+          },
+          "bankName": {
+            "type": "string",
+            "example": "Sterling bank"
+          },
+          "accountNumberMasked": {
+            "type": "string",
+            "example": "******7503"
+          },
+          "accountName": {
+            "type": "string",
+            "example": "DAMILARE SAMUEL OGUNNAIKE"
+          },
+          "fee": {
+            "type": "number",
+            "example": 0,
+            "nullable": true
+          },
+          "failureReason": {
+            "type": "string",
+            "example": null,
+            "nullable": true
+          }
+        },
+        "required": [
+          "reference",
+          "status",
+          "bankName",
+          "accountNumberMasked",
+          "accountName"
+        ]
+      },
+      "SplitAllocationDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "a1b2c3d4-…"
+          },
+          "position": {
+            "type": "number",
+            "example": 0,
+            "description": "Evaluation order in the run."
+          },
+          "ruleId": {
+            "type": "string",
+            "example": "0b8c5f7e-…"
+          },
+          "ruleName": {
+            "type": "string",
+            "example": "Mum monthly",
+            "description": "Rule name when the split ran."
+          },
+          "destination": {
+            "$ref": "#/components/schemas/AllocationDestinationDto"
+          },
+          "method": {
+            "type": "string",
+            "enum": [
+              "FIXED",
+              "PERCENTAGE"
+            ],
+            "example": "FIXED"
+          },
+          "fixedAmount": {
+            "type": "number",
+            "example": 10000000,
+            "nullable": true
+          },
+          "percentageBps": {
+            "type": "number",
+            "example": null,
+            "nullable": true
+          },
+          "priority": {
+            "type": "number",
+            "example": 1
+          },
+          "requestedAmount": {
+            "format": "int64",
+            "type": "integer",
+            "example": 10000000,
+            "description": "What the rule asked for, kobo."
+          },
+          "allocatedAmount": {
+            "format": "int64",
+            "type": "integer",
+            "example": 10000000,
+            "description": "What was allocated, kobo (0 when skipped)."
+          },
+          "availableBefore": {
+            "format": "int64",
+            "type": "integer",
+            "example": 60000000,
+            "description": "Funds left when the rule was evaluated, kobo."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "SUCCESSFUL",
+              "FAILED",
+              "SKIPPED",
+              "REVERSED"
+            ],
+            "example": "SUCCESSFUL"
+          },
+          "skipReason": {
+            "type": "string",
+            "enum": [
+              "INSUFFICIENT_FUNDS",
+              "INELIGIBLE",
+              "LIMIT_EXCEEDED",
+              "DESTINATION_REMOVED",
+              "ZERO_AMOUNT"
+            ],
+            "nullable": true,
+            "example": null
+          },
+          "reason": {
+            "type": "string",
+            "example": null,
+            "nullable": true,
+            "description": "Why it was skipped or failed, in words."
+          },
+          "transactionReference": {
+            "type": "string",
+            "example": "PS20261211K3F9Q2ZD",
+            "nullable": true,
+            "description": "Transaction reference (GET /transactions/:reference in Task 6)."
+          },
+          "transfer": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AllocationTransferDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "position",
+          "ruleId",
+          "ruleName",
+          "destination",
+          "method",
+          "priority",
+          "requestedAmount",
+          "allocatedAmount",
+          "availableBefore",
+          "status"
+        ]
+      },
+      "SplitExecutionDetailDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "5c2e9d1a-7b3f-4e6a-8c9d-0e1f2a3b4c5d"
+          },
+          "reference": {
+            "type": "string",
+            "example": "SE20261211K3F9Q2ZD"
+          },
+          "trigger": {
+            "type": "string",
+            "enum": [
+              "AUTO",
+              "MANUAL"
+            ],
+            "example": "AUTO"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "SUCCESSFUL",
+              "PARTIALLY_COMPLETED",
+              "FAILED"
+            ],
+            "example": "SUCCESSFUL"
+          },
+          "currency": {
+            "type": "string",
+            "example": "NGN"
+          },
+          "salaryAmount": {
+            "type": "number",
+            "example": 60000000,
+            "nullable": true,
+            "description": "The salary that triggered an automatic split (null for Run Now)."
+          },
+          "payCycle": {
+            "type": "string",
+            "example": "2026-12",
+            "nullable": true
+          },
+          "baseAmount": {
+            "format": "int64",
+            "type": "integer",
+            "example": 60000000,
+            "description": "Percentage base, kobo."
+          },
+          "availableAmount": {
+            "format": "int64",
+            "type": "integer",
+            "example": 60000000,
+            "description": "Funds available at the start, kobo."
+          },
+          "totalToWallets": {
+            "format": "int64",
+            "type": "integer",
+            "example": 26000000
+          },
+          "totalToBeneficiaries": {
+            "format": "int64",
+            "type": "integer",
+            "example": 15000000
+          },
+          "totalFees": {
+            "format": "int64",
+            "type": "integer",
+            "example": 0
+          },
+          "remainingAmount": {
+            "format": "int64",
+            "type": "integer",
+            "example": 19000000,
+            "description": "Left unallocated by this run, kobo."
+          },
+          "allocationCount": {
+            "type": "number",
+            "example": 4
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string",
+            "example": "2026-12-11T09:00:00.000Z"
+          },
+          "completedAt": {
+            "type": "object",
+            "example": "2026-12-11T09:00:03.000Z",
+            "nullable": true
+          },
+          "allocations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SplitAllocationDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "reference",
+          "trigger",
+          "status",
+          "currency",
+          "baseAmount",
+          "availableAmount",
+          "totalToWallets",
+          "totalToBeneficiaries",
+          "totalFees",
+          "remainingAmount",
+          "allocationCount",
+          "createdAt",
+          "allocations"
+        ]
+      },
+      "SplitExecutionDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "5c2e9d1a-7b3f-4e6a-8c9d-0e1f2a3b4c5d"
+          },
+          "reference": {
+            "type": "string",
+            "example": "SE20261211K3F9Q2ZD"
+          },
+          "trigger": {
+            "type": "string",
+            "enum": [
+              "AUTO",
+              "MANUAL"
+            ],
+            "example": "AUTO"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "SUCCESSFUL",
+              "PARTIALLY_COMPLETED",
+              "FAILED"
+            ],
+            "example": "SUCCESSFUL"
+          },
+          "currency": {
+            "type": "string",
+            "example": "NGN"
+          },
+          "salaryAmount": {
+            "type": "number",
+            "example": 60000000,
+            "nullable": true,
+            "description": "The salary that triggered an automatic split (null for Run Now)."
+          },
+          "payCycle": {
+            "type": "string",
+            "example": "2026-12",
+            "nullable": true
+          },
+          "baseAmount": {
+            "format": "int64",
+            "type": "integer",
+            "example": 60000000,
+            "description": "Percentage base, kobo."
+          },
+          "availableAmount": {
+            "format": "int64",
+            "type": "integer",
+            "example": 60000000,
+            "description": "Funds available at the start, kobo."
+          },
+          "totalToWallets": {
+            "format": "int64",
+            "type": "integer",
+            "example": 26000000
+          },
+          "totalToBeneficiaries": {
+            "format": "int64",
+            "type": "integer",
+            "example": 15000000
+          },
+          "totalFees": {
+            "format": "int64",
+            "type": "integer",
+            "example": 0
+          },
+          "remainingAmount": {
+            "format": "int64",
+            "type": "integer",
+            "example": 19000000,
+            "description": "Left unallocated by this run, kobo."
+          },
+          "allocationCount": {
+            "type": "number",
+            "example": 4
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string",
+            "example": "2026-12-11T09:00:00.000Z"
+          },
+          "completedAt": {
+            "type": "object",
+            "example": "2026-12-11T09:00:03.000Z",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "reference",
+          "trigger",
+          "status",
+          "currency",
+          "baseAmount",
+          "availableAmount",
+          "totalToWallets",
+          "totalToBeneficiaries",
+          "totalFees",
+          "remainingAmount",
+          "allocationCount",
+          "createdAt"
         ]
       },
       "LinkedRuleDto": {
@@ -5301,6 +6328,84 @@
           "priority"
         ]
       },
+      "RuleHistoryEntryDto": {
+        "type": "object",
+        "properties": {
+          "executionId": {
+            "type": "string",
+            "example": "5c2e9d1a-…"
+          },
+          "executionReference": {
+            "type": "string",
+            "example": "SE20261211K3F9Q2ZD"
+          },
+          "trigger": {
+            "type": "string",
+            "enum": [
+              "AUTO",
+              "MANUAL"
+            ],
+            "example": "AUTO"
+          },
+          "date": {
+            "format": "date-time",
+            "type": "string",
+            "example": "2026-12-11T09:00:00.000Z"
+          },
+          "requestedAmount": {
+            "format": "int64",
+            "type": "integer",
+            "example": 10000000
+          },
+          "allocatedAmount": {
+            "format": "int64",
+            "type": "integer",
+            "example": 10000000
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "SUCCESSFUL",
+              "FAILED",
+              "SKIPPED",
+              "REVERSED"
+            ],
+            "example": "SUCCESSFUL"
+          },
+          "skipReason": {
+            "type": "string",
+            "enum": [
+              "INSUFFICIENT_FUNDS",
+              "INELIGIBLE",
+              "LIMIT_EXCEEDED",
+              "DESTINATION_REMOVED",
+              "ZERO_AMOUNT"
+            ],
+            "nullable": true,
+            "example": null
+          },
+          "reason": {
+            "type": "string",
+            "example": null,
+            "nullable": true
+          },
+          "transactionReference": {
+            "type": "string",
+            "example": "PS20261211K3F9Q2ZD",
+            "nullable": true
+          }
+        },
+        "required": [
+          "executionId",
+          "executionReference",
+          "trigger",
+          "date",
+          "requestedAmount",
+          "allocatedAmount",
+          "status"
+        ]
+      },
       "SplitRuleDetailDto": {
         "type": "object",
         "properties": {
@@ -5394,11 +6499,10 @@
             "description": "Last modified."
           },
           "history": {
-            "example": [],
-            "description": "Past allocations made by this rule, newest first. Empty until a split has run with this rule.",
+            "description": "The 20 most recent allocations made by this rule, newest first. Empty until a split has run with it.",
             "type": "array",
             "items": {
-              "type": "object"
+              "$ref": "#/components/schemas/RuleHistoryEntryDto"
             }
           }
         },
