@@ -109,7 +109,36 @@ export class BeneficiariesService {
       }),
       this.prisma.beneficiary.count({ where }),
     ]);
-    return { items: rows.map((b) => this.toDto(b)), total };
+    const totals = await this.totalsSent(
+      userId,
+      rows.map((b) => b.id),
+    );
+    return {
+      items: rows.map((b) => this.toDto(b, new Date(), totals.get(b.id))),
+      total,
+    };
+  }
+
+  /** Successful transfers per beneficiary (kobo): "Total Allocated". */
+  private async totalsSent(
+    userId: string,
+    ids: string[],
+  ): Promise<Map<string, bigint>> {
+    if (ids.length === 0) return new Map();
+    const rows = await this.prisma.transaction.groupBy({
+      by: ['destinationId'],
+      where: {
+        userId,
+        type: 'BENEFICIARY_TRANSFER',
+        status: 'SUCCESSFUL',
+        destinationType: BENEFICIARY_PARTY,
+        destinationId: { in: ids },
+      },
+      _sum: { amount: true },
+    });
+    return new Map(
+      rows.map((r) => [r.destinationId ?? '', r._sum.amount ?? 0n]),
+    );
   }
 
   async detail(userId: string, id: string): Promise<BeneficiaryDetailDto> {
@@ -131,7 +160,7 @@ export class BeneficiariesService {
         take: 10,
       }),
     ]);
-    return Object.assign(this.toDto(b), {
+    return Object.assign(this.toDto(b, new Date(), sent._sum.amount ?? 0n), {
       totalSent: sent._sum.amount ?? 0n,
       recentTransfers: recent.map((t) => ({
         id: t.id,
@@ -223,7 +252,8 @@ export class BeneficiariesService {
       );
       return b;
     });
-    return this.toDto(updated);
+    const totals = await this.totalsSent(userId, [id]);
+    return this.toDto(updated, new Date(), totals.get(id));
   }
 
   /**
@@ -299,7 +329,11 @@ export class BeneficiariesService {
     return b;
   }
 
-  toDto(b: BeneficiaryWithRule, now = new Date()): BeneficiaryDto {
+  toDto(
+    b: BeneficiaryWithRule,
+    now = new Date(),
+    totalAllocated = 0n,
+  ): BeneficiaryDto {
     const rule = b.splitRules[0];
     const day = b.user.expectedSalaryDay;
     return {
@@ -312,6 +346,7 @@ export class BeneficiariesService {
       accountName: b.accountName,
       narration: b.narration,
       linkedRule: linkedRuleDto(rule),
+      totalAllocated,
       nextSplitDate:
         rule?.status === 'ACTIVE' && day
           ? nextExpectedSalaryDate(day, now)

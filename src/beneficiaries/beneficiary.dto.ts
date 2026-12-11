@@ -177,6 +177,12 @@ export class BeneficiaryDto {
   narration!: string | null;
   @ApiPropertyOptional({ type: LinkedRuleDto, nullable: true })
   linkedRule!: LinkedRuleDto | null;
+  @ApiProperty({
+    example: 161000000,
+    description:
+      '"Total Allocated" ("Cumulative Salary Split"): kobo of successful transfers to this beneficiary.',
+  })
+  totalAllocated!: bigint;
   @ApiPropertyOptional({
     example: '2026-12-25',
     nullable: true,
