@@ -2,17 +2,21 @@ import { HttpStatus, Injectable } from '@nestjs/common';
 import type { SplitRule, Wallet } from '../generated/prisma/client.js';
 import { AppException } from '../common/errors/app.exception.js';
 import { ErrorCode } from '../common/errors/error-codes.js';
+import { InsufficientBalanceError } from '../ledger/ledger-rules.js';
 import { LedgerService } from '../ledger/ledger.service.js';
+import { TransactionsService } from '../transactions/transactions.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { AuditAction, AuditService } from '../audit/audit.service.js';
 import type { RequestMeta } from '../common/request-meta.js';
 import type {
   CreateWalletDto,
   LinkedRuleDto,
+  MoveToSalaryDto,
   UpdateWalletDto,
   WalletActivityDto,
   WalletDetailDto,
   WalletDto,
+  WalletMoveDto,
 } from './wallet.dto.js';
 import { targetProgressPercent, targetRemaining } from './wallet-rules.js';
 
@@ -52,6 +56,7 @@ export class WalletsService {
     private readonly prisma: PrismaService,
     private readonly ledger: LedgerService,
     private readonly audit: AuditService,
+    private readonly transactions: TransactionsService,
   ) {}
 
   private readonly include = {
@@ -280,6 +285,93 @@ export class WalletsService {
         );
       }
     });
+  }
+
+  /**
+   * Moves money from a wallet back to the unallocated salary balance. Both
+   * are ledger accounts on the user's one salary account at the provider, so
+   * nothing is sent to the bank: one posting, USER_WALLET -> USER_SALARY, in
+   * one database transaction. The wallet's ledger account is locked first,
+   * and the ledger refuses to take it below zero.
+   */
+  async moveToSalary(
+    userId: string,
+    id: string,
+    dto: MoveToSalaryDto,
+    meta: RequestMeta,
+  ): Promise<WalletMoveDto> {
+    const amount = BigInt(dto.amount);
+    try {
+      return await this.prisma.$transaction(async (tx) => {
+        const walletAccount = await this.ledger.userWallet(tx, userId, id);
+        await tx.$queryRaw`SELECT id FROM "LedgerAccount" WHERE id = ${walletAccount.id}::uuid FOR UPDATE`;
+        // Re-read under the lock: an archive running now waits for us, or we see it.
+        const wallet = await tx.wallet.findFirst({
+          where: { id, userId, status: 'ACTIVE' },
+        });
+        if (!wallet) throw AppException.notFound('Wallet');
+        const [salary, salaryAccount] = await Promise.all([
+          this.ledger.userSalary(tx, userId),
+          tx.salaryAccount.findUnique({ where: { userId } }),
+        ]);
+        const txn = await this.transactions.create(tx, {
+          userId,
+          type: 'WALLET_TO_SALARY',
+          status: 'SUCCESSFUL',
+          amount,
+          description: dto.note?.trim() || `Moved from ${wallet.name}`,
+          sourceType: WALLET_PARTY,
+          sourceId: id,
+          destinationType: 'SALARY_ACCOUNT',
+          destinationId: salaryAccount?.id,
+          completedAt: new Date(),
+        });
+        await this.ledger.post(tx, {
+          kind: 'WALLET_TO_SALARY',
+          transactionId: txn.id,
+          description: `Move ${txn.reference} from wallet to salary`,
+          entries: [
+            { accountId: walletAccount.id, amount: -amount },
+            { accountId: salary.id, amount },
+          ],
+        });
+        await this.audit.record(
+          {
+            action: AuditAction.WALLET_MOVED_TO_SALARY,
+            actorId: userId,
+            actorRole: 'USER',
+            targetType: 'Wallet',
+            targetId: id,
+            meta,
+            metadata: { amount: amount.toString(), reference: txn.reference },
+          },
+          tx,
+        );
+        const balances = await tx.ledgerAccount.findMany({
+          where: { id: { in: [walletAccount.id, salary.id] } },
+          select: { id: true, balance: true },
+        });
+        const balanceOf = (accountId: string) =>
+          balances.find((b) => b.id === accountId)?.balance ?? 0n;
+        return {
+          reference: txn.reference,
+          amount,
+          walletBalance: balanceOf(walletAccount.id),
+          salaryBalance: balanceOf(salary.id),
+          createdAt: txn.createdAt,
+        };
+      });
+    } catch (err) {
+      if (err instanceof InsufficientBalanceError) {
+        throw new AppException(
+          ErrorCode.INSUFFICIENT_FUNDS,
+          'This wallet does not hold that much.',
+          HttpStatus.UNPROCESSABLE_ENTITY,
+          { available: err.available, requested: err.requested },
+        );
+      }
+      throw err;
+    }
   }
 
   /** The caller's wallet, or 404 (also for other users' wallets). */

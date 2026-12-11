@@ -279,3 +279,43 @@ export class WalletDetailDto extends WalletDto {
   })
   recentActivity!: WalletActivityDto[];
 }
+
+export class MoveToSalaryDto {
+  @ApiProperty({
+    example: 2500000,
+    description: 'Kobo to move from the wallet back to the salary balance.',
+    minimum: 1,
+  })
+  @IsInt()
+  @Min(1)
+  @Max(MAX_KOBO)
+  amount!: number;
+
+  @ApiPropertyOptional({ example: 'School fees', maxLength: 100 })
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  note?: string;
+}
+
+export class WalletMoveDto {
+  @ApiProperty({
+    example: 'PS20261211K3F9Q2ZD',
+    description: 'The new transaction (type WALLET_TO_SALARY).',
+  })
+  reference!: string;
+  @ApiProperty({ example: 2500000 })
+  amount!: bigint;
+  @ApiProperty({
+    example: 9500000,
+    description: 'Wallet balance after the move.',
+  })
+  walletBalance!: bigint;
+  @ApiProperty({
+    example: 32500000,
+    description: 'Unallocated salary balance after the move.',
+  })
+  salaryBalance!: bigint;
+  @ApiProperty({ example: '2026-12-11T10:00:00.000Z' })
+  createdAt!: Date;
+}

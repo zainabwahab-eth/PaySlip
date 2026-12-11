@@ -32,6 +32,7 @@ export const AuditAction = {
   SPLIT_RULE_RESUMED: 'split_rule.resumed',
   SPLIT_RULE_DELETED: 'split_rule.deleted',
   WALLET_ARCHIVED: 'wallet.archived',
+  WALLET_MOVED_TO_SALARY: 'wallet.moved_to_salary',
   BENEFICIARY_CREATED: 'beneficiary.created',
   BENEFICIARY_UPDATED: 'beneficiary.updated',
   BENEFICIARY_DELETED: 'beneficiary.deleted',

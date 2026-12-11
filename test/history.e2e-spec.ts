@@ -1,4 +1,4 @@
-import { randomBytes } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
@@ -598,4 +598,47 @@ describe('Transactions, receipts, statements, dashboard and preferences (e2e, li
     },
     SETTLE_MS + 60_000,
   );
+  it('moves money from a wallet back to the salary balance, once per key', async () => {
+    const before = await ledger();
+    const tooMuch = await as(ada)
+      .post(`/wallets/${ids.rent}/move-to-salary`, { amount: n(RENT + 1n) })
+      .set('Idempotency-Key', randomUUID());
+    expect(tooMuch.status).toBe(422);
+    expect(tooMuch.body.error).toMatchObject({
+      code: 'insufficient_funds',
+      details: { available: n(before.rent) },
+    });
+
+    const key = randomUUID();
+    const move = () =>
+      as(ada)
+        .post(`/wallets/${ids.rent}/move-to-salary`, {
+          amount: 5_000,
+          note: 'School fees',
+        })
+        .set('Idempotency-Key', key);
+    const first = await move();
+    expect(first.status).toBe(200);
+    expect(first.body.data).toMatchObject({
+      amount: 5_000,
+      walletBalance: n(before.rent - 5_000n),
+      salaryBalance: n(before.salary + 5_000n),
+    });
+    const again = await move();
+    expect(again.headers['idempotent-replayed']).toBe('true');
+    expect(again.body.data.reference).toBe(first.body.data.reference);
+
+    const after = await ledger();
+    expect(after.rent).toBe(before.rent - 5_000n);
+    expect(after.salary).toBe(before.salary + 5_000n);
+    const list = await as(ada).get('/transactions?type=WALLET_TO_SALARY');
+    expect(list.body.meta.total).toBe(1);
+    expect(list.body.data[0]).toMatchObject({
+      description: 'School fees',
+      status: 'SUCCESSFUL',
+    });
+    const dash = await as(ada).get('/dashboard');
+    expect(dash.body.data.thisMonth.fromWallets).toBe(5_000);
+    await expectStatementReconciles(ids.rent);
+  });
 });
