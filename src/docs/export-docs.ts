@@ -1,0 +1,164 @@
+/**
+ * Writes docs/openapi.json and regenerates the Postman collection and
+ * environments from it. Run with `npm run docs:export` (it builds first,
+ * because Nest's dependency injection needs the compiled decorator metadata).
+ *
+ * The app is created but never listens, and the database is never contacted.
+ */
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { join } from 'node:path';
+import { NestFactory } from '@nestjs/core';
+import type { NestExpressApplication } from '@nestjs/platform-express';
+import { AppModule } from '../app.module.js';
+import { buildOpenApiDocument, setupApp } from '../setup-app.js';
+
+const require = createRequire(import.meta.url);
+const Converter = require('openapi-to-postmanv2') as {
+  convert: (
+    input: { type: 'json'; data: unknown },
+    options: Record<string, unknown>,
+    cb: (err: Error | null, result: ConversionResult) => void,
+  ) => void;
+};
+
+interface ConversionResult {
+  result: boolean;
+  reason?: string;
+  output: { type: string; data: PostmanCollection }[];
+}
+
+interface PostmanItem {
+  name: string;
+  item?: PostmanItem[];
+  request?: { url?: { raw?: string; path?: string[] } };
+  event?: { listen: string; script: { type: string; exec: string[] } }[];
+}
+
+interface PostmanCollection {
+  info: Record<string, unknown>;
+  item: PostmanItem[];
+  variable?: { key: string; value: string; type?: string }[];
+  auth?: unknown;
+}
+
+/** Public URL of the Cloud Run service; used for the production environment file. */
+const PRODUCTION_BASE_URL =
+  process.env.PRODUCTION_BASE_URL ??
+  'https://paysplit-api-REPLACE_ME.europe-west1.run.app';
+const LOCAL_BASE_URL = 'http://localhost:8080';
+
+const ROOT = process.cwd();
+const DOCS_DIR = join(ROOT, 'docs');
+const POSTMAN_DIR = join(DOCS_DIR, 'postman');
+
+/** Saves tokens from sign-in / refresh responses into collection variables. */
+const SAVE_TOKENS_SCRIPT = [
+  'const body = pm.response.json();',
+  'if (body && body.success && body.data) {',
+  '  if (body.data.accessToken) pm.collectionVariables.set("accessToken", body.data.accessToken);',
+  '  if (body.data.refreshToken) pm.collectionVariables.set("refreshToken", body.data.refreshToken);',
+  '}',
+];
+
+function visit(items: PostmanItem[], fn: (item: PostmanItem) => void): void {
+  for (const item of items) {
+    fn(item);
+    if (item.item) visit(item.item, fn);
+  }
+}
+
+function postProcess(collection: PostmanCollection): PostmanCollection {
+  collection.info.name = 'PaySplit API';
+  collection.info.description =
+    'Generated from docs/openapi.json. Set `baseUrl` (or pick an environment), ' +
+    'sign in, and `accessToken` / `refreshToken` are saved automatically.';
+  collection.variable = [
+    { key: 'baseUrl', value: LOCAL_BASE_URL, type: 'string' },
+    { key: 'accessToken', value: '', type: 'string' },
+    { key: 'refreshToken', value: '', type: 'string' },
+  ];
+  collection.auth = {
+    type: 'bearer',
+    bearer: [{ key: 'token', value: '{{accessToken}}', type: 'string' }],
+  };
+
+  visit(collection.item, (item) => {
+    const path = item.request?.url?.path?.join('/') ?? '';
+    // Also matches admin/auth/signin.
+    if (/auth\/(signin|refresh)$/.test(path)) {
+      item.event = [
+        ...(item.event ?? []).filter((e) => e.listen !== 'test'),
+        { listen: 'test', script: { type: 'text/javascript', exec: SAVE_TOKENS_SCRIPT } },
+      ];
+    }
+  });
+  return collection;
+}
+
+function environment(name: string, baseUrl: string) {
+  return {
+    name: `PaySplit ${name}`,
+    values: [
+      { key: 'baseUrl', value: baseUrl, type: 'default', enabled: true },
+      { key: 'accessToken', value: '', type: 'secret', enabled: true },
+      { key: 'refreshToken', value: '', type: 'secret', enabled: true },
+    ],
+    _postman_variable_scope: 'environment',
+  };
+}
+
+function convert(spec: unknown): Promise<PostmanCollection> {
+  return new Promise((resolve, reject) => {
+    Converter.convert(
+      { type: 'json', data: spec },
+      {
+        folderStrategy: 'Tags',
+        requestParametersResolution: 'Example',
+        exampleParametersResolution: 'Example',
+        includeAuthInfoInExample: false,
+      },
+      (err, result) => {
+        if (err) return reject(err);
+        if (!result.result) return reject(new Error(result.reason));
+        resolve(result.output[0].data);
+      },
+    );
+  });
+}
+
+function writeJson(path: string, value: unknown): void {
+  writeFileSync(path, `${JSON.stringify(value, null, 2)}\n`);
+  console.log(`wrote ${path.replace(`${ROOT}/`, '')}`);
+}
+
+async function main(): Promise<void> {
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, {
+    logger: ['error', 'warn'],
+  });
+  setupApp(app);
+  const document = buildOpenApiDocument(app);
+  // Postman resolves {{baseUrl}}; the spec keeps real servers for Swagger UI.
+  document.servers = [
+    { url: PRODUCTION_BASE_URL, description: 'Production (Cloud Run)' },
+    { url: LOCAL_BASE_URL, description: 'Local' },
+  ];
+  await app.close();
+
+  mkdirSync(POSTMAN_DIR, { recursive: true });
+  writeJson(join(DOCS_DIR, 'openapi.json'), document);
+
+  const forPostman = { ...document, servers: [{ url: '{{baseUrl}}' }] };
+  const collection = postProcess(await convert(forPostman));
+  writeJson(join(POSTMAN_DIR, 'PaySplit.postman_collection.json'), collection);
+  writeJson(
+    join(POSTMAN_DIR, 'PaySplit.local.postman_environment.json'),
+    environment('Local', LOCAL_BASE_URL),
+  );
+  writeJson(
+    join(POSTMAN_DIR, 'PaySplit.production.postman_environment.json'),
+    environment('Production', PRODUCTION_BASE_URL),
+  );
+}
+
+await main();
