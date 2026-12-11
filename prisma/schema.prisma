@@ -64,6 +64,7 @@ model User {
   verificationCodes      VerificationCode[]
   refreshTokens          RefreshToken[]
   notifications          Notification[]
+  inboxNotifications     InboxNotification[]
   notificationPreference NotificationPreference?
   kycVerification        KycVerification?
   salaryAccount          SalaryAccount?
@@ -231,6 +232,27 @@ model Notification {
 
   @@index([userId, createdAt])
   @@index([status])
+}
+
+/// The in-app notification feed. Written for account events whether or not
+/// the matching email is turned off; the email record stays in Notification.
+model InboxNotification {
+  id         String    @id @default(uuid()) @db.Uuid
+  userId     String    @db.Uuid
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type       String
+  title      String
+  body       String
+  /// What the app opens on tap: TRANSACTION (a reference) or SPLIT_EXECUTION (an id).
+  targetType String?
+  targetId   String?
+  /// Same key as the email, so one event is one feed item.
+  dedupeKey  String    @unique
+  readAt     DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@index([userId, createdAt])
+  @@index([userId, readAt])
 }
 
 enum IdType {
