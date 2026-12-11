@@ -63,12 +63,19 @@ const ROOT = process.cwd();
 const DOCS_DIR = join(ROOT, 'docs');
 const POSTMAN_DIR = join(DOCS_DIR, 'postman');
 
-/** Saves tokens from sign-in / refresh responses into collection variables. */
+/**
+ * Saves tokens from sign-in / refresh responses. Written to the collection
+ * and, when one is selected, to the environment too: an environment variable
+ * takes precedence in Postman, so an empty one would hide the saved token.
+ */
 const SAVE_TOKENS_SCRIPT = [
   'const body = pm.response.json();',
   'if (body && body.success && body.data) {',
-  '  if (body.data.accessToken) pm.collectionVariables.set("accessToken", body.data.accessToken);',
-  '  if (body.data.refreshToken) pm.collectionVariables.set("refreshToken", body.data.refreshToken);',
+  '  for (const key of ["accessToken", "refreshToken"]) {',
+  '    if (!body.data[key]) continue;',
+  '    pm.collectionVariables.set(key, body.data[key]);',
+  '    if (pm.environment.name) pm.environment.set(key, body.data[key]);',
+  '  }',
   '}',
 ];
 
