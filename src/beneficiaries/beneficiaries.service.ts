@@ -53,7 +53,10 @@ export class BeneficiariesService {
       const b = await tx.beneficiary.create({
         data: {
           userId,
-          name: dto.name,
+          // Without a label, the bank's account name (cut to the label limit).
+          name:
+            dto.name ??
+            (account.accountName.trim().slice(0, 60) || 'Beneficiary'),
           category: dto.category,
           bankCode: account.bankCode,
           bankName: account.bankName,

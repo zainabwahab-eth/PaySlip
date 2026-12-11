@@ -74,16 +74,18 @@ export class ResolvedAccountDto {
 }
 
 export class CreateBeneficiaryDto extends ResolveAccountDto {
-  @ApiProperty({
+  @ApiPropertyOptional({
     example: 'Mum',
     minLength: 1,
     maxLength: 60,
-    description: 'Your label for this person.',
+    description:
+      'Your label for this person. Optional: defaults to the account name the bank returns.',
   })
+  @IsOptional()
   @Transform(trim)
   @IsString()
   @Length(1, 60)
-  name!: string;
+  name?: string;
 
   @ApiProperty({ enum: BeneficiaryCategory, example: 'FAMILY' })
   @IsEnum(BeneficiaryCategory)
