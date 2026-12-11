@@ -4,6 +4,7 @@ import type { Job } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import {
   backoffMs,
+  IDEMPOTENCY_RETENTION_MS,
   JOB_RETENTION_MS,
   STALE_LOCK_MS,
   TICK_BUDGET_MS,
@@ -117,6 +118,11 @@ export class JobsService {
       where: {
         status: { in: ['SUCCEEDED', 'FAILED'] },
         completedAt: { lt: new Date(now.getTime() - JOB_RETENTION_MS) },
+      },
+    });
+    await this.prisma.idempotencyRecord.deleteMany({
+      where: {
+        createdAt: { lt: new Date(now.getTime() - IDEMPOTENCY_RETENTION_MS) },
       },
     });
 

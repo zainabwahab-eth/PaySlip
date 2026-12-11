@@ -31,6 +31,7 @@ describe('Admin: customers, salary transactions and test pay-ins (e2e, live sand
   const admin = { id: '', token: '' };
   let rentId = '';
   let payinId = '';
+  let firstKey = '';
 
   const server = () => app.getHttpServer();
   const nextIp = () => `10.57.${Math.floor(++ip / 250)}.${(ip % 250) + 1}`;
@@ -258,6 +259,7 @@ describe('Admin: customers, salary transactions and test pay-ins (e2e, live sand
     });
 
     const key = randomUUID();
+    firstKey = key;
     const created = await as(admin).post(
       '/admin/payins',
       { userId: ada.id, amount: SALARY },
@@ -375,6 +377,42 @@ describe('Admin: customers, salary transactions and test pay-ins (e2e, live sand
     expect(list.body.meta.total).toBe(2);
     expect(list.body.data[0].id).toBe(created.body.data.id); // newest first
   }, 300_000);
+
+  it('idempotency records expire after 7 days; an old key still never credits twice', async () => {
+    const old = await prisma.idempotencyRecord.findUniqueOrThrow({
+      where: { userId_key: { userId: admin.id, key: firstKey } },
+    });
+    await prisma.idempotencyRecord.update({
+      where: { id: old.id },
+      data: { createdAt: new Date(Date.now() - 8 * 24 * 60 * 60_000) },
+    });
+    const recent = await prisma.idempotencyRecord.count({
+      where: { userId: admin.id },
+    });
+    expect(recent).toBeGreaterThanOrEqual(2);
+
+    await tick();
+    expect(
+      await prisma.idempotencyRecord.findUnique({ where: { id: old.id } }),
+    ).toBeNull();
+    expect(
+      await prisma.idempotencyRecord.count({ where: { userId: admin.id } }),
+    ).toBe(recent - 1);
+
+    // The record is gone, but the pay-in run is unique per (admin, key):
+    // the same pay-in comes back and nothing is sent to HePaid again.
+    const again = await as(admin).post(
+      '/admin/payins',
+      { userId: ada.id, amount: SALARY },
+      firstKey,
+    );
+    expect(again.status).toBe(201);
+    expect(again.body.data.id).toBe(payinId);
+    expect(again.headers['idempotent-replayed']).toBeUndefined();
+    expect(
+      await prisma.adminPayinRun.count({ where: { userId: ada.id } }),
+    ).toBe(2);
+  }, 120_000);
 
   it('reconciliation: the ledger equals the real HePaid wallet after the pay-ins', async () => {
     const res = await as(admin).get(`/admin/reconciliation?userId=${ada.id}`);

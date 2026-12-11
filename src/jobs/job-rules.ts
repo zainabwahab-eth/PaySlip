@@ -11,3 +11,12 @@ export const TICK_BUDGET_MS = 45_000;
 
 /** Finished jobs are deleted after a week. */
 export const JOB_RETENTION_MS = 7 * 24 * 60 * 60_000;
+
+/**
+ * Idempotency-Key records are kept 7 days, then pruned: a client retry
+ * comes within minutes, and after a week the same key is treated as a new
+ * request. Money stays protected beyond that by the permanent unique keys
+ * (one admin pay-in per admin and key, one transfer per HePaid reference,
+ * one automatic split per salary and pay cycle).
+ */
+export const IDEMPOTENCY_RETENTION_MS = 7 * 24 * 60 * 60_000;
