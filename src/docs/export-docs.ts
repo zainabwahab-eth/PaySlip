@@ -100,12 +100,16 @@ const ID_VARIABLES: [RegExp, string][] = [
 const LIST_SAVES: [RegExp, string][] = [
   [/api\/v1\/admin\/users$/, 'customerId'],
   [/api\/v1\/admin\/salary-transactions$/, 'salaryPaymentId'],
+  [/api\/v1\/notifications$/, 'notificationId'],
+  [/api\/v1\/me\/sessions$/, 'sessionId'],
 ];
 /** Detail requests whose `:id` is one of the saved ids. */
 const DETAIL_IDS: [RegExp, string][] = [
   [/admin\/users\/:id$/, 'customerId'],
   [/admin\/salary-transactions\/:id$/, 'salaryPaymentId'],
   [/admin\/executions\/:id$/, 'executionId'],
+  [/notifications\/:id\/read$/, 'notificationId'],
+  [/me\/sessions\/:id$/, 'sessionId'],
 ];
 
 function visit(items: PostmanItem[], fn: (item: PostmanItem) => void): void {
@@ -142,8 +146,9 @@ function postProcess(collection: PostmanCollection): PostmanCollection {
       if (item.request.auth?.type === 'bearer') delete item.request.auth;
       else if (!item.request.auth) item.request.auth = { type: 'noauth' };
     }
-    // Also matches admin/auth/signin. verify-email starts a session too.
-    if (/auth\/(signin|refresh|verify-email)$/.test(path)) {
+    // Also matches admin/auth/signin. verify-email starts a session too, and a
+    // password change returns new tokens for this device.
+    if (/(auth\/(signin|refresh|verify-email)|me\/password)$/.test(path)) {
       item.event = [
         ...(item.event ?? []).filter((e) => e.listen !== 'test'),
         {
@@ -205,6 +210,12 @@ function postProcess(collection: PostmanCollection): PostmanCollection {
     // requests; pay-in requests use the saved customer.
     const listVariable = LIST_SAVES.find(([re]) => re.test(path))?.[1];
     if (listVariable && item.request?.method === 'GET') {
+      // For devices, prefer another device so "Sign a device out" does not
+      // end the Postman session itself.
+      const pick =
+        listVariable === 'sessionId'
+          ? 'body.data.find((s) => !s.current) || body.data[0]'
+          : 'body.data[0]';
       item.event = [
         ...(item.event ?? []).filter((e) => e.listen !== 'test'),
         {
@@ -213,7 +224,7 @@ function postProcess(collection: PostmanCollection): PostmanCollection {
             type: 'text/javascript',
             exec: [
               'const body = pm.response.json();',
-              `if (body && body.success && body.data && body.data[0]) pm.collectionVariables.set("${listVariable}", body.data[0].id);`,
+              `if (body && body.success && body.data && body.data[0]) pm.collectionVariables.set("${listVariable}", (${pick}).id);`,
             ],
           },
         },
