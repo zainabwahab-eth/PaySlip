@@ -135,8 +135,20 @@ The service runs in an existing GCP project; every resource is prefixed `payspli
 |---|---|
 | Cloud Run service | `paysplit-api` (europe-west1, min 0, max 1 instance) |
 | Service account | `paysplit-run-sa` (can read only the two secrets below) |
-| Secrets | `paysplit-database-url`, `paysplit-hepaid-secret-key` |
+| Secrets | `paysplit-database-url`, `paysplit-hepaid-secret-key`, `paysplit-jwt-access-secret`, `paysplit-resend-api-key`, `paysplit-field-encryption-key`, `paysplit-dojah-secret-key`, `paysplit-cron-secret` |
 | Image repository | Artifact Registry `paysplit-images` (europe-west1) |
+| Cloud Scheduler job | `paysplit-cron-tick` (europe-west1, every minute): `POST /api/v1/internal/cron/tick` with the `X-Cron-Secret` header |
+
+Background jobs: Cloud Run gives the app CPU only during a request, so Cloud Scheduler calls the tick every minute (salary polling, automatic splits, transfer sending and reconciliation):
+
+```bash
+gcloud services enable cloudscheduler.googleapis.com --project $PROJECT
+SECRET="$(gcloud secrets versions access latest --secret paysplit-cron-secret --project $PROJECT)"
+gcloud scheduler jobs create http paysplit-cron-tick --project $PROJECT --location europe-west1 \
+  --schedule "* * * * *" --time-zone Africa/Lagos --http-method POST --attempt-deadline 90s \
+  --uri "https://<service-url>/api/v1/internal/cron/tick" \
+  --headers "X-Cron-Secret=${SECRET},Content-Type=application/json" --message-body "{}"
+```
 
 One-time setup:
 
