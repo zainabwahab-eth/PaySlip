@@ -376,6 +376,28 @@ describe('Admin: customers, salary transactions and test pay-ins (e2e, live sand
     expect(list.body.data[0].id).toBe(created.body.data.id); // newest first
   }, 300_000);
 
+  it('reconciliation: the ledger equals the real HePaid wallet after the pay-ins', async () => {
+    const res = await as(admin).get(`/admin/reconciliation?userId=${ada.id}`);
+    expect(res.status).toBe(200);
+    const r = res.body.data;
+    expect(r.ledger).toMatchObject({
+      unbalancedPostings: 0,
+      cachedBalanceDrift: 0,
+      clearingMatchesCustomers: true,
+    });
+    expect(r.accounts).toHaveLength(1);
+    expect(r.accounts[0]).toMatchObject({
+      userId: ada.id,
+      ledgerTotal: SALARY + SECOND,
+      hepaidTotal: SALARY + SECOND,
+      difference: 0,
+      status: 'MATCH',
+    });
+    expect(r.provider.hepaidTotal).toBeNull(); // one customer only
+    const customer = await as(ada).get('/admin/reconciliation');
+    expect(customer.status).toBe(403);
+  }, 60_000);
+
   it('an admin updates their own profile', async () => {
     const bad = await as(admin).patch('/admin/me', { phone: '12345' });
     expect(bad.status).toBe(400);

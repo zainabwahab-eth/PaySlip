@@ -21,6 +21,11 @@ import { SplitExecutionDetailDto } from '../split-engine/split.dto.js';
 import { UserDto } from '../users/user.dto.js';
 import { AdminProfileService } from './admin-profile.service.js';
 import { AdminUsersService } from './admin-users.service.js';
+import { ReconciliationService } from './reconciliation.service.js';
+import {
+  ReconciliationDto,
+  ReconciliationQueryDto,
+} from './reconciliation.dto.js';
 import {
   AdminOverviewDto,
   AdminUserDetailDto,
@@ -42,7 +47,24 @@ export class AdminController {
   constructor(
     private readonly users: AdminUsersService,
     private readonly profile: AdminProfileService,
+    private readonly reconciliation: ReconciliationService,
   ) {}
+
+  @Get('reconciliation')
+  @ApiOperation({
+    summary: 'Reconcile the ledger with HePaid (read-only)',
+    description:
+      'Checks that every posting sums to 0, that cached balances equal their entries, and that customer balances ' +
+      'equal −PROVIDER_CLEARING. Then, for each active salary account, compares the ledger (salary + wallets + ' +
+      'held for transfers) with the real HePaid wallet balance (available + in transit, read by our own wallet ' +
+      'reference), and the sum of those wallets with −PROVIDER_CLEARING. `IN_FLIGHT` differences are explained by ' +
+      'transfers the bank has not settled yet. Nothing is corrected automatically. Amounts in kobo.',
+  })
+  @ApiOkEnvelope(ReconciliationDto)
+  @ApiErrorResponses(400, 401, 403)
+  reconcile(@Query() q: ReconciliationQueryDto): Promise<ReconciliationDto> {
+    return this.reconciliation.run(q.userId);
+  }
 
   @Patch('me')
   @ApiOperation({
