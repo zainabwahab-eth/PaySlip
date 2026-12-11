@@ -23,6 +23,9 @@ import { SalaryAccountModule } from './salary-account/salary-account.module.js';
 import { SalaryIntakeModule } from './salary-intake/salary-intake.module.js';
 import { TransactionsModule } from './transactions/transactions.module.js';
 import { UsersModule } from './users/users.module.js';
+import { WalletsModule } from './wallets/wallets.module.js';
+import { BeneficiariesModule } from './beneficiaries/beneficiaries.module.js';
+import { SplitRulesModule } from './split-rules/split-rules.module.js';
 
 @Module({
   imports: [
@@ -48,6 +51,9 @@ import { UsersModule } from './users/users.module.js';
     TransactionsModule,
     JobsModule,
     SalaryIntakeModule,
+    WalletsModule,
+    BeneficiariesModule,
+    SplitRulesModule,
   ],
   controllers: [HealthController],
   providers: [
