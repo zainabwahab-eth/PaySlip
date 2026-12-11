@@ -9,16 +9,24 @@ export class UserDto {
   @ApiProperty({ example: 'ada.obi@example.com' }) email!: string;
   @ApiProperty({ enum: UserRole, example: 'USER' }) role!: UserRole;
   @ApiProperty({ example: true }) emailVerified!: boolean;
-  @ApiPropertyOptional({ example: 'NG', nullable: true, type: String }) country!: string | null;
-  @ApiPropertyOptional({ example: '+2348031234567', nullable: true, type: String }) phone!: string | null;
+  @ApiPropertyOptional({ example: 'NG', nullable: true, type: String })
+  country!: string | null;
+  @ApiPropertyOptional({
+    example: '+2348031234567',
+    nullable: true,
+    type: String,
+  })
+  phone!: string | null;
   @ApiPropertyOptional({
     example: 25,
     nullable: true,
     type: Number,
-    description: 'Expected salary day of month (1-31). Display only; never triggers a split.',
+    description:
+      'Expected salary day of month (1-31). Display only; never triggers a split.',
   })
   expectedSalaryDay!: number | null;
-  @ApiProperty({ enum: KycStatus, example: 'NOT_STARTED' }) kycStatus!: KycStatus;
+  @ApiProperty({ enum: KycStatus, example: 'NOT_STARTED' })
+  kycStatus!: KycStatus;
   @ApiProperty({
     enum: Tier,
     example: 'TIER_0',
