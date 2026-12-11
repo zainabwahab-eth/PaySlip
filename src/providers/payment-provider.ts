@@ -34,7 +34,52 @@ export interface CreateWalletInput {
   identity: { type: IdType; number: string };
 }
 
+/**
+ * Wallet movement type as the provider reports it: TopUp, Credit, Withdrawal,
+ * WithdrawalReturned, WithdrawalReversed, WalletCredit, PersonCredit, MoveIn,
+ * MoveOut. Kept as a string so a new type never breaks parsing.
+ */
+export type MovementType = string;
+
+export interface WalletMovement {
+  id: string;
+  type: MovementType;
+  /** Signed kobo: positive into the wallet. A top-up is already net of its fee. */
+  amount: bigint;
+  fee: bigint;
+  balanceAfter: bigint;
+  reference: string | null;
+  description: string | null;
+  createdAt: Date;
+  senderName: string | null;
+}
+
+export interface MovementPage {
+  items: WalletMovement[];
+  page: number;
+  pageSize: number;
+  totalCount: number;
+}
+
+export interface CreditWalletInput {
+  walletReference: string;
+  /** Our credit reference (prefixed); also the Idempotency-Key. */
+  reference: string;
+  amount: bigint;
+  narration: string;
+}
+
 export interface PaymentProvider {
+  /** Newest first. Looked up by our wallet reference. */
+  listWalletMovements(
+    walletReference: string,
+    page: number,
+    pageSize: number,
+  ): Promise<MovementPage>;
+  /** Credits a wallet from the organisation balance (test pay-ins). Settles inside the request. */
+  creditWallet(
+    input: CreditWalletInput,
+  ): Promise<{ reference: string; status: string }>;
   createWallet(input: CreateWalletInput): Promise<ProviderWallet>;
   /** Looks a wallet up by our own reference (never through list endpoints). */
   getWallet(reference: string): Promise<ProviderWallet | null>;

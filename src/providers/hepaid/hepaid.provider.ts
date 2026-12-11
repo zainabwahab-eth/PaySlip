@@ -1,6 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import type {
   CreateWalletInput,
+  CreditWalletInput,
+  MovementPage,
   FundingAccount,
   PaymentProvider,
   ProviderWallet,
@@ -23,6 +25,18 @@ interface WalletDto {
     }[];
   } | null;
   failureReason: string | null;
+}
+
+interface MovementDto {
+  id: string;
+  type: string;
+  amount: number;
+  fee: number;
+  balanceAfter: number;
+  description: string | null;
+  reference: string | null;
+  createdAt: string;
+  sender: { accountName: string | null } | null;
 }
 
 /** Provider statuses mapped in one place. */
@@ -77,6 +91,68 @@ export class HePaidProvider implements PaymentProvider {
         input.idempotencyKey,
       ),
     );
+  }
+
+  async listWalletMovements(
+    walletReference: string,
+    page: number,
+    pageSize: number,
+  ): Promise<MovementPage> {
+    const q = new URLSearchParams({
+      page: String(page),
+      pageSize: String(pageSize),
+    });
+    const res = await this.client.get<{
+      items: MovementDto[];
+      page: number;
+      pageSize: number;
+      totalCount: number;
+    }>(
+      `/wallets/${encodeURIComponent(walletReference)}/transactions?${q}`,
+      'list_wallet_movements',
+    );
+    if (res.error || !res.data) {
+      throw new ProviderRejectedError(
+        'hepaid',
+        res.status,
+        res.error?.code ?? 'unknown',
+        res.error?.message ?? '',
+      );
+    }
+    return {
+      page: res.data.page,
+      pageSize: res.data.pageSize,
+      totalCount: res.data.totalCount,
+      items: res.data.items.map((m) => ({
+        id: m.id,
+        type: m.type,
+        // Amounts are integer minor units; BigInt keeps them exact.
+        amount: BigInt(m.amount),
+        fee: BigInt(m.fee ?? 0),
+        balanceAfter: BigInt(m.balanceAfter ?? 0),
+        reference: m.reference,
+        description: m.description,
+        createdAt: new Date(m.createdAt),
+        senderName: m.sender?.accountName ?? null,
+      })),
+    };
+  }
+
+  async creditWallet(
+    input: CreditWalletInput,
+  ): Promise<{ reference: string; status: string }> {
+    const data = await this.client.post<{ reference: string; status: string }>(
+      `/wallets/${encodeURIComponent(input.walletReference)}/credits`,
+      'credit_wallet',
+      {
+        reference: input.reference,
+        amount: Number(input.amount),
+        currency: 'NGN',
+        narration: input.narration,
+      },
+      input.reference,
+    );
+    return { reference: data.reference, status: data.status };
   }
 
   async getWallet(reference: string): Promise<ProviderWallet | null> {
