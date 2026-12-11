@@ -11,6 +11,7 @@ const base = {
   FIELD_ENCRYPTION_KEY: Buffer.alloc(32, 7).toString('base64'),
   DOJAH_APP_ID: 'app',
   DOJAH_SECRET_KEY: 'test_sk',
+  CRON_SECRET: 'c'.repeat(32),
 };
 
 describe('validateEnv', () => {

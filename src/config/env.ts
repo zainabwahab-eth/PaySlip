@@ -48,7 +48,11 @@ export const envSchema = z.object({
       (v) => Buffer.from(v, 'base64').length === 32,
       'must be 32 bytes, base64-encoded',
     ),
-  CRON_SECRET: optionalSecret,
+  /** Shared secret Cloud Scheduler sends as X-Cron-Secret. */
+  CRON_SECRET: z
+    .string()
+    .trim()
+    .min(24, 'must be at least 24 characters (use a random secret)'),
 
   // Email
   RESEND_API_KEY: requiredString,
