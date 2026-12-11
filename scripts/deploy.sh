@@ -26,7 +26,7 @@ ENV_VARS=(
   "HEPAID_REF_PREFIX=${HEPAID_REF_PREFIX:-zw_}"
   "DOJAH_BASE_URL=https://sandbox.dojah.io"
 )
-# Comma-separated CORS origins contain commas, so use a custom delimiter.
+# CORS origins contain commas and EMAIL_FROM contains @, so use | as the delimiter.
 CORS="${CORS_ORIGINS:-}"
 
 SECRETS=(
@@ -53,7 +53,7 @@ gcloud run deploy "$SERVICE" \
   --cpu 1 \
   --memory 512Mi \
   --timeout 60 \
-  --set-env-vars "^@^$(IFS=@; echo "${ENV_VARS[*]}")@CORS_ORIGINS=${CORS}" \
+  --set-env-vars "^|^$(IFS="|"; echo "${ENV_VARS[*]}")|CORS_ORIGINS=${CORS}" \
   --set-secrets "$(join "${SECRETS[@]}")"
 
 URL="$(gcloud run services describe "$SERVICE" --project "$PROJECT" --region "$REGION" --format='value(status.url)')"
