@@ -1,6 +1,24 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { IsBoolean, IsOptional } from 'class-validator';
 
+export class ChannelPreferencesDto {
+  @ApiProperty({
+    example: true,
+    description: '"Email Notification". Off = no optional emails.',
+  })
+  email!: boolean;
+  @ApiProperty({
+    example: true,
+    description: '"Push Notification". Stored; not delivered yet.',
+  })
+  push!: boolean;
+  @ApiProperty({
+    example: false,
+    description: '"SMS Notification". Stored; not delivered yet.',
+  })
+  sms!: boolean;
+}
+
 export class NotificationPreferencesDto {
   @ApiProperty({
     example: true,
@@ -26,6 +44,15 @@ export class NotificationPreferencesDto {
       'Email when a beneficiary transfer fails or is returned by the bank.',
   })
   transferFailed!: boolean;
+
+  @ApiProperty({ type: ChannelPreferencesDto })
+  channels!: ChannelPreferencesDto;
+
+  @ApiProperty({
+    example: ['email'],
+    description: 'Channels PaySplit actually delivers on.',
+  })
+  deliveredChannels!: string[];
 
   @ApiProperty({
     example: [
@@ -61,4 +88,19 @@ export class UpdateNotificationPreferencesDto {
   @IsOptional()
   @IsBoolean()
   transferFailed?: boolean;
+
+  @ApiPropertyOptional({ example: true, description: 'Email channel switch.' })
+  @IsOptional()
+  @IsBoolean()
+  email?: boolean;
+
+  @ApiPropertyOptional({ example: true, description: 'Stored only.' })
+  @IsOptional()
+  @IsBoolean()
+  push?: boolean;
+
+  @ApiPropertyOptional({ example: false, description: 'Stored only.' })
+  @IsOptional()
+  @IsBoolean()
+  sms?: boolean;
 }
