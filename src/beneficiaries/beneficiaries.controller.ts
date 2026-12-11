@@ -20,6 +20,12 @@ import {
   ApiOkEnvelope,
 } from '../common/dto/envelope.dto.js';
 import { Paginated } from '../common/interceptors/envelope.interceptor.js';
+import { TransactionQueryService } from '../transactions/transaction-query.service.js';
+import {
+  ActivityQueryDto,
+  activityToListQuery,
+  TransactionDto,
+} from '../transactions/transaction.dto.js';
 import { ReqMeta } from '../common/request-meta.js';
 import type { RequestMeta } from '../common/request-meta.js';
 import { BanksService } from './banks.service.js';
@@ -46,6 +52,7 @@ export class BeneficiariesController {
   constructor(
     private readonly banks: BanksService,
     private readonly beneficiaries: BeneficiariesService,
+    private readonly transactions: TransactionQueryService,
   ) {}
 
   @Get('banks')
@@ -132,6 +139,28 @@ export class BeneficiariesController {
     @Param('id', uuid) id: string,
   ): Promise<BeneficiaryDetailDto> {
     return this.beneficiaries.detail(user.id, id);
+  }
+
+  @Get('beneficiaries/:id/transfers')
+  @ApiOperation({
+    summary: 'Transfer history for a beneficiary',
+    description:
+      'Every transfer to this beneficiary (with its fee) and any the bank returned, newest first, paged. ' +
+      '`flow=moneyOut` (sent) or `flow=moneyIn` (returned), and `q` to search.',
+  })
+  @ApiOkEnvelope(TransactionDto, { isArray: true })
+  @ApiErrorResponses(400, 401, 403, 404)
+  async transfers(
+    @CurrentUser() user: AuthUser,
+    @Param('id', uuid) id: string,
+    @Query() q: ActivityQueryDto,
+  ): Promise<Paginated<TransactionDto>> {
+    await this.beneficiaries.findOwned(user.id, id);
+    const { items, total } = await this.transactions.list(
+      user.id,
+      activityToListQuery(q, { beneficiaryId: id }),
+    );
+    return new Paginated(items, { page: q.page, limit: q.limit, total });
   }
 
   @Patch('beneficiaries/:id')

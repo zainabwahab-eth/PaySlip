@@ -21,6 +21,9 @@ const trim = ({ value }: { value: unknown }) =>
 
 export const DIRECTIONS = ['IN', 'OUT', 'INTERNAL'] as const;
 export type Direction = (typeof DIRECTIONS)[number];
+/** The history screen's tabs: All, Wallets, Transfers. */
+export const GROUPS = ['all', 'wallets', 'transfers'] as const;
+export type Group = (typeof GROUPS)[number];
 
 export const COUNTERPARTY_TYPES = [
   'WALLET',
@@ -41,6 +44,17 @@ export class TransactionListQueryDto extends PageQueryDto {
   @IsOptional()
   @IsEnum(TransactionStatus)
   status?: TransactionStatus;
+
+  @ApiPropertyOptional({
+    enum: GROUPS,
+    default: 'all',
+    description:
+      'The history tabs. `wallets`: moves into and out of wallets. `transfers`: transfers to beneficiaries, ' +
+      'their fees and transfers the bank returned. Combines with the other filters.',
+  })
+  @IsOptional()
+  @IsIn(GROUPS)
+  group?: Group;
 
   @ApiPropertyOptional({
     enum: DIRECTIONS,
@@ -288,4 +302,44 @@ export class ReceiptQueryDto {
   @IsOptional()
   @IsIn(['json', 'pdf'])
   format: 'json' | 'pdf' = 'json';
+}
+
+export const FLOWS = ['moneyIn', 'moneyOut'] as const;
+export type Flow = (typeof FLOWS)[number];
+
+/** Activity of one wallet or beneficiary: the Money in / Money out tabs and the search box. */
+export class ActivityQueryDto extends PageQueryDto {
+  @ApiPropertyOptional({
+    enum: FLOWS,
+    description:
+      'Wallet: `moneyIn` = allocations into it, `moneyOut` = moves back to salary. Beneficiary: `moneyOut` = ' +
+      'transfers sent, `moneyIn` = transfers the bank returned. Leave out for both.',
+  })
+  @IsOptional()
+  @IsIn(FLOWS)
+  flow?: Flow;
+
+  @ApiPropertyOptional({
+    example: 'Rent',
+    description: 'Search the reference or the description.',
+  })
+  @IsOptional()
+  @Transform(trim)
+  @IsString()
+  @MaxLength(64)
+  q?: string;
+}
+
+/** Turns an activity query into the history query for one wallet or beneficiary. */
+export function activityToListQuery(
+  q: ActivityQueryDto,
+  scope: { walletId?: string; beneficiaryId?: string },
+): TransactionListQueryDto {
+  return Object.assign(new TransactionListQueryDto(), {
+    page: q.page,
+    limit: q.limit,
+    q: q.q,
+    direction: q.flow ? (q.flow === 'moneyIn' ? 'IN' : 'OUT') : undefined,
+    ...scope,
+  });
 }

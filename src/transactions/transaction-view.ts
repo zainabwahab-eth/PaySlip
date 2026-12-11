@@ -2,7 +2,7 @@ import type {
   TransactionStatus,
   TransactionType,
 } from '../generated/prisma/enums.js';
-import type { Direction } from './transaction.dto.js';
+import type { Direction, Group } from './transaction.dto.js';
 
 /** Which way money moved from the user's point of view. Wallet moves stay inside PaySplit. */
 export function directionOf(type: TransactionType): Direction {
@@ -18,6 +18,16 @@ export function directionOf(type: TransactionType): Direction {
       return 'INTERNAL';
   }
 }
+
+/** Types behind the history screen's Wallets and Transfers tabs. */
+export const TYPES_BY_GROUP: Record<
+  Exclude<Group, 'all'>,
+  TransactionType[]
+> = {
+  wallets: ['WALLET_ALLOCATION', 'WALLET_TO_SALARY'],
+  // Transfers with their fees and the bank's returns.
+  transfers: ['BENEFICIARY_TRANSFER', 'FEE', 'REVERSAL'],
+};
 
 export const TYPES_BY_DIRECTION: Record<Direction, TransactionType[]> = {
   IN: ['SALARY_IN', 'REVERSAL'],

@@ -22,6 +22,7 @@ import type {
 } from './transaction.dto.js';
 import {
   directionOf,
+  TYPES_BY_GROUP,
   nextStep,
   receiptTitle,
   statusLabel,
@@ -236,6 +237,10 @@ export class TransactionQueryService {
       q.direction && !(relative && q.direction !== 'INTERNAL')
         ? TYPES_BY_DIRECTION[q.direction]
         : undefined;
+    if (q.group && q.group !== 'all') {
+      const inGroup = TYPES_BY_GROUP[q.group];
+      types = types ? types.filter((t) => inGroup.includes(t)) : inGroup;
+    }
     if (q.type) types = types ? types.filter((t) => t === q.type) : [q.type];
 
     const and: Prisma.TransactionWhereInput[] = [];
