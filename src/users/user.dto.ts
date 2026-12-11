@@ -1,0 +1,61 @@
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { KycStatus, Tier, UserRole } from '../generated/prisma/enums.js';
+
+/** The safe public view of a user. Never add password or token fields here. */
+export class UserDto {
+  @ApiProperty({ example: '0192e0a1-0b6c-7a10-8000-0a1b2c3d4e07' }) id!: string;
+  @ApiProperty({ example: 'Ada' }) firstName!: string;
+  @ApiProperty({ example: 'Obi' }) lastName!: string;
+  @ApiProperty({ example: 'ada.obi@example.com' }) email!: string;
+  @ApiProperty({ enum: UserRole, example: 'USER' }) role!: UserRole;
+  @ApiProperty({ example: true }) emailVerified!: boolean;
+  @ApiPropertyOptional({ example: 'NG', nullable: true, type: String }) country!: string | null;
+  @ApiPropertyOptional({ example: '+2348031234567', nullable: true, type: String }) phone!: string | null;
+  @ApiPropertyOptional({
+    example: 25,
+    nullable: true,
+    type: Number,
+    description: 'Expected salary day of month (1-31). Display only; never triggers a split.',
+  })
+  expectedSalaryDay!: number | null;
+  @ApiProperty({ enum: KycStatus, example: 'NOT_STARTED' }) kycStatus!: KycStatus;
+  @ApiProperty({
+    enum: Tier,
+    example: 'TIER_0',
+    description:
+      'TIER_0: email verified (configure wallets, beneficiaries, draft rules). TIER_1: ID verified. ' +
+      'TIER_2: full KYC approved (salary account, rule activation, transfers).',
+  })
+  tier!: Tier;
+  @ApiProperty({ example: '2026-12-11T09:30:00.000Z' }) createdAt!: string;
+}
+
+export function toUserDto(user: {
+  id: string;
+  firstName: string;
+  lastName: string;
+  email: string;
+  role: UserRole;
+  emailVerifiedAt: Date | null;
+  country: string | null;
+  phone: string | null;
+  expectedSalaryDay: number | null;
+  kycStatus: KycStatus;
+  tier: Tier;
+  createdAt: Date;
+}): UserDto {
+  return {
+    id: user.id,
+    firstName: user.firstName,
+    lastName: user.lastName,
+    email: user.email,
+    role: user.role,
+    emailVerified: user.emailVerifiedAt !== null,
+    country: user.country,
+    phone: user.phone,
+    expectedSalaryDay: user.expectedSalaryDay,
+    kycStatus: user.kycStatus,
+    tier: user.tier,
+    createdAt: user.createdAt.toISOString(),
+  };
+}
