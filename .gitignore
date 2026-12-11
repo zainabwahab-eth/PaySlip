@@ -5,6 +5,7 @@
 
 # Confidential assessment material (contains a provider credential)
 docs/brief/
+docs/DEMO_SCRIPT.md
 
 # Dependencies and build output
 node_modules/

@@ -7,7 +7,7 @@ Backend for PaySplit: it routes a user's incoming salary into savings Wallets an
 - **OpenAPI file:** [`docs/openapi.json`](docs/openapi.json)
 - **Postman:** [`docs/postman/`](docs/postman) (collection plus Local and Production environments), walkthrough in [`docs/TESTING_GUIDE.md`](docs/TESTING_GUIDE.md)
 - **Tool choices and why:** [`docs/TOOLS.md`](docs/TOOLS.md)
-- **curl examples:** [`docs/CURL_EXAMPLES.md`](docs/CURL_EXAMPLES.md) · **Demo order:** [`docs/DEMO_SCRIPT.md`](docs/DEMO_SCRIPT.md)
+- **curl examples:** [`docs/CURL_EXAMPLES.md`](docs/CURL_EXAMPLES.md)
 - **Provider findings:** [`docs/provider-notes.md`](docs/provider-notes.md)
 
 Everything described below is deployed. Payments run on the HePaid sandbox and identity checks on the Dojah sandbox; nothing in the running service is mocked.

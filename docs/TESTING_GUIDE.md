@@ -224,7 +224,7 @@ Run locally with `npm run start:dev` and pick the *PaySplit Local* environment (
 
 ## Task 8: Reconciliation and the final checks (production)
 
-Pick the *PaySplit Production* environment. The full walkthrough in one go is [`DEMO_SCRIPT.md`](DEMO_SCRIPT.md); curl versions are in [`CURL_EXAMPLES.md`](CURL_EXAMPLES.md).
+Pick the *PaySplit Production* environment. curl versions of the main flow are in [`CURL_EXAMPLES.md`](CURL_EXAMPLES.md).
 
 | Step | Request | Expect |
 |---|---|---|
