@@ -11,13 +11,15 @@ export class InboxService {
 
   async list(
     userId: string,
-    status: InboxStatus | undefined,
+    status: InboxStatus,
     skip: number,
     take: number,
   ): Promise<{ items: InboxNotificationDto[]; total: number }> {
     const where = {
       userId,
-      ...(status && { readAt: status === 'read' ? { not: null } : null }),
+      ...(status !== 'all' && {
+        readAt: status === 'read' ? { not: null } : null,
+      }),
     };
     const [rows, total] = await this.prisma.$transaction([
       this.prisma.inboxNotification.findMany({

@@ -2,17 +2,18 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { IsIn, IsOptional } from 'class-validator';
 import { PageQueryDto } from '../common/dto/page-query.dto.js';
 
-export const INBOX_STATUSES = ['read', 'unread'] as const;
+export const INBOX_STATUSES = ['all', 'unread', 'read'] as const;
 export type InboxStatus = (typeof INBOX_STATUSES)[number];
 
 export class InboxQueryDto extends PageQueryDto {
   @ApiPropertyOptional({
     enum: INBOX_STATUSES,
-    description: 'Only read or only unread. Leave out for all.',
+    default: 'all',
+    description: 'The All / Unread / Read tabs.',
   })
   @IsOptional()
   @IsIn(INBOX_STATUSES)
-  status?: InboxStatus;
+  status: InboxStatus = 'all';
 }
 
 export class InboxNotificationDto {

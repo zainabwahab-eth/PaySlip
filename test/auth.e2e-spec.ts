@@ -356,7 +356,7 @@ describe('Auth (e2e)', () => {
         .set('User-Agent', ua)
         .send({ email: addr, password });
     const authed = (
-      method: 'get' | 'post' | 'delete',
+      method: 'get' | 'post' | 'patch' | 'delete',
       path: string,
       token: string,
     ) =>
@@ -391,7 +391,12 @@ describe('Auth (e2e)', () => {
       const byDevice = Object.fromEntries(
         res.body.data.map((s: { device: string }) => [s.device, s]),
       );
-      expect(byDevice['Chrome on macOS'].current).toBe(true);
+      expect(byDevice['Chrome on macOS']).toMatchObject({
+        current: true,
+        userAgent: MAC_CHROME,
+        location: null,
+        lastSeenAt: expect.any(String),
+      });
       expect(byDevice['Safari on iPhone'].current).toBe(false);
     });
 
@@ -418,7 +423,7 @@ describe('Auth (e2e)', () => {
     });
 
     it('refuses a wrong current password and a mismatched confirmation', async () => {
-      const wrong = await authed('post', '/me/password', laptop.accessToken)
+      const wrong = await authed('patch', '/me/password', laptop.accessToken)
         .send({
           currentPassword: 'Wr0ngPass1',
           newPassword: NEW_PASSWORD,
@@ -426,7 +431,7 @@ describe('Auth (e2e)', () => {
         })
         .expect(400);
       expect(wrong.body.error.code).toBe('current_password_incorrect');
-      const mismatch = await authed('post', '/me/password', laptop.accessToken)
+      const mismatch = await authed('patch', '/me/password', laptop.accessToken)
         .send({
           currentPassword: PASSWORD,
           newPassword: NEW_PASSWORD,
@@ -438,13 +443,9 @@ describe('Auth (e2e)', () => {
 
     it('changes the password: other devices are signed out, this one gets new tokens', async () => {
       phone = (await signin(IPHONE).expect(200)).body.data;
-      const res = await authed('post', '/me/password', laptop.accessToken)
+      const res = await authed('patch', '/me/password', laptop.accessToken)
         .set('User-Agent', MAC_CHROME)
-        .send({
-          currentPassword: PASSWORD,
-          newPassword: NEW_PASSWORD,
-          confirmPassword: NEW_PASSWORD,
-        })
+        .send({ currentPassword: PASSWORD, newPassword: NEW_PASSWORD })
         .expect(200);
       const fresh = res.body.data;
       await post('/auth/refresh', { refreshToken: phone.refreshToken }).expect(
@@ -487,14 +488,14 @@ describe('Auth (e2e)', () => {
       expect(count.body.data.unread).toBe(1);
 
       const read = await authed(
-        'post',
+        'patch',
         `/notifications/${item.id}/read`,
         t,
       ).expect(200);
       expect(read.body.data.read).toBe(true);
       // Repeating it keeps the first read time.
       const again = await authed(
-        'post',
+        'patch',
         `/notifications/${item.id}/read`,
         t,
       ).expect(200);
@@ -513,7 +514,7 @@ describe('Auth (e2e)', () => {
       );
       expect(all.body.data.updated).toBe(0);
       await authed(
-        'post',
+        'patch',
         '/notifications/00000000-0000-4000-8000-000000000000/read',
         t,
       ).expect(404);
@@ -522,7 +523,7 @@ describe('Auth (e2e)', () => {
     it('signs out of every device', async () => {
       const res = await authed(
         'post',
-        '/auth/logout-all',
+        '/me/sessions/revoke-all',
         laptop.accessToken,
       ).expect(200);
       expect(res.body.data.sessionsEnded).toBeGreaterThanOrEqual(2);

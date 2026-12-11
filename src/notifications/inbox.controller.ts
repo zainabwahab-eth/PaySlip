@@ -5,6 +5,7 @@ import {
   HttpStatus,
   Param,
   ParseUUIDPipe,
+  Patch,
   Post,
   Query,
 } from '@nestjs/common';
@@ -72,8 +73,7 @@ export class InboxController {
     return { updated: await this.inbox.markAllRead(user.id) };
   }
 
-  @Post(':id/read')
-  @HttpCode(HttpStatus.OK)
+  @Patch(':id/read')
   @ApiOperation({
     summary: 'Mark one notification read',
     description: 'Safe to repeat. Another user’s notification answers 404.',

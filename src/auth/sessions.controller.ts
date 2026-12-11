@@ -7,6 +7,7 @@ import {
   HttpStatus,
   Param,
   ParseUUIDPipe,
+  Patch,
   Post,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
@@ -45,7 +46,7 @@ export class SessionsController {
     private readonly audit: AuditService,
   ) {}
 
-  @Post('me/password')
+  @Patch('me/password')
   @ApiTags('Me')
   @HttpCode(HttpStatus.OK)
   @Throttle({ default: { limit: 5, ttl: 60_000 } })
@@ -86,9 +87,11 @@ export class SessionsController {
     return rows.map((s) => ({
       id: s.id,
       device: deviceLabel(s.userAgent),
+      userAgent: s.userAgent,
+      location: null,
       ip: s.ip,
       signedInAt: s.signedInAt,
-      lastActiveAt: s.lastActiveAt,
+      lastSeenAt: s.lastActiveAt,
       expiresAt: s.expiresAt,
       current: s.id === user.sessionId,
     }));
@@ -123,11 +126,11 @@ export class SessionsController {
     });
   }
 
-  @Post('auth/logout-all')
-  @ApiTags('Auth')
+  @Post('me/sessions/revoke-all')
+  @ApiTags('Me')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
-    summary: 'Sign out of every device',
+    summary: 'Log out all devices',
     description:
       'Ends every sign-in, this one included. Refresh tokens stop working at once; access tokens expire ' +
       'within 15 minutes. Customers and admins.',

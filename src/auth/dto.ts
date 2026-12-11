@@ -3,6 +3,7 @@ import { Transform } from 'class-transformer';
 import {
   IsEmail,
   IsNotEmpty,
+  IsOptional,
   IsString,
   Matches,
   MaxLength,
@@ -200,13 +201,15 @@ export class ChangePasswordDto {
   @Matches(PASSWORD_PATTERN, { message: `newPassword: ${PASSWORD_RULES}` })
   newPassword!: string;
 
-  @ApiProperty({
+  @ApiPropertyOptional({
     example: 'N3wSecretPass',
-    description: 'Must equal `newPassword`.',
+    description:
+      'Optional (the design has no confirm field). When sent, must equal `newPassword`.',
   })
+  @IsOptional()
   @IsString()
   @MatchesProperty('newPassword')
-  confirmPassword!: string;
+  confirmPassword?: string;
 }
 
 export class DeviceSessionDto {
@@ -216,10 +219,26 @@ export class DeviceSessionDto {
   })
   id!: string;
   @ApiProperty({
-    example: 'Chrome on macOS',
-    description: 'Read from the browser or app at sign-in.',
+    example: 'Safari on iPhone',
+    description:
+      'Device name read from the User-Agent at sign-in. Apps that send their own User-Agent (e.g. "PaySplit/1.0 (iPhone XR; iOS 18)") show their own name.',
   })
   device!: string;
+  @ApiPropertyOptional({
+    example:
+      'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1',
+    nullable: true,
+    type: String,
+  })
+  userAgent!: string | null;
+  @ApiPropertyOptional({
+    example: null,
+    nullable: true,
+    type: String,
+    description:
+      'Best effort ("Lagos, Nigeria"). Null today: the hosting platform passes no location, and client IPs are not sent to a third-party lookup.',
+  })
+  location!: string | null;
   @ApiPropertyOptional({
     example: '102.89.34.10',
     nullable: true,
@@ -230,9 +249,9 @@ export class DeviceSessionDto {
   signedInAt!: Date;
   @ApiProperty({
     example: '2026-12-11T14:05:00.000Z',
-    description: 'Last sign-in or token refresh on this device.',
+    description: 'Last sign-in or token refresh on this device ("Last seen").',
   })
-  lastActiveAt!: Date;
+  lastSeenAt!: Date;
   @ApiProperty({ example: '2026-12-18T14:05:00.000Z' })
   expiresAt!: Date;
   @ApiProperty({
