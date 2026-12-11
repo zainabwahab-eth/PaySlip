@@ -1,0 +1,156 @@
+import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
+import { formatNaira } from '../common/money.js';
+import { JobsService, JobType } from '../jobs/jobs.service.js';
+import {
+  NotificationsService,
+  NotificationType,
+} from '../notifications/notifications.service.js';
+import { salaryReceivedEmail } from '../notifications/templates.js';
+import { PrismaService } from '../prisma/prisma.service.js';
+import { SalaryIntakeService } from './salary-intake.service.js';
+
+interface WalletCreditedSummary {
+  transaction: {
+    reference: string | null;
+    status: string | null;
+    amountPaid: number | null;
+    fee: number | null;
+    feePaidBy: string | null;
+    paidAt: string | null;
+    senderName: string | null;
+  } | null;
+  wallet: { reference: string | null } | null;
+}
+
+/** Registers the salary intake job handlers with the job runner. */
+@Injectable()
+export class SalaryIntakeJobs implements OnModuleInit {
+  private readonly logger = new Logger(SalaryIntakeJobs.name);
+
+  constructor(
+    private readonly jobs: JobsService,
+    private readonly intake: SalaryIntakeService,
+    private readonly prisma: PrismaService,
+    private readonly notifications: NotificationsService,
+  ) {}
+
+  onModuleInit(): void {
+    this.jobs.register(JobType.POLL_SALARY_CREDITS, () => this.pollAll());
+    this.jobs.register(JobType.PROCESS_SALARY_PAYMENT, (p) =>
+      this.processPayment(String(p.salaryPaymentId)),
+    );
+    this.jobs.register(JobType.PROCESS_WEBHOOK_EVENT, (p) =>
+      this.processWebhook(String(p.webhookEventId)),
+    );
+  }
+
+  /** One statement call per ACTIVE salary account (the HePaid rate limit is shared, so stay frugal). */
+  async pollAll(): Promise<void> {
+    const accounts = await this.prisma.salaryAccount.findMany({
+      where: { status: 'ACTIVE' },
+    });
+    let failures = 0;
+    for (const account of accounts) {
+      try {
+        await this.intake.pollAccount(account);
+      } catch (err) {
+        failures++;
+        this.logger.warn(
+          { salaryAccountId: account.id, err: (err as Error).message },
+          'Salary poll failed',
+        );
+      }
+    }
+    if (accounts.length && failures === accounts.length)
+      throw new Error('Every salary poll failed');
+  }
+
+  /**
+   * Follow-up for a newly recorded salary: the "salary received" email (once,
+   * by dedupe key). The automatic split is added here in Task 5.
+   */
+  async processPayment(salaryPaymentId: string): Promise<void> {
+    const payment = await this.prisma.salaryPayment.findUniqueOrThrow({
+      where: { id: salaryPaymentId },
+      include: { user: true },
+    });
+    if (payment.status === 'PROCESSED') return;
+
+    await this.notifications.send({
+      userId: payment.userId,
+      to: payment.user.email,
+      type: NotificationType.SALARY_RECEIVED,
+      dedupeKey: `salary_received:${payment.id}`,
+      email: salaryReceivedEmail(
+        payment.user.firstName,
+        formatNaira(payment.amount),
+        payment.senderName,
+        payment.receivedAt.toLocaleDateString('en-GB', {
+          timeZone: 'Africa/Lagos',
+          dateStyle: 'medium',
+        }),
+      ),
+    });
+    await this.prisma.salaryPayment.update({
+      where: { id: payment.id },
+      data: { status: 'PROCESSED', processedAt: new Date() },
+    });
+  }
+
+  async processWebhook(webhookEventId: string): Promise<void> {
+    const event = await this.prisma.webhookEvent.findUniqueOrThrow({
+      where: { id: webhookEventId },
+    });
+    if (event.processedAt) return;
+
+    let note: string | null = null;
+    if (event.type === 'wallet.credited') {
+      note = await this.handleWalletCredited(
+        event.summary as unknown as WalletCreditedSummary,
+      );
+    } else if (event.type.startsWith('transfer.')) {
+      // Transfer outcomes are applied by the transfer reconciler (Task 5).
+      note = 'transfer_events_pending_task_5';
+    } else {
+      note = 'ignored_type';
+    }
+    await this.prisma.webhookEvent.update({
+      where: { id: event.id },
+      data: { processedAt: new Date(), error: note },
+    });
+  }
+
+  /** Same path as the poller. Returns a note when the event is skipped. */
+  private async handleWalletCredited(
+    s: WalletCreditedSummary,
+  ): Promise<string | null> {
+    const txn = s.transaction;
+    const walletRef = s.wallet?.reference;
+    if (!txn?.reference || !walletRef || txn.amountPaid == null)
+      return 'incomplete_event';
+    if (txn.status !== 'Succeeded') return 'not_succeeded';
+
+    const account = await this.prisma.salaryAccount.findUnique({
+      where: { providerReference: walletRef },
+    });
+    if (!account) return 'unknown_wallet';
+
+    // The wallet received amountPaid minus the fee when the recipient paid it
+    // (that is also the movement amount the poller sees).
+    const fee = BigInt(txn.fee ?? 0);
+    const paid = BigInt(txn.amountPaid);
+    const net = txn.feePaidBy === 'Recipient' ? paid - fee : paid;
+    if (net <= 0n) return 'non_positive_amount';
+
+    await this.intake.recordCredit({
+      salaryAccount: account,
+      providerReference: txn.reference,
+      amount: net,
+      fee: txn.feePaidBy === 'Recipient' ? fee : 0n,
+      receivedAt: txn.paidAt ? new Date(txn.paidAt) : new Date(),
+      senderName: txn.senderName,
+      source: 'WEBHOOK',
+    });
+    return null;
+  }
+}

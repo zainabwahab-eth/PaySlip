@@ -14,10 +14,14 @@ import { AppConfigModule } from './config/config.module.js';
 import type { Env } from './config/env.js';
 import { HealthController } from './health/health.controller.js';
 import { NotificationsModule } from './notifications/notifications.module.js';
+import { JobsModule } from './jobs/jobs.module.js';
 import { KycModule } from './kyc/kyc.module.js';
+import { LedgerModule } from './ledger/ledger.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
 import { ProvidersModule } from './providers/providers.module.js';
 import { SalaryAccountModule } from './salary-account/salary-account.module.js';
+import { SalaryIntakeModule } from './salary-intake/salary-intake.module.js';
+import { TransactionsModule } from './transactions/transactions.module.js';
 import { UsersModule } from './users/users.module.js';
 
 @Module({
@@ -40,6 +44,10 @@ import { UsersModule } from './users/users.module.js';
     UsersModule,
     KycModule,
     SalaryAccountModule,
+    LedgerModule,
+    TransactionsModule,
+    JobsModule,
+    SalaryIntakeModule,
   ],
   controllers: [HealthController],
   providers: [

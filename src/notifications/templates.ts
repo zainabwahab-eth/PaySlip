@@ -131,3 +131,23 @@ export function kycRejectedEmail(firstName: string): RenderedEmail {
     text: `Hi ${firstName},\n\n${body}`,
   };
 }
+
+export function salaryReceivedEmail(
+  firstName: string,
+  amount: string,
+  senderName: string | null,
+  receivedOn: string,
+): RenderedEmail {
+  const name = escapeHtml(firstName);
+  const from = senderName ? ` from ${senderName}` : '';
+  return {
+    subject: `Salary received: ${amount}`,
+    html: layout(
+      'Salary received',
+      `<p>Hi ${name},</p>
+<p>We received <strong>${escapeHtml(amount)}</strong>${escapeHtml(from)} in your PaySplit salary account on ${escapeHtml(receivedOn)}.</p>
+<p>Your active split rules will run on it automatically. You can see the details in PaySplit.</p>`,
+    ),
+    text: `Hi ${firstName},\n\nWe received ${amount}${from} in your PaySplit salary account on ${receivedOn}.\n\nYour active split rules will run on it automatically. You can see the details in PaySplit.`,
+  };
+}

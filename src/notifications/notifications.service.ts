@@ -12,6 +12,7 @@ export const NotificationType = {
   PASSWORD_CHANGED: 'PASSWORD_CHANGED',
   KYC_APPROVED: 'KYC_APPROVED',
   KYC_REJECTED: 'KYC_REJECTED',
+  SALARY_RECEIVED: 'SALARY_RECEIVED',
 } as const;
 export type NotificationType =
   (typeof NotificationType)[keyof typeof NotificationType];
