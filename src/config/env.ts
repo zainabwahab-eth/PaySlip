@@ -1,0 +1,87 @@
+import { z } from 'zod';
+
+/** Integer kobo amounts arrive as strings from the environment. */
+const kobo = z.coerce.bigint().nonnegative();
+
+/**
+ * Optional now, required once the owning task lands. Empty strings count as
+ * missing so `.env.example`-style blank lines don't pass as configured.
+ */
+const optionalSecret = z
+  .string()
+  .optional()
+  .transform((v) => (v && v.trim() !== '' ? v : undefined));
+
+const requiredString = z.string().trim().min(1, 'is required');
+
+export const envSchema = z.object({
+  NODE_ENV: z
+    .enum(['development', 'test', 'production'])
+    .default('development'),
+  PORT: z.coerce.number().int().positive().default(8080),
+  APP_BASE_URL: z.url().default('http://localhost:8080'),
+  CORS_ORIGINS: z
+    .string()
+    .default('')
+    .transform((v) =>
+      v
+        .split(',')
+        .map((o) => o.trim())
+        .filter(Boolean),
+    ),
+
+  DATABASE_URL: requiredString,
+  DIRECT_URL: optionalSecret,
+
+  // Auth (Task 1)
+  JWT_ACCESS_SECRET: optionalSecret,
+  JWT_ACCESS_TTL: z.string().default('15m'),
+  REFRESH_TOKEN_TTL_DAYS: z.coerce.number().int().positive().default(7),
+  FIELD_ENCRYPTION_KEY: optionalSecret,
+  CRON_SECRET: optionalSecret,
+
+  // Email (Task 1)
+  RESEND_API_KEY: optionalSecret,
+  EMAIL_FROM: z.string().default('PaySplit <no-reply@example.com>'),
+
+  // KYC (Task 2)
+  DOJAH_BASE_URL: z.url().default('https://sandbox.dojah.io'),
+  DOJAH_APP_ID: optionalSecret,
+  DOJAH_SECRET_KEY: optionalSecret,
+
+  // Payments
+  HEPAID_BASE_URL: z.url(),
+  HEPAID_SECRET_KEY: requiredString,
+  HEPAID_WEBHOOK_SECRET: optionalSecret,
+  HEPAID_REF_PREFIX: z
+    .string()
+    .regex(
+      /^[A-Za-z0-9._:-]{2,20}$/,
+      'must be 2-20 characters of letters, digits and . _ : -',
+    ),
+
+  TRANSFER_SINGLE_LIMIT_KOBO: kobo.default(100_000_000n),
+  TRANSFER_DAILY_LIMIT_KOBO: kobo.default(500_000_000n),
+  TRANSFER_FEE_ESTIMATE_KOBO: kobo.default(0n),
+
+  ADMIN_SEED_EMAIL: optionalSecret,
+  ADMIN_SEED_PASSWORD: optionalSecret,
+});
+
+export type Env = z.infer<typeof envSchema>;
+
+/**
+ * Validates the raw environment. Throws one error listing every problem, so a
+ * misconfigured deployment fails at startup instead of on the first request.
+ * Messages name the variable but never echo its value.
+ */
+export function validateEnv(raw: Record<string, unknown>): Env {
+  const result = envSchema.safeParse(raw);
+  if (!result.success) {
+    const problems = result.error.issues
+      .map((i) => `  - ${i.path.join('.')}: ${i.message}`)
+      .join('\n');
+    throw new Error(`Invalid environment configuration:\n${problems}`);
+  }
+  return result.data;
+}

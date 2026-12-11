@@ -1,0 +1,57 @@
+// PaySplit database schema.
+// Money is always integer kobo (BigInt). Never use Float/Decimal for money.
+
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "esm"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum UserRole {
+  USER
+  ADMIN
+}
+
+enum KycStatus {
+  NOT_STARTED
+  IN_PROGRESS
+  PENDING_REVIEW
+  ACTION_REQUIRED
+  APPROVED
+  REJECTED
+  REVERIFICATION_REQUIRED
+}
+
+enum Tier {
+  TIER_0
+  TIER_1
+  TIER_2
+}
+
+model User {
+  id                String    @id @default(uuid()) @db.Uuid
+  firstName         String
+  lastName          String
+  /// Stored lowercase.
+  email             String    @unique
+  passwordHash      String
+  role              UserRole  @default(USER)
+  emailVerifiedAt   DateTime?
+  /// ISO 3166-1 alpha-2, e.g. "NG".
+  country           String?
+  /// E.164, e.g. "+2348031234567".
+  phone             String?
+  /// Day of month 1-31; display only, never triggers a split.
+  expectedSalaryDay Int?
+  kycStatus         KycStatus @default(NOT_STARTED)
+  tier              Tier      @default(TIER_0)
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  @@index([role])
+  @@index([kycStatus])
+}
