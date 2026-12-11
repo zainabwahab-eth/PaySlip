@@ -40,6 +40,7 @@ SECRETS=(
   "RESEND_API_KEY=paysplit-resend-api-key:latest"
   "FIELD_ENCRYPTION_KEY=paysplit-field-encryption-key:latest"
   "DOJAH_SECRET_KEY=paysplit-dojah-secret-key:latest"
+  "CRON_SECRET=paysplit-cron-secret:latest"
 )
 
 join() { local IFS=","; echo "$*"; }
