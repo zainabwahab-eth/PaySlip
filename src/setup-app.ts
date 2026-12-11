@@ -96,8 +96,14 @@ export function buildOpenApiDocument(
     .setTitle('PaySplit API')
     .setDescription(API_DESCRIPTION)
     .setVersion('1.0.0')
-    .addTag('Auth', 'Sign up, verify email, sign in, refresh, reset password.')
-    .addTag('Me', 'Profile and email preferences.')
+    .addTag(
+      'Auth',
+      'Sign up, verify email, sign in, refresh, reset password, sign out everywhere.',
+    )
+    .addTag(
+      'Me',
+      'Profile, salary income, password, signed-in devices and email preferences.',
+    )
     .addTag(
       'KYC',
       'Identity (NIN or BVN) and selfie liveness through Dojah; sets the tier.',
@@ -118,6 +124,7 @@ export function buildOpenApiDocument(
       'History, receipts and statements, from the ledger.',
     )
     .addTag('Dashboard', 'Balances, this month and the last six months.')
+    .addTag('Notifications', 'The in-app notification feed.')
     .addTag('Admin: auth', 'Admin sign-in.')
     .addTag(
       'Admin',

@@ -78,7 +78,7 @@ export class SalaryIntakeJobs implements OnModuleInit {
   async processPayment(salaryPaymentId: string): Promise<void> {
     const payment = await this.prisma.salaryPayment.findUniqueOrThrow({
       where: { id: salaryPaymentId },
-      include: { user: true },
+      include: { user: true, transaction: { select: { reference: true } } },
     });
     if (payment.status === 'PROCESSED') return;
 
@@ -87,6 +87,7 @@ export class SalaryIntakeJobs implements OnModuleInit {
       to: payment.user.email,
       type: NotificationType.SALARY_RECEIVED,
       dedupeKey: `salary_received:${payment.id}`,
+      target: { type: 'TRANSACTION', id: payment.transaction.reference },
       email: salaryReceivedEmail(
         payment.user.firstName,
         formatNaira(payment.amount),

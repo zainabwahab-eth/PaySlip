@@ -654,6 +654,7 @@ export class TransfersService {
             to: t.user.email,
             type: NotificationType.TRANSFER_RECEIPT,
             dedupeKey: `transfer_receipt:${t.id}`,
+            target: { type: 'TRANSACTION', id: t.transaction.reference },
             email: transferReceiptEmail({
               firstName: t.user.firstName,
               amount: formatNaira(t.amount),
@@ -671,6 +672,7 @@ export class TransfersService {
             to: t.user.email,
             type: NotificationType.TRANSFER_FAILED,
             dedupeKey: `transfer_failed:${t.id}`,
+            target: { type: 'TRANSACTION', id: t.transaction.reference },
             email: transferFailedEmail(
               t.user.firstName,
               formatNaira(t.amount),
@@ -684,6 +686,7 @@ export class TransfersService {
             to: t.user.email,
             type: NotificationType.TRANSFER_REVERSED,
             dedupeKey: `transfer_reversed:${t.id}`,
+            target: { type: 'TRANSACTION', id: t.transaction.reference },
             email: transferReversedEmail(
               t.user.firstName,
               formatNaira(t.amount),

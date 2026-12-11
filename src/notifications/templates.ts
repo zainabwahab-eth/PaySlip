@@ -7,6 +7,8 @@ export interface RenderedEmail {
   subject: string;
   html: string;
   text: string;
+  /** Short text for the in-app feed. Only account events have it; codes and sign-up notices do not. */
+  inApp?: { title: string; body: string };
 }
 
 function escapeHtml(value: string): string {
@@ -92,10 +94,14 @@ export function passwordChangedEmail(firstName: string): RenderedEmail {
     html: layout(
       'Your password was changed',
       `<p>Hi ${name},</p>
-<p>Your PaySplit password was just reset, and every device was signed out.</p>
-<p>If you did not do this, reset your password again straight away and contact support.</p>`,
+<p>Your PaySplit password was just changed, and every other device was signed out.</p>
+<p>If you did not do this, reset your password straight away and contact support.</p>`,
     ),
-    text: `Hi ${firstName},\n\nYour PaySplit password was just reset, and every device was signed out.\n\nIf you did not do this, reset your password again straight away and contact support.`,
+    text: `Hi ${firstName},\n\nYour PaySplit password was just changed, and every other device was signed out.\n\nIf you did not do this, reset your password straight away and contact support.`,
+    inApp: {
+      title: 'Password changed',
+      body: 'Your password was changed and other devices were signed out. If this was not you, reset it now.',
+    },
   };
 }
 
@@ -116,6 +122,12 @@ export function kycApprovedEmail(
 <p>${escapeHtml(account)}</p>`,
     ),
     text: `Hi ${firstName},\n\nYour ID and liveness check have been confirmed, so your account now has full access to PaySplit.\n\n${account}`,
+    inApp: {
+      title: 'Identity verified',
+      body: salaryAccountReady
+        ? 'Your account has full access and your salary account is ready.'
+        : 'Your account has full access. Your salary account is being set up.',
+    },
   };
 }
 
@@ -130,6 +142,10 @@ export function kycRejectedEmail(firstName: string): RenderedEmail {
       `<p>Hi ${name},</p>\n<p>${escapeHtml(body)}</p>`,
     ),
     text: `Hi ${firstName},\n\n${body}`,
+    inApp: {
+      title: 'Verification unsuccessful',
+      body: 'We could not verify your identity. Contact support to finish it.',
+    },
   };
 }
 
@@ -150,6 +166,10 @@ export function salaryReceivedEmail(
 <p>Your active split rules will run on it automatically. You can see the details in PaySplit.</p>`,
     ),
     text: `Hi ${firstName},\n\nWe received ${amount}${from} in your PaySplit salary account on ${receivedOn}.\n\nYour active split rules will run on it automatically. You can see the details in PaySplit.`,
+    inApp: {
+      title: 'Salary received',
+      body: `${amount}${from} arrived in your salary account.`,
+    },
   };
 }
 
@@ -197,6 +217,10 @@ export function splitSummaryEmail(
 <p>Unallocated money stays in your salary balance. You can see every allocation in PaySplit.</p>`,
     ),
     text: `Hi ${firstName},\n\nSplit ${s.reference} finished with status ${s.status}.\n\nAvailable: ${s.available}\nTo wallets: ${s.toWallets}\nTo beneficiaries: ${s.toBeneficiaries}\nLeft unallocated: ${s.remaining}\n\n${textLines}\n\nUnallocated money stays in your salary balance.`,
+    inApp: {
+      title: what,
+      body: `${s.toWallets} to wallets, ${s.toBeneficiaries} to beneficiaries, ${s.remaining} left unallocated.`,
+    },
   };
 }
 
@@ -216,6 +240,10 @@ export function transferFailedEmail(
 <p>The money (and any fee held for it) is back in your salary balance. You can check the beneficiary's details and use Run Now to try again.</p>`,
     ),
     text: `Hi ${firstName},\n\nYour transfer of ${amount} to ${beneficiaryName} did not go through: ${reason}.\n\nThe money (and any fee held for it) is back in your salary balance. You can check the beneficiary's details and use Run Now to try again.`,
+    inApp: {
+      title: 'Transfer failed',
+      body: `${amount} to ${beneficiaryName} did not go through. The money is back in your salary balance.`,
+    },
   };
 }
 
@@ -234,6 +262,10 @@ export function transferReversedEmail(
 <p>The amount is back in your salary balance. The transfer fee, if any, is not refunded by the bank.</p>`,
     ),
     text: `Hi ${firstName},\n\nThe receiving bank sent back your transfer of ${amount} to ${beneficiaryName}.\n\nThe amount is back in your salary balance. The transfer fee, if any, is not refunded by the bank.`,
+    inApp: {
+      title: 'Transfer returned',
+      body: `${amount} to ${beneficiaryName} was sent back by the bank and is in your salary balance.`,
+    },
   };
 }
 
@@ -259,5 +291,9 @@ export function transferReceiptEmail(r: {
 <p>You can download a PDF receipt from your transaction history in PaySplit.</p>`,
     ),
     text: `Hi ${r.firstName},\n\nYour transfer of ${r.amount} to ${to} was completed on ${when}.\n\nFee: ${r.fee}\nReference: ${r.reference}\n\nYou can download a PDF receipt from your transaction history in PaySplit.`,
+    inApp: {
+      title: 'Transfer completed',
+      body: `${r.amount} sent to ${r.beneficiaryName}.`,
+    },
   };
 }

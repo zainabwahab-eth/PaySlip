@@ -182,6 +182,7 @@ export class ExecutionsService {
         to: row.user.email,
         type: NotificationType.SPLIT_SUMMARY,
         dedupeKey: `split_summary:${row.id}`,
+        target: { type: 'SPLIT_EXECUTION', id: row.id },
         email: splitSummaryEmail(row.user.firstName, {
           trigger: row.trigger,
           reference: row.reference,

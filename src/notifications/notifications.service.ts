@@ -39,6 +39,8 @@ export interface SendRequest {
   /** Unique per event, e.g. `verify_email:<codeId>`. The same key never sends twice. */
   dedupeKey: string;
   email: RenderedEmail;
+  /** What the in-app feed item opens: a transaction (by reference) or a split. */
+  target?: { type: 'TRANSACTION' | 'SPLIT_EXECUTION'; id: string };
 }
 
 export type SendOutcome = 'sent' | 'duplicate' | 'failed' | 'opted_out';
@@ -58,6 +60,7 @@ export class NotificationsService {
   ) {}
 
   async send(req: SendRequest): Promise<SendOutcome> {
+    await this.addToFeed(req);
     if (req.userId && (await this.optedOut(req.userId, req.type))) {
       return 'opted_out';
     }
@@ -119,6 +122,35 @@ export class NotificationsService {
   }
 
   /** True when `type` is optional and the user turned it off. */
+  /**
+   * The in-app feed gets the event even when its email is turned off. The
+   * dedupe key makes a retried send add nothing. A feed failure is logged,
+   * never thrown, like an email failure.
+   */
+  private async addToFeed(req: SendRequest): Promise<void> {
+    const inApp = req.email.inApp;
+    if (!req.userId || !inApp) return;
+    try {
+      await this.prisma.inboxNotification.createMany({
+        data: {
+          userId: req.userId,
+          type: req.type,
+          title: inApp.title,
+          body: inApp.body,
+          targetType: req.target?.type ?? null,
+          targetId: req.target?.id ?? null,
+          dedupeKey: req.dedupeKey,
+        },
+        skipDuplicates: true,
+      });
+    } catch (err) {
+      this.logger.warn(
+        { type: req.type, err: (err as Error).message },
+        'Could not add the notification to the in-app feed',
+      );
+    }
+  }
+
   private async optedOut(
     userId: string,
     type: NotificationType,

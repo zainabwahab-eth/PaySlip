@@ -472,6 +472,53 @@ describe('Auth (e2e)', () => {
       expect(sent).not.toBeNull();
     });
 
+    it('the password change appears in the notification feed and can be marked read', async () => {
+      const t = laptop.accessToken;
+      const feed = await authed('get', '/notifications', t).expect(200);
+      expect(feed.body.meta.total).toBe(1);
+      const item = feed.body.data[0];
+      expect(item).toMatchObject({
+        type: 'PASSWORD_CHANGED',
+        title: 'Password changed',
+        read: false,
+        readAt: null,
+      });
+      const count = await authed('get', '/notifications/unread-count', t);
+      expect(count.body.data.unread).toBe(1);
+
+      const read = await authed(
+        'post',
+        `/notifications/${item.id}/read`,
+        t,
+      ).expect(200);
+      expect(read.body.data.read).toBe(true);
+      // Repeating it keeps the first read time.
+      const again = await authed(
+        'post',
+        `/notifications/${item.id}/read`,
+        t,
+      ).expect(200);
+      expect(again.body.data.readAt).toBe(read.body.data.readAt);
+
+      const unread = await authed(
+        'get',
+        '/notifications?status=unread',
+        t,
+      ).expect(200);
+      expect(unread.body.meta.total).toBe(0);
+      const readOnly = await authed('get', '/notifications?status=read', t);
+      expect(readOnly.body.meta.total).toBe(1);
+      const all = await authed('post', '/notifications/read-all', t).expect(
+        200,
+      );
+      expect(all.body.data.updated).toBe(0);
+      await authed(
+        'post',
+        '/notifications/00000000-0000-4000-8000-000000000000/read',
+        t,
+      ).expect(404);
+    });
+
     it('signs out of every device', async () => {
       const res = await authed(
         'post',
