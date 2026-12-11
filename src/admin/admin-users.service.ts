@@ -5,6 +5,8 @@ import { AppException } from '../common/errors/app.exception.js';
 import { ErrorCode } from '../common/errors/error-codes.js';
 import { endOfLagosDate, startOfLagosDate } from '../common/lagos-time.js';
 import { maskTail } from '../common/masking.js';
+import { payCycleOf } from '../common/money.js';
+import { allocatedThisMonth } from '../split-rules/allocated-this-month.js';
 import type { RequestMeta } from '../common/request-meta.js';
 import { LedgerService } from '../ledger/ledger.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -30,9 +32,25 @@ const ELIGIBLE: Prisma.UserWhereInput = {
   salaryAccount: { status: 'ACTIVE' },
 };
 
-type UserRow = Prisma.UserGetPayload<{
-  include: { salaryAccount: { select: { status: true } } };
-}>;
+const USER_INCLUDE = {
+  salaryAccount: {
+    select: {
+      status: true,
+      bankName: true,
+      accountNumber: true,
+      accountName: true,
+      provisionedAt: true,
+    },
+  },
+  kycVerification: { select: { idType: true } },
+} satisfies Prisma.UserInclude;
+
+type UserRow = Prisma.UserGetPayload<{ include: typeof USER_INCLUDE }>;
+
+interface SalaryTotals {
+  total: Map<string, bigint>;
+  paidThisCycle: Set<string>;
+}
 
 type PaymentRow = Prisma.SalaryPaymentGetPayload<{
   include: {
@@ -56,29 +74,51 @@ export class AdminUsersService {
 
   async overview(): Promise<AdminOverviewDto> {
     const customers: Prisma.UserWhereInput = { role: 'USER' };
-    const [total, verified, eligible, real, test, payments, runs] =
-      await Promise.all([
-        this.prisma.user.count({ where: customers }),
-        this.prisma.user.count({
-          where: { ...customers, kycStatus: 'APPROVED' },
-        }),
-        this.prisma.user.count({ where: { ...customers, ...ELIGIBLE } }),
-        this.prisma.salaryPayment.aggregate({
-          where: { isTest: false },
-          _sum: { amount: true },
-        }),
-        this.prisma.salaryPayment.aggregate({
-          where: { isTest: true },
-          _sum: { amount: true },
-        }),
-        this.prisma.salaryPayment.count(),
-        this.prisma.adminPayinRun.count(),
-      ]);
+    const [
+      total,
+      verified,
+      eligible,
+      real,
+      test,
+      payments,
+      runs,
+      pending,
+      recipients,
+    ] = await Promise.all([
+      this.prisma.user.count({ where: customers }),
+      this.prisma.user.count({
+        where: { ...customers, kycStatus: 'APPROVED' },
+      }),
+      this.prisma.user.count({ where: { ...customers, ...ELIGIBLE } }),
+      this.prisma.salaryPayment.aggregate({
+        where: { isTest: false },
+        _sum: { amount: true },
+      }),
+      this.prisma.salaryPayment.aggregate({
+        where: { isTest: true },
+        _sum: { amount: true },
+      }),
+      this.prisma.salaryPayment.count(),
+      this.prisma.adminPayinRun.count(),
+      this.prisma.user.count({
+        where: {
+          ...customers,
+          kycStatus: {
+            in: ['IN_PROGRESS', 'PENDING_REVIEW', 'ACTION_REQUIRED'],
+          },
+        },
+      }),
+      this.prisma.user.count({
+        where: { ...customers, salaryPayments: { some: {} } },
+      }),
+    ]);
     return {
       totalUsers: total,
       verifiedUsers: verified,
       unverifiedUsers: total - verified,
       payinEligibleUsers: eligible,
+      pendingVerificationUsers: pending,
+      salaryRecipients: recipients,
       totalConfirmedSalary: real._sum.amount ?? 0n,
       totalTestSalary: test._sum.amount ?? 0n,
       salaryPayments: payments,
@@ -100,20 +140,23 @@ export class AdminUsersService {
       });
     }
     if (q.kycStatus) and.push({ kycStatus: q.kycStatus });
+    if (q.verified === true) and.push({ kycStatus: 'APPROVED' });
+    if (q.verified === false) and.push({ NOT: { kycStatus: 'APPROVED' } });
     if (q.payinEligible === true) and.push(ELIGIBLE);
     if (q.payinEligible === false) and.push({ NOT: ELIGIBLE });
     const where: Prisma.UserWhereInput = { AND: and };
     const [rows, total] = await Promise.all([
       this.prisma.user.findMany({
         where,
-        include: { salaryAccount: { select: { status: true } } },
+        include: USER_INCLUDE,
         orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
         skip: q.skip,
         take: q.limit,
       }),
       this.prisma.user.count({ where }),
     ]);
-    return { items: rows.map(toAdminUser), total };
+    const totals = await this.salaryTotals(rows.map((r) => r.id));
+    return { items: rows.map((u) => toAdminUser(u, totals)), total };
   }
 
   async userDetail(
@@ -134,7 +177,7 @@ export class AdminUsersService {
         splitRules: {
           include: {
             wallet: { select: { name: true } },
-            beneficiary: { select: { name: true } },
+            beneficiary: { select: { name: true, bankName: true } },
           },
           orderBy: [{ priority: 'asc' }, { createdAt: 'asc' }],
         },
@@ -146,16 +189,22 @@ export class AdminUsersService {
       page: 1,
       limit: 20,
     });
-    const [balances, payments, executions] = await Promise.all([
-      this.ledger.userBalances(userId),
-      this.prisma.salaryPayment.findMany({
-        where: { userId },
-        include: { transaction: { select: { reference: true } } },
-        orderBy: { receivedAt: 'desc' },
-        take: 20,
-      }),
-      this.executions.list(userId, recent),
-    ]);
+    const [balances, payments, executions, totals, allocated] =
+      await Promise.all([
+        this.ledger.userBalances(userId),
+        this.prisma.salaryPayment.findMany({
+          where: { userId },
+          include: { transaction: { select: { reference: true } } },
+          orderBy: { receivedAt: 'desc' },
+          take: 20,
+        }),
+        this.executions.list(userId, recent),
+        this.salaryTotals([userId]),
+        allocatedThisMonth(
+          this.prisma,
+          user.splitRules.map((r) => r.id),
+        ),
+      ]);
     await this.audit.record({
       action: AuditAction.ADMIN_USER_VIEWED,
       actorId: adminId,
@@ -166,12 +215,9 @@ export class AdminUsersService {
     });
 
     const k = user.kycVerification;
-    const sa = user.salaryAccount;
     return {
-      ...toAdminUser(user),
-      country: user.country,
+      ...toAdminUser(user, totals),
       phoneMasked: user.phone ? maskTail(user.phone, 3) : null,
-      expectedSalaryDay: user.expectedSalaryDay,
       lastLoginAt: user.lastLoginAt,
       kyc: {
         status: user.kycStatus,
@@ -179,17 +225,11 @@ export class AdminUsersService {
         idNumberMasked: k?.idNumberMasked ?? null,
         identityStatus: k?.identityStatus ?? null,
         livenessStatus: k?.livenessStatus ?? null,
+        startedAt: k?.createdAt ?? null,
+        identityVerifiedAt: k?.identityVerifiedAt ?? null,
+        livenessVerifiedAt: k?.livenessVerifiedAt ?? null,
         approvedAt: k?.approvedAt ?? null,
       },
-      salaryAccount: sa
-        ? {
-            status: sa.status,
-            bankName: sa.bankName,
-            accountNumber: sa.accountNumber ? maskTail(sa.accountNumber) : null,
-            accountName: sa.accountName,
-            provisionedAt: sa.provisionedAt,
-          }
-        : null,
       balances: {
         salary: balances.salary,
         wallets: balances.wallets,
@@ -203,6 +243,7 @@ export class AdminUsersService {
         status: w.status,
         balance: w.ledgerAccount?.balance ?? 0n,
         targetAmount: w.targetAmount,
+        createdAt: w.createdAt,
       })),
       beneficiaries: user.beneficiaries.map((b) => ({
         id: b.id,
@@ -212,6 +253,7 @@ export class AdminUsersService {
         accountNumberMasked: b.accountNumberMasked,
         accountName: b.accountName,
         deleted: b.deletedAt !== null,
+        createdAt: b.createdAt,
       })),
       rules: user.splitRules.map((r) => ({
         id: r.id,
@@ -219,14 +261,46 @@ export class AdminUsersService {
         status: r.status,
         destinationType: r.destinationType,
         destinationName: r.wallet?.name ?? r.beneficiary?.name ?? '',
+        destinationBankName: r.beneficiary?.bankName ?? null,
         method: r.method,
         fixedAmount: r.fixedAmount,
         percentageBps: r.percentageBps,
         priority: r.priority,
+        allocatedThisMonth: allocated.get(r.id) ?? 0n,
         deleted: r.deletedAt !== null,
+        createdAt: r.createdAt,
       })),
       executions: executions.items,
     };
+  }
+
+  /** Confirmed salary per customer (all time) and who was paid this pay cycle. */
+  private async salaryTotals(userIds: string[]): Promise<SalaryTotals> {
+    if (!userIds.length) return { total: new Map(), paidThisCycle: new Set() };
+    const [sums, thisCycle] = await Promise.all([
+      this.prisma.salaryPayment.groupBy({
+        by: ['userId'],
+        where: { userId: { in: userIds } },
+        _sum: { amount: true },
+      }),
+      this.prisma.salaryPayment.findMany({
+        where: { userId: { in: userIds }, payCycle: payCycleOf(new Date()) },
+        select: { userId: true },
+        distinct: ['userId'],
+      }),
+    ]);
+    return {
+      total: new Map(sums.map((s) => [s.userId, s._sum.amount ?? 0n])),
+      paidThisCycle: new Set(thisCycle.map((p) => p.userId)),
+    };
+  }
+
+  /** 404 unless the id is a customer (admins have no money history). */
+  async assertCustomer(userId: string): Promise<void> {
+    const n = await this.prisma.user.count({
+      where: { id: userId, role: 'USER' },
+    });
+    if (!n) throw userNotFound();
   }
 
   async listSalaryTransactions(
@@ -328,7 +402,8 @@ const PAYMENT_INCLUDE = {
   },
 } satisfies Prisma.SalaryPaymentInclude;
 
-function toAdminUser(u: UserRow): Fields<AdminUserDto> {
+function toAdminUser(u: UserRow, totals: SalaryTotals): Fields<AdminUserDto> {
+  const sa = u.salaryAccount;
   return {
     id: u.id,
     firstName: u.firstName,
@@ -346,6 +421,22 @@ function toAdminUser(u: UserRow): Fields<AdminUserDto> {
       tier: u.tier,
       salaryAccountStatus: u.salaryAccount?.status ?? null,
     }),
+    country: u.country,
+    idType: u.kycVerification?.idType ?? null,
+    expectedSalaryDay: u.expectedSalaryDay,
+    employerName: u.employerName,
+    monthlySalaryAmount: u.monthlySalaryAmount,
+    salaryAccount: sa
+      ? {
+          status: sa.status,
+          bankName: sa.bankName,
+          accountNumber: sa.accountNumber ? maskTail(sa.accountNumber) : null,
+          accountName: sa.accountName,
+          provisionedAt: sa.provisionedAt,
+        }
+      : null,
+    totalSalaryReceived: totals.total.get(u.id) ?? 0n,
+    paidThisCycle: totals.paidThisCycle.has(u.id),
     createdAt: u.createdAt,
   };
 }

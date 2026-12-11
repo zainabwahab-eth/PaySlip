@@ -72,6 +72,18 @@ export class AdminOverviewDto {
   salaryPayments!: number;
   @ApiProperty({ example: 4 })
   payinRuns!: number;
+  @ApiProperty({
+    example: 1,
+    description:
+      'Customers whose KYC is under way or waiting on them (IN_PROGRESS, PENDING_REVIEW, ACTION_REQUIRED).',
+  })
+  pendingVerificationUsers!: number;
+  @ApiProperty({
+    example: 7,
+    description:
+      'Customers who have received at least one salary (employer or test pay-in): "disbursed to N employees".',
+  })
+  salaryRecipients!: number;
 }
 
 // ---------------------------------------------------------------- users
@@ -100,6 +112,15 @@ export class AdminUserListQueryDto extends PageQueryDto {
   @Transform(bool)
   @IsBoolean()
   payinEligible?: boolean;
+
+  @ApiPropertyOptional({
+    description:
+      'Only verified (true: KYC approved) or unverified (false) customers.',
+  })
+  @IsOptional()
+  @Transform(bool)
+  @IsBoolean()
+  verified?: boolean;
 }
 
 export class PayinEligibilityDto {
@@ -122,6 +143,23 @@ export class PayinEligibilityDto {
     example: 'The user has not completed identity verification (KYC).',
   })
   reasonText!: string | null;
+}
+
+export class AdminSalaryAccountDto {
+  @ApiProperty({ example: 'ACTIVE' })
+  status!: string;
+  @ApiPropertyOptional({ nullable: true, example: 'Sterling Bank' })
+  bankName!: string | null;
+  @ApiPropertyOptional({
+    nullable: true,
+    example: '******6789',
+    description: 'Masked: last 4 digits.',
+  })
+  accountNumber!: string | null;
+  @ApiPropertyOptional({ nullable: true })
+  accountName!: string | null;
+  @ApiPropertyOptional({ nullable: true })
+  provisionedAt!: Date | null;
 }
 
 export class AdminUserDto {
@@ -152,6 +190,42 @@ export class AdminUserDto {
   salaryAccountStatus!: string | null;
   @ApiProperty({ type: PayinEligibilityDto })
   payin!: PayinEligibilityDto;
+  @ApiPropertyOptional({ nullable: true, example: 'NG' })
+  country!: string | null;
+  @ApiPropertyOptional({
+    enum: ['BVN', 'NIN'],
+    nullable: true,
+    description: 'The ID used for KYC (shown as "BVN + Biometrics").',
+  })
+  idType!: string | null;
+  @ApiPropertyOptional({
+    nullable: true,
+    example: 28,
+    description: 'Expected payday of month.',
+  })
+  expectedSalaryDay!: number | null;
+  @ApiPropertyOptional({ nullable: true, example: 'Talent Nation' })
+  employerName!: string | null;
+  @ApiPropertyOptional({
+    nullable: true,
+    example: 25000000,
+    description: 'Declared monthly salary, kobo.',
+  })
+  monthlySalaryAmount!: bigint | null;
+  @ApiPropertyOptional({ type: AdminSalaryAccountDto, nullable: true })
+  salaryAccount!: AdminSalaryAccountDto | null;
+  @ApiProperty({
+    example: 285000000,
+    description:
+      'All confirmed salary received, employer and test pay-ins (kobo).',
+  })
+  totalSalaryReceived!: bigint;
+  @ApiProperty({
+    example: true,
+    description:
+      'A salary was confirmed in the current pay cycle (calendar month, Lagos). The list\'s "Paid" / "Pay salary".',
+  })
+  paidThisCycle!: boolean;
   @ApiProperty({ example: '2026-12-10T09:00:00.000Z' })
   createdAt!: Date;
 }
@@ -167,25 +241,23 @@ export class AdminKycDto {
   identityStatus!: string | null;
   @ApiPropertyOptional({ nullable: true })
   livenessStatus!: string | null;
-  @ApiPropertyOptional({ nullable: true })
-  approvedAt!: Date | null;
-}
-
-export class AdminSalaryAccountDto {
-  @ApiProperty({ example: 'ACTIVE' })
-  status!: string;
-  @ApiPropertyOptional({ nullable: true, example: 'Sterling Bank' })
-  bankName!: string | null;
   @ApiPropertyOptional({
     nullable: true,
-    example: '******6789',
-    description: 'Masked: last 4 digits.',
+    description: 'When KYC started (first identity submission).',
   })
-  accountNumber!: string | null;
+  startedAt!: Date | null;
+  @ApiPropertyOptional({
+    nullable: true,
+    description: 'Identity (BVN/NIN) passed.',
+  })
+  identityVerifiedAt!: Date | null;
+  @ApiPropertyOptional({
+    nullable: true,
+    description: 'Selfie liveness passed.',
+  })
+  livenessVerifiedAt!: Date | null;
   @ApiPropertyOptional({ nullable: true })
-  accountName!: string | null;
-  @ApiPropertyOptional({ nullable: true })
-  provisionedAt!: Date | null;
+  approvedAt!: Date | null;
 }
 
 export class AdminBalancesDto {
@@ -240,6 +312,7 @@ export class AdminWalletDto {
   @ApiProperty({ example: 'ACTIVE' }) status!: string;
   @ApiProperty({ example: 12000000 }) balance!: bigint;
   @ApiPropertyOptional({ nullable: true }) targetAmount!: bigint | null;
+  @ApiProperty() createdAt!: Date;
 }
 
 export class AdminBeneficiaryDto {
@@ -250,6 +323,7 @@ export class AdminBeneficiaryDto {
   @ApiProperty({ example: '******7503' }) accountNumberMasked!: string;
   @ApiProperty({ example: 'DAMILARE SAMUEL OGUNNAIKE' }) accountName!: string;
   @ApiProperty({ example: false }) deleted!: boolean;
+  @ApiProperty() createdAt!: Date;
 }
 
 export class AdminRuleDto {
@@ -258,27 +332,29 @@ export class AdminRuleDto {
   @ApiProperty({ example: 'ACTIVE' }) status!: string;
   @ApiProperty({ example: 'WALLET' }) destinationType!: string;
   @ApiProperty({ example: 'Rent' }) destinationName!: string;
+  @ApiPropertyOptional({ nullable: true, example: 'GTBank' })
+  destinationBankName!: string | null;
   @ApiProperty({ example: 'PERCENTAGE' }) method!: string;
   @ApiPropertyOptional({ nullable: true }) fixedAmount!: bigint | null;
-  @ApiPropertyOptional({ nullable: true, example: 1000 }) percentageBps!:
-    number | null;
+  @ApiPropertyOptional({ nullable: true, example: 1000 })
+  percentageBps!: number | null;
   @ApiProperty({ example: 2 }) priority!: number;
+  @ApiProperty({
+    example: 8500000,
+    description: 'Kobo allocated this calendar month (Lagos), successful only.',
+  })
+  allocatedThisMonth!: bigint;
   @ApiProperty({ example: false }) deleted!: boolean;
+  @ApiProperty() createdAt!: Date;
 }
 
 export class AdminUserDetailDto extends AdminUserDto {
-  @ApiPropertyOptional({ nullable: true, example: 'NG' })
-  country!: string | null;
   @ApiPropertyOptional({ nullable: true, example: '+234803****567' })
   phoneMasked!: string | null;
-  @ApiPropertyOptional({ nullable: true, example: 25 })
-  expectedSalaryDay!: number | null;
   @ApiPropertyOptional({ nullable: true })
   lastLoginAt!: Date | null;
   @ApiProperty({ type: AdminKycDto })
   kyc!: AdminKycDto;
-  @ApiPropertyOptional({ type: AdminSalaryAccountDto, nullable: true })
-  salaryAccount!: AdminSalaryAccountDto | null;
   @ApiProperty({ type: AdminBalancesDto })
   balances!: AdminBalancesDto;
   @ApiProperty({

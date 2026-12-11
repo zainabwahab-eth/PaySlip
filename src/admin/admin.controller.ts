@@ -18,6 +18,11 @@ import { Paginated } from '../common/interceptors/envelope.interceptor.js';
 import { ReqMeta } from '../common/request-meta.js';
 import type { RequestMeta } from '../common/request-meta.js';
 import { SplitExecutionDetailDto } from '../split-engine/split.dto.js';
+import { TransactionQueryService } from '../transactions/transaction-query.service.js';
+import {
+  TransactionDto,
+  TransactionListQueryDto,
+} from '../transactions/transaction.dto.js';
 import { UserDto } from '../users/user.dto.js';
 import { AdminProfileService } from './admin-profile.service.js';
 import { AdminUsersService } from './admin-users.service.js';
@@ -48,6 +53,7 @@ export class AdminController {
     private readonly users: AdminUsersService,
     private readonly profile: AdminProfileService,
     private readonly reconciliation: ReconciliationService,
+    private readonly transactions: TransactionQueryService,
   ) {}
 
   @Patch('me')
@@ -111,6 +117,24 @@ export class AdminController {
     @ReqMeta() meta: RequestMeta,
   ): Promise<AdminUserDetailDto> {
     return this.users.userDetail(admin.id, id, meta);
+  }
+
+  @Get('users/:id/transactions')
+  @ApiOperation({
+    summary: "One customer's transactions",
+    description:
+      "The customer's full history, newest first (the Financial Activity and All Wallet Activity tabs), with the " +
+      'same filters as `GET /transactions`: type, status, direction, walletId, beneficiaryId, from/to and `q`.',
+  })
+  @ApiOkEnvelope(TransactionDto, { isArray: true })
+  @ApiErrorResponses(400, 401, 403, 404)
+  async userTransactions(
+    @Param('id', uuid) id: string,
+    @Query() q: TransactionListQueryDto,
+  ): Promise<Paginated<TransactionDto>> {
+    await this.users.assertCustomer(id);
+    const { items, total } = await this.transactions.list(id, q);
+    return new Paginated(items, { page: q.page, limit: q.limit, total });
   }
 
   @Get('salary-transactions')
