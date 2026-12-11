@@ -295,7 +295,7 @@ describe('Ledger, jobs and salary intake (e2e)', () => {
       where: { userId, type: 'SALARY_RECEIVED' },
     });
     expect(mails).toHaveLength(1);
-    expect(mails[0].status).toBe('SENT');
+    expect(mails[0].status).toBe('SKIPPED');
   });
 
   it('a credit seen only by the poller is recorded from the statement', async () => {

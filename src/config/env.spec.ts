@@ -80,6 +80,17 @@ describe('validateEnv', () => {
     ).toBe('Pay <a@b.co>');
   });
 
+  it('sends email by default and refuses delivery off in production', () => {
+    expect(validateEnv(base).EMAIL_DELIVERY).toBe('on');
+    expect(
+      validateEnv({ ...base, NODE_ENV: 'test', EMAIL_DELIVERY: 'off' })
+        .EMAIL_DELIVERY,
+    ).toBe('off');
+    expect(() =>
+      validateEnv({ ...base, NODE_ENV: 'production', EMAIL_DELIVERY: 'off' }),
+    ).toThrow(/EMAIL_DELIVERY: cannot be off in production/);
+  });
+
   it('rejects a short JWT secret', () => {
     expect(() => validateEnv({ ...base, JWT_ACCESS_SECRET: 'short' })).toThrow(
       /JWT_ACCESS_SECRET/,

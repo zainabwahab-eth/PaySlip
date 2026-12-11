@@ -1,6 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { Prisma } from '../generated/prisma/client.js';
 import { maskEmail } from '../common/masking.js';
+import { AppConfigService } from '../config/app-config.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { EmailSendError, ResendClient } from './resend.client.js';
 import type { RenderedEmail } from './templates.js';
@@ -43,7 +44,8 @@ export interface SendRequest {
   target?: { type: 'TRANSACTION' | 'SPLIT_EXECUTION'; id: string };
 }
 
-export type SendOutcome = 'sent' | 'duplicate' | 'failed' | 'opted_out';
+export type SendOutcome =
+  'sent' | 'duplicate' | 'failed' | 'opted_out' | 'skipped';
 
 /**
  * Sends transactional email through Resend and records each one. A failed
@@ -57,6 +59,7 @@ export class NotificationsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly resend: ResendClient,
+    private readonly config: AppConfigService,
   ) {}
 
   async send(req: SendRequest): Promise<SendOutcome> {
@@ -83,6 +86,14 @@ export class NotificationsService {
         return 'duplicate';
       }
       throw err;
+    }
+
+    if (this.config.get('EMAIL_DELIVERY') === 'off') {
+      await this.prisma.notification.update({
+        where: { id: notificationId },
+        data: { status: 'SKIPPED', error: 'email delivery is off' },
+      });
+      return 'skipped';
     }
 
     try {
@@ -162,6 +173,7 @@ export class NotificationsService {
     const pref = await this.prisma.notificationPreference.findUnique({
       where: { userId },
     });
-    return pref ? !pref[field] : false;
+    // The email switch turns every optional email off; security emails never reach here.
+    return pref ? !pref.emailEnabled || !pref[field] : false;
   }
 }

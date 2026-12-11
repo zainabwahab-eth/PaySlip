@@ -62,6 +62,11 @@ export const envSchema = z.object({
     .trim()
     .min(3)
     .transform((v) => (v.includes('<') ? v : `PaySplit <${v}>`)),
+  /**
+   * `off` records each email as SKIPPED without calling Resend. Only for test
+   * runs, to spare the email quota; refused in production.
+   */
+  EMAIL_DELIVERY: z.enum(['on', 'off']).default('on'),
 
   // KYC (Task 2)
   DOJAH_BASE_URL: z.url().default('https://sandbox.dojah.io'),
@@ -101,7 +106,15 @@ export type Env = z.infer<typeof envSchema>;
  * Messages name the variable but never echo its value.
  */
 export function validateEnv(raw: Record<string, unknown>): Env {
-  const result = envSchema.safeParse(raw);
+  const result = envSchema
+    .refine(
+      (e) => !(e.NODE_ENV === 'production' && e.EMAIL_DELIVERY === 'off'),
+      {
+        path: ['EMAIL_DELIVERY'],
+        message: 'cannot be off in production',
+      },
+    )
+    .safeParse(raw);
   if (!result.success) {
     const problems = result.error.issues
       .map((i) => `  - ${i.path.join('.')}: ${i.message}`)

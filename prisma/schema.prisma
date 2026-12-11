@@ -161,6 +161,11 @@ model NotificationPreference {
   splitSummary    Boolean  @default(true)
   transferReceipt Boolean  @default(true)
   transferFailed  Boolean  @default(true)
+  /// Channel switches from the design. Only email is delivered; push and SMS
+  /// are stored for when those channels exist.
+  emailEnabled    Boolean  @default(true)
+  pushEnabled     Boolean  @default(true)
+  smsEnabled      Boolean  @default(false)
   updatedAt       DateTime @updatedAt
 }
 
@@ -210,6 +215,8 @@ enum NotificationStatus {
   PENDING
   SENT
   FAILED
+  /// Not sent because email delivery is off (test runs only; refused in production).
+  SKIPPED
 }
 
 /// Every email we send. dedupeKey stops the same event emailing twice.
