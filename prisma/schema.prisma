@@ -58,6 +58,8 @@ model User {
   verificationCodes VerificationCode[]
   refreshTokens     RefreshToken[]
   notifications     Notification[]
+  kycVerification   KycVerification?
+  salaryAccount     SalaryAccount?
 
   @@index([role])
   @@index([kycStatus])
@@ -156,5 +158,76 @@ model Notification {
   updatedAt         DateTime           @updatedAt
 
   @@index([userId, createdAt])
+  @@index([status])
+}
+
+enum IdType {
+  NIN
+  BVN
+}
+
+enum KycStepStatus {
+  PENDING
+  PASSED
+  FAILED
+}
+
+/// One row per user, updated step by step so the flow can be resumed.
+/// The ID number is stored encrypted (AES-256-GCM), masked for display, and as
+/// a keyed hash (HMAC) for duplicate detection. No other identity data from the
+/// provider (name, DOB, phone, photo) is kept.
+model KycVerification {
+  id                  String        @id @default(uuid()) @db.Uuid
+  userId              String        @unique @db.Uuid
+  user                User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  idType              IdType
+  idNumberEncrypted   String
+  idNumberMasked      String
+  idNumberHash        String
+  status              KycStatus     @default(IN_PROGRESS)
+  identityStatus      KycStepStatus @default(PENDING)
+  identityVerifiedAt  DateTime?
+  livenessStatus      KycStepStatus @default(PENDING)
+  livenessAttempts    Int           @default(0)
+  livenessProbability Float?
+  faceMatchConfidence Float?
+  livenessVerifiedAt  DateTime?
+  /// Stable machine-readable reason for the latest failure, e.g. identity_not_found.
+  failureReason       String?
+  approvedAt          DateTime?
+  createdAt           DateTime      @default(now())
+  updatedAt           DateTime      @updatedAt
+
+  @@index([idNumberHash, status])
+}
+
+enum SalaryAccountStatus {
+  PENDING
+  ACTIVE
+  FAILED
+}
+
+/// The user's dedicated salary collection account: a HePaid wallet.
+model SalaryAccount {
+  id                String              @id @default(uuid()) @db.Uuid
+  userId            String              @unique @db.Uuid
+  user              User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  provider          String              @default("HEPAID")
+  /// Our wallet reference at the provider (prefixed, never a bare UUID).
+  providerReference String              @unique
+  providerWalletId  String?             @unique
+  status            SalaryAccountStatus @default(PENDING)
+  bankName          String?
+  accountNumber     String?
+  accountName       String?
+  /// Every funding account the provider reserved: [{ bankCode, bankName, accountNumber, accountName }].
+  accounts          Json?
+  failureReason     String?
+  /// Provisioning attempts so far; each uses a fresh Idempotency-Key.
+  attempts          Int                 @default(0)
+  provisionedAt     DateTime?
+  createdAt         DateTime            @default(now())
+  updatedAt         DateTime            @updatedAt
+
   @@index([status])
 }
