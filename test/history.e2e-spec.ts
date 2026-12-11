@@ -720,5 +720,48 @@ describe('Transactions, receipts, statements, dashboard and preferences (e2e, li
       where: { targetId: created.body.data.id, action: 'split_rule.activated' },
     });
     expect(audit).not.toBeNull();
+
+    // Beneficiary: total allocated, transfer history with flow and search.
+    const list = await as(ada).get('/beneficiaries');
+    const mum = list.body.data.find((b: { id: string }) => b.id === ids.mum);
+    expect(mum.totalAllocated).toBe(n(MUM));
+    expect(mum.nextSplitDate).toEqual(expect.any(String));
+    const sent = await as(ada).get(
+      `/beneficiaries/${ids.mum}/transfers?flow=moneyOut`,
+    );
+    expect(sent.status).toBe(200);
+    expect(sent.body.meta.total).toBe(1);
+    const ref = sent.body.data[0].reference;
+    const found = await as(ada).get(
+      `/beneficiaries/${ids.mum}/transfers?q=${ref}`,
+    );
+    expect(
+      found.body.data.map((t: { reference: string }) => t.reference),
+    ).toEqual([ref]);
+    const returned = await as(ada).get(
+      `/beneficiaries/${ids.mum}/transfers?flow=moneyIn`,
+    );
+    expect(returned.body.meta.total).toBe(0);
+
+    // History tabs.
+    const wallets = await as(ada).get('/transactions?group=wallets');
+    expect(
+      wallets.body.data.every((t: { type: string }) =>
+        ['WALLET_ALLOCATION', 'WALLET_TO_SALARY'].includes(t.type),
+      ),
+    ).toBe(true);
+    const transfers = await as(ada).get('/transactions?group=transfers');
+    expect(transfers.body.meta.total).toBeGreaterThanOrEqual(1);
+    expect(
+      transfers.body.data.every((t: { type: string }) =>
+        ['BENEFICIARY_TRANSFER', 'FEE', 'REVERSAL'].includes(t.type),
+      ),
+    ).toBe(true);
+    const activity = await as(ada).get(
+      `/wallets/${ids.rent}/activity?flow=moneyOut`,
+    );
+    expect(activity.body.data.map((t: { type: string }) => t.type)).toEqual([
+      'WALLET_TO_SALARY',
+    ]);
   });
 });
