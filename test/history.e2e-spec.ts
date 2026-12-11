@@ -246,11 +246,17 @@ describe('Transactions, receipts, statements, dashboard and preferences (e2e, li
       salaryAccount: { status: 'ACTIVE' },
       balances: { salary: 0, wallets: 0, inTransit: 0, total: 0 },
       nextExpectedSalaryDate: { label: 'expected' },
+      nextExpectedSplitDate: null,
       canRunNow: false,
       runNowBlocker: 'no_active_rules',
     });
     expect(dash.body.data.monthly).toHaveLength(6);
     expect(dash.body.data.setup.complete).toBe(false);
+    expect(
+      dash.body.data.setup.steps.find(
+        (s: { key: string }) => s.key === 'SALARY_INCOME',
+      ).done,
+    ).toBe(false);
 
     const prefs = await as(ada).get('/me/notification-preferences');
     expect(prefs.status).toBe(200);
@@ -473,6 +479,7 @@ describe('Transactions, receipts, statements, dashboard and preferences (e2e, li
       d.setup.steps.find((s: { key: string }) => s.key === 'ACTIVATE_RULE')
         .done,
     ).toBe(true);
+    expect(d.nextExpectedSplitDate).toEqual(d.nextExpectedSalaryDate);
 
     await expectStatementReconciles();
     const rent = await expectStatementReconciles(ids.rent);

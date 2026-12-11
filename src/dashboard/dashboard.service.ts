@@ -77,6 +77,9 @@ export class DashboardService {
             ? 'nothing_to_split'
             : null;
     const sa = user.salaryAccount;
+    const nextSalary = user.expectedSalaryDay
+      ? nextExpectedSalaryDate(user.expectedSalaryDay, now)
+      : null;
 
     return {
       firstName: user.firstName,
@@ -97,19 +100,25 @@ export class DashboardService {
       },
       thisMonth: flows[flows.length - 1],
       monthly: flows,
-      nextExpectedSalaryDate: user.expectedSalaryDay
-        ? {
-            date: nextExpectedSalaryDate(user.expectedSalaryDay, now),
-            label: 'expected',
-          }
+      nextExpectedSalaryDate: nextSalary
+        ? { date: nextSalary, label: 'expected' }
         : null,
+      // Splits run when salary arrives, so the next one is expected on payday,
+      // and only if a rule is active.
+      nextExpectedSplitDate:
+        nextSalary && activeRules > 0
+          ? { date: nextSalary, label: 'expected' }
+          : null,
       canRunNow: runNowBlocker === null,
       runNowBlocker,
       activeRules,
       setup: setup({
         identity: user.tier === 'TIER_2',
         salaryAccount: sa?.status === 'ACTIVE',
-        salaryDay: user.expectedSalaryDay !== null,
+        salaryIncome:
+          user.employerName !== null &&
+          user.monthlySalaryAmount !== null &&
+          user.expectedSalaryDay !== null,
         destination: wallets.length > 0 || destinations > 0,
         rule: anyRule,
         ruleActive: activeRules > 0,
@@ -164,7 +173,7 @@ function withTotal(f: MonthFlow): MonthFlowDto {
 function setup(s: {
   identity: boolean;
   salaryAccount: boolean;
-  salaryDay: boolean;
+  salaryIncome: boolean;
   destination: boolean;
   rule: boolean;
   ruleActive: boolean;
@@ -178,9 +187,9 @@ function setup(s: {
       done: s.salaryAccount,
     },
     {
-      key: 'SALARY_DATE',
-      title: 'Set your expected salary day',
-      done: s.salaryDay,
+      key: 'SALARY_INCOME',
+      title: 'Add your employer, monthly salary and salary day',
+      done: s.salaryIncome,
     },
     {
       key: 'ADD_DESTINATION',

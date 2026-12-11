@@ -141,6 +141,13 @@ export class DashboardDto {
     description: 'Null until you set your salary day.',
   })
   nextExpectedSalaryDate!: ExpectedDateDto | null;
+  @ApiPropertyOptional({
+    type: ExpectedDateDto,
+    nullable: true,
+    description:
+      'The expected salary date when at least one rule is active, else null. Splits run when salary actually arrives.',
+  })
+  nextExpectedSplitDate!: ExpectedDateDto | null;
   @ApiProperty({ example: true })
   canRunNow!: boolean;
   @ApiPropertyOptional({
