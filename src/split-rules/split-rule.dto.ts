@@ -22,6 +22,7 @@ import {
 } from '../generated/prisma/enums.js';
 import { PageQueryDto } from '../common/dto/page-query.dto.js';
 import type { RuleBlocker } from './split-rule-rules.js';
+import { RuleHistoryEntryDto } from '../split-engine/split.dto.js';
 
 const trim = ({ value }: { value: unknown }) =>
   typeof value === 'string' ? value.trim().replace(/\s+/g, ' ') : value;
@@ -257,10 +258,9 @@ export class SplitRuleDto {
 
 export class SplitRuleDetailDto extends SplitRuleDto {
   @ApiProperty({
-    type: [Object],
-    example: [],
     description:
-      'Past allocations made by this rule, newest first. Empty until a split has run with this rule.',
+      'The 20 most recent allocations made by this rule, newest first. Empty until a split has run with it.',
+    type: [RuleHistoryEntryDto],
   })
-  history!: unknown[];
+  history!: RuleHistoryEntryDto[];
 }

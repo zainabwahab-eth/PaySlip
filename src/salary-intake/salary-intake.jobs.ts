@@ -7,6 +7,8 @@ import {
 } from '../notifications/notifications.service.js';
 import { salaryReceivedEmail } from '../notifications/templates.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { SplitEngineService } from '../split-engine/split-engine.service.js';
+import { TransfersService } from '../transfers/transfers.service.js';
 import { SalaryIntakeService } from './salary-intake.service.js';
 
 interface WalletCreditedSummary {
@@ -32,6 +34,8 @@ export class SalaryIntakeJobs implements OnModuleInit {
     private readonly intake: SalaryIntakeService,
     private readonly prisma: PrismaService,
     private readonly notifications: NotificationsService,
+    private readonly engine: SplitEngineService,
+    private readonly transfers: TransfersService,
   ) {}
 
   onModuleInit(): void {
@@ -67,7 +71,9 @@ export class SalaryIntakeJobs implements OnModuleInit {
 
   /**
    * Follow-up for a newly recorded salary: the "salary received" email (once,
-   * by dedupe key). The automatic split is added here in Task 5.
+   * by dedupe key), then the automatic split. Both are idempotent, so a retry
+   * after a crash repeats nothing: the split is unique per payment and per
+   * pay cycle.
    */
   async processPayment(salaryPaymentId: string): Promise<void> {
     const payment = await this.prisma.salaryPayment.findUniqueOrThrow({
@@ -91,6 +97,7 @@ export class SalaryIntakeJobs implements OnModuleInit {
         }),
       ),
     });
+    await this.engine.runAuto(payment.id);
     await this.prisma.salaryPayment.update({
       where: { id: payment.id },
       data: { status: 'PROCESSED', processedAt: new Date() },
@@ -109,8 +116,14 @@ export class SalaryIntakeJobs implements OnModuleInit {
         event.summary as unknown as WalletCreditedSummary,
       );
     } else if (event.type.startsWith('transfer.')) {
-      // Transfer outcomes are applied by the transfer reconciler (Task 5).
-      note = 'transfer_events_pending_task_5';
+      // The event only tells us to look: the outcome applied is the one
+      // GET /transfers/{ref} returns, through the same reconciliation as the poller.
+      const ref = (
+        event.summary as { transfer?: { reference?: string | null } }
+      )?.transfer?.reference;
+      if (!ref) note = 'incomplete_event';
+      else if (!(await this.transfers.reconcileByReference(ref)))
+        note = 'unknown_transfer';
     } else {
       note = 'ignored_type';
     }

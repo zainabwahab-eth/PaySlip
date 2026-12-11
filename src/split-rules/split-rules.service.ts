@@ -16,6 +16,7 @@ import { ErrorCode } from '../common/errors/error-codes.js';
 import type { RequestMeta } from '../common/request-meta.js';
 import { AppConfigService } from '../config/app-config.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { ExecutionsService } from '../split-engine/executions.service.js';
 import type {
   CreateSplitRuleDto,
   SplitRuleDetailDto,
@@ -57,6 +58,7 @@ export class SplitRulesService {
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
     private readonly config: AppConfigService,
+    private readonly executions: ExecutionsService,
   ) {}
 
   private readonly include = { wallet: true, beneficiary: true } as const;
@@ -152,8 +154,9 @@ export class SplitRulesService {
     id: string,
   ): Promise<SplitRuleDetailDto> {
     const rule = await this.findOwned(userId, id);
-    // Allocation history is recorded by the split engine; none exists before it runs.
-    return Object.assign(this.toDto(rule, tier), { history: [] });
+    return Object.assign(this.toDto(rule, tier), {
+      history: await this.executions.ruleHistory(rule.id),
+    });
   }
 
   async update(

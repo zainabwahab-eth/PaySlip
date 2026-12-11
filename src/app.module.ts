@@ -26,6 +26,7 @@ import { UsersModule } from './users/users.module.js';
 import { WalletsModule } from './wallets/wallets.module.js';
 import { BeneficiariesModule } from './beneficiaries/beneficiaries.module.js';
 import { SplitRulesModule } from './split-rules/split-rules.module.js';
+import { SplitEngineModule } from './split-engine/split-engine.module.js';
 
 @Module({
   imports: [
@@ -54,6 +55,7 @@ import { SplitRulesModule } from './split-rules/split-rules.module.js';
     WalletsModule,
     BeneficiariesModule,
     SplitRulesModule,
+    SplitEngineModule,
   ],
   controllers: [HealthController],
   providers: [

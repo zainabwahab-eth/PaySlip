@@ -18,6 +18,11 @@ import { TransactionsService } from '../transactions/transactions.service.js';
 
 /** Movement types that count as incoming salary (bank top-ups and credits). */
 export const SALARY_MOVEMENT_TYPES = new Set(['TopUp', 'Credit']);
+/** A transfer out of the wallet came back (failed late, or the bank reversed it). */
+export const RETURNED_WITHDRAWAL_TYPES = new Set([
+  'WithdrawalReturned',
+  'WithdrawalReversed',
+]);
 const PAGE_SIZE = 50;
 const MAX_PAGES = 4;
 
@@ -161,6 +166,15 @@ export class SalaryIntakeService {
           continue;
         }
         if (!newest || m.createdAt > newest) newest = m.createdAt;
+        if (RETURNED_WITHDRAWAL_TYPES.has(m.type) && m.reference) {
+          // Re-read that transfer; the reconciler applies whatever HePaid says.
+          await this.jobs.enqueue(
+            JobType.RECONCILE_TRANSFER,
+            { reference: m.reference },
+            { uniqueKey: `reconcile_returned:${m.id}` },
+          );
+          continue;
+        }
         if (!isSalaryCredit(m)) continue;
         seen++;
         const outcome = await this.recordCredit({
