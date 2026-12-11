@@ -1,5 +1,5 @@
 /**
- * Dojah sandbox spike: NIN and BVN lookups and selfie verification.
+ * Dojah sandbox spike: NIN and BVN lookups, selfie verification and liveness.
  * Findings are recorded in docs/provider-notes.md.
  *
  *   npm run spike:dojah                       uses a tiny placeholder image
@@ -14,7 +14,9 @@ const BASE = process.env.DOJAH_BASE_URL ?? 'https://sandbox.dojah.io';
 const APP_ID = process.env.DOJAH_APP_ID;
 const SECRET = process.env.DOJAH_SECRET_KEY;
 if (!APP_ID || !SECRET) {
-  console.error('DOJAH_APP_ID and DOJAH_SECRET_KEY must be set (sandbox keys).');
+  console.error(
+    'DOJAH_APP_ID and DOJAH_SECRET_KEY must be set (sandbox keys).',
+  );
   process.exit(1);
 }
 
@@ -27,14 +29,18 @@ const PLACEHOLDER_JPEG =
 
 function selfie(): string {
   const i = process.argv.indexOf('--selfie');
-  return i > 0 ? readFileSync(process.argv[i + 1]).toString('base64') : PLACEHOLDER_JPEG;
+  return i > 0
+    ? readFileSync(process.argv[i + 1]).toString('base64')
+    : PLACEHOLDER_JPEG;
 }
 
 /** Replaces long base64 blobs so output stays readable and free of biometrics. */
 function summarise(value: unknown): unknown {
   return JSON.parse(
     JSON.stringify(value, (_k, v: unknown) =>
-      typeof v === 'string' && v.length > 200 ? `[${v.length} chars omitted]` : v,
+      typeof v === 'string' && v.length > 200
+        ? `[${v.length} chars omitted]`
+        : v,
     ),
   );
 }
@@ -62,7 +68,25 @@ async function call(method: 'GET' | 'POST', path: string, body?: unknown) {
 
 await call('GET', `/api/v1/kyc/nin?nin=${TEST_NIN}`);
 await call('GET', `/api/v1/kyc/bvn/full?bvn=${TEST_BVN}`);
-await call('POST', '/api/v1/kyc/nin/verify', { nin: TEST_NIN, selfie_image: selfie(), threshold: 90 });
-await call('POST', '/api/v1/kyc/bvn/verify', { bvn: TEST_BVN, selfie_image: selfie(), threshold: 90 });
-// Unknown number: what does "not found" look like in the sandbox?
+await call('POST', '/api/v1/kyc/nin/verify', {
+  nin: TEST_NIN,
+  selfie_image: selfie(),
+  threshold: 90,
+});
+await call('POST', '/api/v1/kyc/bvn/verify', {
+  bvn: TEST_BVN,
+  selfie_image: selfie(),
+  threshold: 90,
+});
+// Does the sandbox look at the image? Try without one and with a stricter threshold.
+await call('POST', '/api/v1/kyc/nin/verify', { nin: TEST_NIN, threshold: 100 });
+// Liveness check on its own.
+await call('POST', '/api/v1/ml/liveness', { image: selfie() });
+await call('POST', '/api/v1/ml/liveness', {});
+// Unknown numbers: what does "not found" look like in the sandbox?
 await call('GET', '/api/v1/kyc/nin?nin=12345678901');
+await call('GET', '/api/v1/kyc/bvn/full?bvn=12345678901');
+await call('POST', '/api/v1/kyc/bvn/verify', {
+  bvn: '12345678901',
+  selfie_image: selfie(),
+});
