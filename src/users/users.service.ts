@@ -8,6 +8,7 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import { normalisePhone } from './phone.js';
 import type {
   NextSalaryDateDto,
+  OnboardingDto,
   SalaryIncomeDto,
   UpdateSalaryIncomeDto,
 } from './profile.dto.js';
@@ -118,6 +119,22 @@ export class UsersService {
     });
   }
 
+  async onboarding(userId: string): Promise<OnboardingDto> {
+    const [user, wallets, beneficiaries, rules] = await Promise.all([
+      this.prisma.user.findUniqueOrThrow({ where: { id: userId } }),
+      this.prisma.wallet.count({ where: { userId, status: 'ACTIVE' } }),
+      this.prisma.beneficiary.count({ where: { userId, deletedAt: null } }),
+      this.prisma.splitRule.count({ where: { userId, deletedAt: null } }),
+    ]);
+    return toOnboarding({
+      identityVerified: user.kycStatus === 'APPROVED',
+      salaryIncome: toSalaryIncome(user).complete,
+      wallet: wallets > 0,
+      beneficiary: beneficiaries > 0,
+      rule: rules > 0,
+    });
+  }
+
   async salaryIncome(userId: string): Promise<SalaryIncomeDto> {
     const user = await this.prisma.user.findUniqueOrThrow({
       where: { id: userId },
@@ -168,6 +185,76 @@ export class UsersService {
     });
     return toNextSalaryDate(user.expectedSalaryDay);
   }
+}
+
+export function toOnboarding(s: {
+  identityVerified: boolean;
+  salaryIncome: boolean;
+  wallet: boolean;
+  beneficiary: boolean;
+  rule: boolean;
+}): OnboardingDto {
+  const checklist = [
+    {
+      key: 'SALARY_INCOME',
+      title: 'Salary Income Source',
+      description: 'Employer, monthly salary and expected payday',
+      done: s.salaryIncome,
+    },
+    {
+      key: 'FIRST_WALLET',
+      title: 'Create First Wallet',
+      description: 'A savings pocket for part of your salary',
+      done: s.wallet,
+    },
+    {
+      key: 'FIRST_BENEFICIARY',
+      title: 'Create First Beneficiary',
+      description: 'A bank account you send money to',
+      done: s.beneficiary,
+    },
+    {
+      key: 'FIRST_RULE',
+      title: 'Create Split Rule',
+      description: 'Decide how your salary is split',
+      done: s.rule,
+    },
+  ];
+  const checklistDone = checklist.filter((c) => c.done).length;
+  const steps = [
+    {
+      key: 'SIGN_UP',
+      title: 'Sign up Account',
+      description: 'Create your Paysplit account',
+      done: true,
+    },
+    {
+      key: 'IDENTITY_VERIFICATION',
+      title: 'Profile & Identity Verification',
+      description: 'Verify using a government-issued ID',
+      done: s.identityVerified,
+    },
+    {
+      key: 'SETUP_CHECKLIST',
+      title: 'Setup Checklist',
+      description: 'Add salary source and set your first rule.',
+      done: checklistDone === checklist.length,
+    },
+  ];
+  // Twelfths: 4 per main step, 1 per checklist item.
+  const twelfths = 4 + (s.identityVerified ? 4 : 0) + checklistDone;
+  const complete = steps.every((x) => x.done);
+  return {
+    percent: Math.floor((twelfths * 100) / 12),
+    complete,
+    nextStep: !s.identityVerified
+      ? 'IDENTITY_VERIFICATION'
+      : complete
+        ? null
+        : 'SETUP_CHECKLIST',
+    steps,
+    checklist,
+  };
 }
 
 export function toSalaryIncome(user: {

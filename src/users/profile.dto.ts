@@ -158,3 +158,57 @@ export class SalaryIncomeDto extends NextSalaryDateDto {
   })
   complete!: boolean;
 }
+
+export class OnboardingStepDto {
+  @ApiProperty({
+    example: 'IDENTITY_VERIFICATION',
+    enum: [
+      'SIGN_UP',
+      'IDENTITY_VERIFICATION',
+      'SETUP_CHECKLIST',
+      'SALARY_INCOME',
+      'FIRST_WALLET',
+      'FIRST_BENEFICIARY',
+      'FIRST_RULE',
+    ],
+  })
+  key!: string;
+  @ApiProperty({ example: 'Profile & Identity Verification' })
+  title!: string;
+  @ApiProperty({ example: 'Verify using a government-issued ID' })
+  description!: string;
+  @ApiProperty({ example: false })
+  done!: boolean;
+}
+
+export class OnboardingDto {
+  @ApiProperty({
+    example: 50,
+    description:
+      'Whole percent: each of the 3 steps is a third, and the checklist counts a quarter of its third per item done.',
+  })
+  percent!: number;
+  @ApiProperty({ example: false })
+  complete!: boolean;
+  @ApiPropertyOptional({
+    enum: ['IDENTITY_VERIFICATION', 'SETUP_CHECKLIST'],
+    nullable: true,
+    example: 'IDENTITY_VERIFICATION',
+    description:
+      'Which button to show: "Continue to KYC", "Continue to Setup Checklist", or null ("Go To Dashboard").',
+  })
+  nextStep!: 'IDENTITY_VERIFICATION' | 'SETUP_CHECKLIST' | null;
+  @ApiProperty({
+    type: OnboardingStepDto,
+    isArray: true,
+    description: 'Step 1 to 3.',
+  })
+  steps!: OnboardingStepDto[];
+  @ApiProperty({
+    type: OnboardingStepDto,
+    isArray: true,
+    description:
+      'The setup checklist: salary income, first wallet, first beneficiary, first rule.',
+  })
+  checklist!: OnboardingStepDto[];
+}

@@ -11,6 +11,7 @@ import type { RequestMeta } from '../common/request-meta.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import {
   NextSalaryDateDto,
+  OnboardingDto,
   SalaryIncomeDto,
   UpdateNameDto,
   UpdateProfileDto,
@@ -41,6 +42,20 @@ export class MeController {
     return toUserDto(
       await this.prisma.user.findUniqueOrThrow({ where: { id: user.id } }),
     );
+  }
+
+  @Get('onboarding')
+  @ApiOperation({
+    summary: 'Onboarding progress',
+    description:
+      '"Complete Account Setup": step 1 sign up, step 2 profile and identity verification, step 3 the setup ' +
+      'checklist (salary income source, first wallet, first beneficiary, first split rule), each with `done`, ' +
+      'plus a percentage and which button to show next.',
+  })
+  @ApiOkEnvelope(OnboardingDto)
+  @ApiErrorResponses(401, 403)
+  onboarding(@CurrentUser() user: AuthUser): Promise<OnboardingDto> {
+    return this.users.onboarding(user.id);
   }
 
   @Patch('profile')
