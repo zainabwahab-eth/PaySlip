@@ -1,7 +1,7 @@
 {
   "item": [
     {
-      "id": "544cd2fb-db60-4897-89d6-34c0cf6cb7d2",
+      "id": "c35e242f-4e3b-4e00-8986-f3fe349caf71",
       "name": "Health",
       "description": {
         "content": "",
@@ -9,7 +9,7 @@
       },
       "item": [
         {
-          "id": "aa0876c3-00d7-4d67-b3cc-600b5374b9cd",
+          "id": "297b1037-b4d4-4ebd-b5cd-b081d466125d",
           "name": "Service health",
           "request": {
             "name": "Service health",
@@ -40,7 +40,7 @@
           },
           "response": [
             {
-              "id": "2217de27-bd5a-414f-9cf3-d2f3a7f8a4a4",
+              "id": "a6d4e37d-1f69-4b60-a4d5-0ae189a2d4c3",
               "name": "Success",
               "originalRequest": {
                 "url": {
@@ -77,7 +77,7 @@
               "_postman_previewlanguage": "json"
             },
             {
-              "id": "fb3320d1-cfb6-49d1-9c4d-a9f50255a2ab",
+              "id": "18c3e819-c5c0-49a2-9b1d-299fc7a826b5",
               "name": "A dependency is unavailable (`service_unavailable`, `provider_unavailable`).",
               "originalRequest": {
                 "url": {
@@ -123,7 +123,7 @@
       "event": []
     },
     {
-      "id": "e6909621-994d-4e01-9f10-a9f69e826a88",
+      "id": "39403802-c93d-4476-8b73-73a50e38a12c",
       "name": "Auth",
       "description": {
         "content": "",
@@ -131,7 +131,7 @@
       },
       "item": [
         {
-          "id": "c75e2f9f-8315-4163-a833-5fd6ecf368c1",
+          "id": "208e1846-8b3c-4640-866f-da4e889d18a7",
           "name": "Create an account",
           "request": {
             "name": "Create an account",
@@ -176,7 +176,7 @@
           },
           "response": [
             {
-              "id": "04f9a49b-1cda-4901-9f18-01d325f51510",
+              "id": "51abb058-4555-45d6-b165-eaf81f5a5a2a",
               "name": "Accepted; check the inbox for a code.",
               "originalRequest": {
                 "url": {
@@ -222,7 +222,7 @@
               "_postman_previewlanguage": "json"
             },
             {
-              "id": "76ff86ac-43e9-4b9f-ba9a-1a3b52b8cbaf",
+              "id": "d35f209b-9e5d-405b-89a3-619a474af38b",
               "name": "Validation failed (`validation_failed`) or malformed request.",
               "originalRequest": {
                 "url": {
@@ -268,7 +268,7 @@
               "_postman_previewlanguage": "json"
             },
             {
-              "id": "dda99462-44e3-4bcb-b985-e7f6ea2821d4",
+              "id": "19370393-e080-4023-bc28-fc11737aa58f",
               "name": "Rate limit exceeded (`rate_limited`).",
               "originalRequest": {
                 "url": {
@@ -320,7 +320,7 @@
           }
         },
         {
-          "id": "77679d43-713a-448d-8f51-cee731b645be",
+          "id": "46a8e06c-23fe-4abd-a2ca-757f401a85fd",
           "name": "Verify email with the 6-digit code",
           "request": {
             "name": "Verify email with the 6-digit code",
@@ -365,7 +365,7 @@
           },
           "response": [
             {
-              "id": "ccaf59db-a34f-4d1d-81a5-26d0f252357a",
+              "id": "55241d6b-4279-4a1f-851a-b53d1a61bf6f",
               "name": "Success",
               "originalRequest": {
                 "url": {
@@ -411,7 +411,7 @@
               "_postman_previewlanguage": "json"
             },
             {
-              "id": "d5bc6758-f477-45ee-aa03-2f27cdaed0d8",
+              "id": "50191745-fc53-42ed-a280-775a53a367c8",
               "name": "Validation failed (`validation_failed`) or malformed request.",
               "originalRequest": {
                 "url": {
@@ -457,7 +457,7 @@
               "_postman_previewlanguage": "json"
             },
             {
-              "id": "fc31fdf3-182c-4574-afbe-c7c60bc8cf8e",
+              "id": "bd38e733-d5b4-440a-ae24-ce373cb44aef",
               "name": "Rate limit exceeded (`rate_limited`).",
               "originalRequest": {
                 "url": {
@@ -523,7 +523,7 @@
           }
         },
         {
-          "id": "5af5fb97-5252-44ec-a66f-a2d42151f7a7",
+          "id": "4c047d4f-f6fc-4c9a-b049-46c094cb2f6a",
           "name": "Send a new verification code",
           "request": {
             "name": "Send a new verification code",
@@ -568,7 +568,7 @@
           },
           "response": [
             {
-              "id": "9e1c2780-3a87-4f13-b621-bc083b270a4d",
+              "id": "241301f6-9a37-43be-aebf-ad76815eb6e7",
               "name": "Success",
               "originalRequest": {
                 "url": {
@@ -614,7 +614,7 @@
               "_postman_previewlanguage": "json"
             },
             {
-              "id": "5fe918cd-e8c9-4e3d-96b1-5ac8229f354b",
+              "id": "433c99a6-e3a3-412d-a788-ce1ea6a673fe",
               "name": "Validation failed (`validation_failed`) or malformed request.",
               "originalRequest": {
                 "url": {
@@ -660,7 +660,7 @@
               "_postman_previewlanguage": "json"
             },
             {
-              "id": "a51611a9-d6a3-49cc-bbe3-46f0bff1a891",
+              "id": "52b7482d-8741-44c2-a192-bc0035f121ec",
               "name": "Rate limit exceeded (`rate_limited`).",
               "originalRequest": {
                 "url": {
@@ -712,7 +712,7 @@
           }
         },
         {
-          "id": "dde43f2c-8ae8-424e-9f5c-051580e13477",
+          "id": "78b300ae-b074-4fd3-ad25-e2d80a82fe60",
           "name": "Sign in (customers)",
           "request": {
             "name": "Sign in (customers)",
@@ -757,7 +757,7 @@
           },
           "response": [
             {
-              "id": "7ddb2e9a-8a83-4a41-b272-6f4555e6fd3c",
+              "id": "62257344-e3ff-46a2-a954-b178e5742810",
               "name": "Success",
               "originalRequest": {
                 "url": {
@@ -803,7 +803,7 @@
               "_postman_previewlanguage": "json"
             },
             {
-              "id": "5ae5fa1b-4957-4529-bf8f-2741d61c22d2",
+              "id": "c2f89837-5a72-4834-aff4-66b88d1d6f35",
               "name": "Validation failed (`validation_failed`) or malformed request.",
               "originalRequest": {
                 "url": {
@@ -849,7 +849,7 @@
               "_postman_previewlanguage": "json"
             },
             {
-              "id": "2ead08bb-850c-41b8-b084-8599cd9e993a",
+              "id": "e174c06c-9e4b-4f09-a212-bf4c7860a8c4",
               "name": "Missing or invalid access token (`unauthorized`).",
               "originalRequest": {
                 "url": {
@@ -895,7 +895,7 @@
               "_postman_previewlanguage": "json"
             },
             {
-              "id": "f2e15e74-6149-4782-a027-9276f0ddf824",
+              "id": "5d04aab0-03f3-4fbe-b301-807932e695f7",
               "name": "Authenticated but not allowed (`forbidden`, `email_not_verified`, `kyc_required`).",
               "originalRequest": {
                 "url": {
@@ -941,7 +941,7 @@
               "_postman_previewlanguage": "json"
             },
             {
-              "id": "c9a5d618-0b59-4f16-8c33-bda14261ab74",
+              "id": "7ed66f12-220c-4890-bda2-e856f2353cfb",
               "name": "Rate limit exceeded (`rate_limited`).",
               "originalRequest": {
                 "url": {
@@ -1007,7 +1007,7 @@
           }
         },
         {
-          "id": "f11bfbd2-840c-4fd8-ba32-3cbf679649c2",
+          "id": "0153b12c-260b-4c50-9d38-443969d60fd9",
           "name": "Get a new token pair",
           "request": {
             "name": "Get a new token pair",
@@ -1052,7 +1052,7 @@
           },
           "response": [
             {
-              "id": "d2667612-04cc-473d-8293-c102b784d864",
+              "id": "afb49479-7ca1-40f8-9980-8164ee02fef6",
               "name": "Success",
               "originalRequest": {
                 "url": {
@@ -1098,7 +1098,7 @@
               "_postman_previewlanguage": "json"
             },
             {
-              "id": "e45f3107-dd73-40f6-8ffb-2890e7fc7928",
+              "id": "598dbe48-1909-4a07-9eb2-653f87b19516",
               "name": "Validation failed (`validation_failed`) or malformed request.",
               "originalRequest": {
                 "url": {
@@ -1144,7 +1144,7 @@
               "_postman_previewlanguage": "json"
             },
             {
-              "id": "24d26406-21d2-41fc-bbef-44f731e74d16",
+              "id": "7f3ffc08-7526-43d8-a78d-07a034f647a0",
               "name": "Missing or invalid access token (`unauthorized`).",
               "originalRequest": {
                 "url": {
@@ -1190,7 +1190,7 @@
               "_postman_previewlanguage": "json"
             },
             {
-              "id": "691d8307-8e71-4ba2-86df-2fe884f3b684",
+              "id": "c05ba3d2-3124-4418-934e-973a2767757e",
               "name": "Rate limit exceeded (`rate_limited`).",
               "originalRequest": {
                 "url": {
@@ -1256,7 +1256,7 @@
           }
         },
         {
-          "id": "78bb1fef-2574-47e5-90f6-dbb111282dfa",
+          "id": "783be017-0ae5-44b7-8b3d-7368910c2810",
           "name": "Sign out",
           "request": {
             "name": "Sign out",
@@ -1301,7 +1301,7 @@
           },
           "response": [
             {
-              "id": "cd542445-de2a-4795-b285-51ad323eeeee",
+              "id": "977829e0-de94-4a8f-862d-a4dd52b57b2e",
               "name": "Success",
               "originalRequest": {
                 "url": {
@@ -1347,7 +1347,7 @@
               "_postman_previewlanguage": "json"
             },
             {
-              "id": "9d9513fe-1164-4095-be19-82d21bc877d0",
+              "id": "1a56f872-8b57-43c2-9579-fe50c70a0db0",
               "name": "Validation failed (`validation_failed`) or malformed request.",
               "originalRequest": {
                 "url": {
@@ -1393,7 +1393,7 @@
               "_postman_previewlanguage": "json"
             },
             {
-              "id": "ef703cc1-1cb1-4016-a24e-ca9c309f84e3",
+              "id": "7517ce1c-e9fb-4158-bd22-1a585544df77",
               "name": "Rate limit exceeded (`rate_limited`).",
               "originalRequest": {
                 "url": {
@@ -1445,7 +1445,7 @@
           }
         },
         {
-          "id": "f5a39fe9-b315-469e-b94b-8b1534eae6eb",
+          "id": "6cb748ca-0044-4f24-a9b1-24b97cec2970",
           "name": "Request a password reset code",
           "request": {
             "name": "Request a password reset code",
@@ -1490,7 +1490,7 @@
           },
           "response": [
             {
-              "id": "88704bf7-af6e-40c3-b15c-ba7b053fb090",
+              "id": "df19e912-9ebd-4734-9c3a-672d578f9566",
               "name": "Success",
               "originalRequest": {
                 "url": {
@@ -1536,7 +1536,7 @@
               "_postman_previewlanguage": "json"
             },
             {
-              "id": "d6a912d7-7dd4-4a0b-b508-dff1db01ea2f",
+              "id": "e3afab22-40fc-4c44-8f18-dc85cff3024f",
               "name": "Validation failed (`validation_failed`) or malformed request.",
               "originalRequest": {
                 "url": {
@@ -1582,7 +1582,7 @@
               "_postman_previewlanguage": "json"
             },
             {
-              "id": "7ef602f9-c4ef-48c2-a768-30037879db38",
+              "id": "cc0dd755-7aaf-4c54-9acc-97bf086cbbfe",
               "name": "Rate limit exceeded (`rate_limited`).",
               "originalRequest": {
                 "url": {
@@ -1634,7 +1634,7 @@
           }
         },
         {
-          "id": "90006034-5453-4297-9686-3fc3caee1791",
+          "id": "c4ac977a-2156-4431-9006-fdcf3c113f1f",
           "name": "Set a new password with the reset code",
           "request": {
             "name": "Set a new password with the reset code",
@@ -1679,7 +1679,7 @@
           },
           "response": [
             {
-              "id": "0d8f40ae-cec0-428a-b583-91d40bed0bc0",
+              "id": "26287f31-c5fa-497d-ba38-7814b2cfa9b5",
               "name": "Success",
               "originalRequest": {
                 "url": {
@@ -1725,7 +1725,7 @@
               "_postman_previewlanguage": "json"
             },
             {
-              "id": "ed3fd0f8-c35d-433a-9c0e-a9d52e67bbc9",
+              "id": "aeb0c932-a037-4877-8469-4c7ea4ce3cee",
               "name": "Validation failed (`validation_failed`) or malformed request.",
               "originalRequest": {
                 "url": {
@@ -1771,7 +1771,7 @@
               "_postman_previewlanguage": "json"
             },
             {
-              "id": "9f81a296-12bf-4066-ba89-2f584b5f8da7",
+              "id": "b9bde3bd-077a-4ed8-99e3-c9c0de3ed2ac",
               "name": "Rate limit exceeded (`rate_limited`).",
               "originalRequest": {
                 "url": {
@@ -1826,7 +1826,7 @@
       "event": []
     },
     {
-      "id": "ee7855ad-5252-4522-9a25-2e444e244021",
+      "id": "cd768b37-7e4d-4194-8451-8c2311e6b8d1",
       "name": "Admin: auth",
       "description": {
         "content": "",
@@ -1834,7 +1834,7 @@
       },
       "item": [
         {
-          "id": "51a0932d-aa2d-4a57-be23-62afa0c6be1b",
+          "id": "15b712c3-636c-4463-b7cc-b6670c7b698e",
           "name": "Sign in (administrators)",
           "request": {
             "name": "Sign in (administrators)",
@@ -1880,7 +1880,7 @@
           },
           "response": [
             {
-              "id": "7d1c8fbb-d47c-4911-bce9-7f2b6bd1d737",
+              "id": "061b56c4-034d-4561-9765-90e5a6c74f41",
               "name": "Success",
               "originalRequest": {
                 "url": {
@@ -1927,7 +1927,7 @@
               "_postman_previewlanguage": "json"
             },
             {
-              "id": "57ee0db3-e396-474e-bd2f-2278e6ec47d3",
+              "id": "e20bc28d-d7fb-4c36-9419-7b13fcc5819a",
               "name": "Validation failed (`validation_failed`) or malformed request.",
               "originalRequest": {
                 "url": {
@@ -1974,7 +1974,7 @@
               "_postman_previewlanguage": "json"
             },
             {
-              "id": "be7acf5b-8cbf-4b31-beaf-7c2791957ef3",
+              "id": "ccbe3f67-5f0e-4d37-9dc1-5ae9d77f5aa7",
               "name": "Missing or invalid access token (`unauthorized`).",
               "originalRequest": {
                 "url": {
@@ -2021,7 +2021,7 @@
               "_postman_previewlanguage": "json"
             },
             {
-              "id": "e176b648-8f17-47d4-97ce-a17dbeec3648",
+              "id": "49a590c2-d5aa-4008-b22c-03f94d95674e",
               "name": "Rate limit exceeded (`rate_limited`).",
               "originalRequest": {
                 "url": {
@@ -2088,7 +2088,7 @@
           }
         },
         {
-          "id": "d0a5bd56-12d9-4b90-885a-ae8a132ac285",
+          "id": "0b520198-5e38-4e56-bbf6-4b32770cf1dc",
           "name": "Current administrator",
           "request": {
             "name": "Current administrator",
@@ -2128,7 +2128,7 @@
           },
           "response": [
             {
-              "id": "6c1725e7-6e0c-48eb-ab32-fdc899d19328",
+              "id": "894cbf9c-96bf-4097-bd88-adbef120b9e7",
               "name": "Success",
               "originalRequest": {
                 "url": {
@@ -2166,7 +2166,7 @@
               "_postman_previewlanguage": "json"
             },
             {
-              "id": "34e84da5-bdfc-458c-bc0d-f93466b24f28",
+              "id": "aba2e82e-162b-45b0-b669-ca700a2c0437",
               "name": "Missing or invalid access token (`unauthorized`).",
               "originalRequest": {
                 "url": {
@@ -2204,7 +2204,7 @@
               "_postman_previewlanguage": "json"
             },
             {
-              "id": "53583041-8b2c-4eea-9c0d-5b6383f826bc",
+              "id": "107870d9-5929-480e-83be-93074c97597f",
               "name": "Authenticated but not allowed (`forbidden`, `email_not_verified`, `kyc_required`).",
               "originalRequest": {
                 "url": {
@@ -2251,7 +2251,7 @@
       "event": []
     },
     {
-      "id": "b3cff7d8-ba5d-4405-a255-ad17ad23ad17",
+      "id": "16da85b8-baff-4dfb-86bc-1faf1ea5f3f4",
       "name": "Me",
       "description": {
         "content": "",
@@ -2259,7 +2259,7 @@
       },
       "item": [
         {
-          "id": "02678f02-e91a-49e9-a214-74a3db778aaa",
+          "id": "f9038906-996f-47cd-9c43-491110e05b0a",
           "name": "Current user",
           "request": {
             "name": "Current user",
@@ -2298,7 +2298,7 @@
           },
           "response": [
             {
-              "id": "c895050d-09be-4d49-a2da-55e41a12f616",
+              "id": "ae4eae8e-be8a-425e-8e0d-6b1521404209",
               "name": "Success",
               "originalRequest": {
                 "url": {
@@ -2335,7 +2335,7 @@
               "_postman_previewlanguage": "json"
             },
             {
-              "id": "58421df1-33c9-4436-a736-2da9f506d37a",
+              "id": "a71839ce-a47c-4b6b-a91e-054436f0ddec",
               "name": "Missing or invalid access token (`unauthorized`).",
               "originalRequest": {
                 "url": {
@@ -2372,7 +2372,7 @@
               "_postman_previewlanguage": "json"
             },
             {
-              "id": "4a539b65-0716-4169-baec-54a3250f34e9",
+              "id": "fc898b4b-a8f2-414b-96fe-8a8fe031a0c4",
               "name": "Authenticated but not allowed (`forbidden`, `email_not_verified`, `kyc_required`).",
               "originalRequest": {
                 "url": {
@@ -2415,7 +2415,7 @@
           }
         },
         {
-          "id": "7e8826c0-916f-4cfd-b3c2-d98f36d6c083",
+          "id": "a34044e6-acd9-485c-9230-45c435887f16",
           "name": "Set country and phone",
           "request": {
             "name": "Set country and phone",
@@ -2468,7 +2468,7 @@
           },
           "response": [
             {
-              "id": "2421ba26-eb48-446c-a9fb-d31ca82bb49e",
+              "id": "41f16869-5e98-4aa3-a870-129af4a6bbdf",
               "name": "Success",
               "originalRequest": {
                 "url": {
@@ -2514,7 +2514,7 @@
               "_postman_previewlanguage": "json"
             },
             {
-              "id": "3521c32e-8e30-496a-83d8-9d3f35a30286",
+              "id": "e3136aca-f9ed-40b7-b45b-8286aae47df6",
               "name": "Validation failed (`validation_failed`) or malformed request.",
               "originalRequest": {
                 "url": {
@@ -2560,7 +2560,7 @@
               "_postman_previewlanguage": "json"
             },
             {
-              "id": "f15efad2-edac-4ae5-b2b7-68361b091cad",
+              "id": "f8ead34a-4329-4e81-b6c6-0e84c9d06459",
               "name": "Missing or invalid access token (`unauthorized`).",
               "originalRequest": {
                 "url": {
@@ -2606,7 +2606,7 @@
               "_postman_previewlanguage": "json"
             },
             {
-              "id": "e7d579f0-d310-47dd-8edb-8f2eab92710e",
+              "id": "4d9ff1ea-8cb7-4aba-9449-3360c68572a9",
               "name": "Authenticated but not allowed (`forbidden`, `email_not_verified`, `kyc_required`).",
               "originalRequest": {
                 "url": {
@@ -2652,7 +2652,7 @@
               "_postman_previewlanguage": "json"
             },
             {
-              "id": "34c22ac2-da82-4222-b3f3-d6da4ec6365c",
+              "id": "9e3dcb22-0c8a-40c3-a8ad-4657248ddc24",
               "name": "Conflicts with existing state (`conflict` or a specific code).",
               "originalRequest": {
                 "url": {
@@ -2704,7 +2704,7 @@
           }
         },
         {
-          "id": "04c1a288-ba06-4a03-b0fe-e4d1ed294de6",
+          "id": "663247d3-6a68-4e5e-ad89-cece811637f9",
           "name": "Set expected salary day",
           "request": {
             "name": "Set expected salary day",
@@ -2757,7 +2757,7 @@
           },
           "response": [
             {
-              "id": "8afd56d8-f158-4177-aca6-5a819de0d72c",
+              "id": "a9e08af5-bf69-4e80-94be-cb971edc7486",
               "name": "Success",
               "originalRequest": {
                 "url": {
@@ -2803,7 +2803,7 @@
               "_postman_previewlanguage": "json"
             },
             {
-              "id": "45007a24-d855-4925-9b03-a0210318ea4f",
+              "id": "4b47598f-4ca5-46a4-9bf6-a75ae89cf7bd",
               "name": "Validation failed (`validation_failed`) or malformed request.",
               "originalRequest": {
                 "url": {
@@ -2849,7 +2849,7 @@
               "_postman_previewlanguage": "json"
             },
             {
-              "id": "2e4af0dd-2038-446e-a55e-7354e867d615",
+              "id": "877c2e33-cfc2-4a84-9fd5-2ce2e2fc1e49",
               "name": "Missing or invalid access token (`unauthorized`).",
               "originalRequest": {
                 "url": {
@@ -2895,7 +2895,7 @@
               "_postman_previewlanguage": "json"
             },
             {
-              "id": "8a7aefdc-d454-4273-b531-ae8a72395b08",
+              "id": "4d101e16-3b65-440e-a2f8-a9d0574787d6",
               "name": "Authenticated but not allowed (`forbidden`, `email_not_verified`, `kyc_required`).",
               "originalRequest": {
                 "url": {
@@ -2947,7 +2947,7 @@
           }
         },
         {
-          "id": "146f57c1-ef9e-413d-8964-0a54d0ce89ca",
+          "id": "32579123-0f47-4d5f-8faa-95e716162d96",
           "name": "Next expected salary date",
           "request": {
             "name": "Next expected salary date",
@@ -2987,7 +2987,7 @@
           },
           "response": [
             {
-              "id": "e9a872db-07e3-41ca-b8ff-4556d18816f6",
+              "id": "f4e6f621-79cc-47c2-8b5c-98979da532de",
               "name": "Success",
               "originalRequest": {
                 "url": {
@@ -3025,7 +3025,7 @@
               "_postman_previewlanguage": "json"
             },
             {
-              "id": "d9e89515-5d18-406b-af42-b5070844ada9",
+              "id": "03069d15-0f82-45b2-91d4-5a067c4e6220",
               "name": "Missing or invalid access token (`unauthorized`).",
               "originalRequest": {
                 "url": {
@@ -3063,7 +3063,7 @@
               "_postman_previewlanguage": "json"
             },
             {
-              "id": "11537faf-32d3-4fe3-95c7-bfc4182e4edc",
+              "id": "b9ebff39-3e86-4f26-81a0-929775ce2fc5",
               "name": "Authenticated but not allowed (`forbidden`, `email_not_verified`, `kyc_required`).",
               "originalRequest": {
                 "url": {
@@ -3110,7 +3110,7 @@
       "event": []
     },
     {
-      "id": "d7bb9de1-ead1-42dd-987d-7c7bfd343226",
+      "id": "43a43e74-3c20-474d-a040-3b0cca47ce36",
       "name": "KYC",
       "description": {
         "content": "",
@@ -3118,7 +3118,7 @@
       },
       "item": [
         {
-          "id": "40b515d4-7410-4240-b5a0-22e4cf84a6f4",
+          "id": "2e2061a4-d257-4368-b11e-5bcd9b5d11a8",
           "name": "Verification status",
           "request": {
             "name": "Verification status",
@@ -3158,7 +3158,7 @@
           },
           "response": [
             {
-              "id": "59b26d06-9421-423e-8e41-47f6a23ae90f",
+              "id": "360c7a9d-d37f-40b3-aa48-651dbf6eecd2",
               "name": "Success",
               "originalRequest": {
                 "url": {
@@ -3196,7 +3196,7 @@
               "_postman_previewlanguage": "json"
             },
             {
-              "id": "4d171edc-23ca-4f87-b3af-30cbf6a18498",
+              "id": "e1e11093-a13a-403a-a13b-272d949b684a",
               "name": "Missing or invalid access token (`unauthorized`).",
               "originalRequest": {
                 "url": {
@@ -3234,7 +3234,7 @@
               "_postman_previewlanguage": "json"
             },
             {
-              "id": "758459f7-83d4-4b6c-bd67-7a81e15b621e",
+              "id": "172e5330-d80a-416b-9170-5fbd233527a2",
               "name": "Authenticated but not allowed (`forbidden`, `email_not_verified`, `kyc_required`).",
               "originalRequest": {
                 "url": {
@@ -3278,7 +3278,7 @@
           }
         },
         {
-          "id": "4ea6b2ee-a45a-4fe3-b3ff-183f92a397b2",
+          "id": "5e94b580-cf4e-40c2-b02a-b7c7193a4ba3",
           "name": "Verify NIN or BVN (Nigeria)",
           "request": {
             "name": "Verify NIN or BVN (Nigeria)",
@@ -3331,7 +3331,7 @@
           },
           "response": [
             {
-              "id": "1ec190d2-5572-4ee9-ab22-4851dc36e063",
+              "id": "881b2c2d-6658-4939-885f-b6e31a772d2b",
               "name": "Success",
               "originalRequest": {
                 "url": {
@@ -3377,7 +3377,7 @@
               "_postman_previewlanguage": "json"
             },
             {
-              "id": "b58e56f4-4e06-4407-849d-0f9eb84f85ee",
+              "id": "506d94ee-ab07-442b-8dfc-f69762ce9fbb",
               "name": "Validation failed (`validation_failed`) or malformed request.",
               "originalRequest": {
                 "url": {
@@ -3423,7 +3423,7 @@
               "_postman_previewlanguage": "json"
             },
             {
-              "id": "41ce8c18-2674-4a3a-9f5a-51a8c512753e",
+              "id": "d0e8c9d5-d9d1-4ca4-86c4-20b6e991b103",
               "name": "Missing or invalid access token (`unauthorized`).",
               "originalRequest": {
                 "url": {
@@ -3469,7 +3469,7 @@
               "_postman_previewlanguage": "json"
             },
             {
-              "id": "16928d62-636f-4541-8fe5-95eb263f46fd",
+              "id": "b84ebcf0-27f9-48c3-aa60-64dbe33339b8",
               "name": "Authenticated but not allowed (`forbidden`, `email_not_verified`, `kyc_required`).",
               "originalRequest": {
                 "url": {
@@ -3515,7 +3515,7 @@
               "_postman_previewlanguage": "json"
             },
             {
-              "id": "2ec898b8-f352-41ae-9c03-a542cf1e98f1",
+              "id": "43342ee3-6282-4e1f-b788-e8d5dfbe2447",
               "name": "Conflicts with existing state (`conflict` or a specific code).",
               "originalRequest": {
                 "url": {
@@ -3561,7 +3561,7 @@
               "_postman_previewlanguage": "json"
             },
             {
-              "id": "1cc36aa6-1ccb-428c-af91-8f44c648a0dd",
+              "id": "391426d1-d3d4-4dba-9219-deb77353b739",
               "name": "Understood but cannot be carried out; see the specific `error.code`.",
               "originalRequest": {
                 "url": {
@@ -3607,7 +3607,7 @@
               "_postman_previewlanguage": "json"
             },
             {
-              "id": "d9857415-c34d-4472-b5e2-b2a8ff407cf1",
+              "id": "f36a839d-764a-4950-af77-220ad5d785cf",
               "name": "Rate limit exceeded (`rate_limited`).",
               "originalRequest": {
                 "url": {
@@ -3653,7 +3653,7 @@
               "_postman_previewlanguage": "json"
             },
             {
-              "id": "59d52772-7839-4f7f-848d-b7a19366b4be",
+              "id": "298796ed-752f-4a29-ba08-7e59cb395b65",
               "name": "A dependency is unavailable (`service_unavailable`, `provider_unavailable`).",
               "originalRequest": {
                 "url": {
@@ -3705,7 +3705,7 @@
           }
         },
         {
-          "id": "45663464-752f-46f5-a34f-89ff7d76dc91",
+          "id": "6ef6ac5a-11b4-4ac4-873f-116b69c13980",
           "name": "Selfie liveness and face match",
           "request": {
             "name": "Selfie liveness and face match",
@@ -3758,7 +3758,7 @@
           },
           "response": [
             {
-              "id": "5240abf9-cc13-442d-95e1-66d61443b5bd",
+              "id": "09975865-b497-478f-9414-1097790f6347",
               "name": "Success",
               "originalRequest": {
                 "url": {
@@ -3804,7 +3804,7 @@
               "_postman_previewlanguage": "json"
             },
             {
-              "id": "3cecea9a-6933-4dca-979c-5e987ac2bdf7",
+              "id": "78ce6391-8d19-4798-8d37-45bbc0530a6b",
               "name": "Validation failed (`validation_failed`) or malformed request.",
               "originalRequest": {
                 "url": {
@@ -3850,7 +3850,7 @@
               "_postman_previewlanguage": "json"
             },
             {
-              "id": "7c5cdb15-a0fb-4030-a4ea-abc4cb7be366",
+              "id": "baa35c1a-e42a-4a45-99c9-9e749c93992a",
               "name": "Missing or invalid access token (`unauthorized`).",
               "originalRequest": {
                 "url": {
@@ -3896,7 +3896,7 @@
               "_postman_previewlanguage": "json"
             },
             {
-              "id": "b624f291-d96e-4ca5-8dd1-88efecde177b",
+              "id": "dd4c1493-c65c-4107-b064-f7093f9c9b74",
               "name": "Authenticated but not allowed (`forbidden`, `email_not_verified`, `kyc_required`).",
               "originalRequest": {
                 "url": {
@@ -3942,7 +3942,7 @@
               "_postman_previewlanguage": "json"
             },
             {
-              "id": "709025e7-9070-4b7e-9aee-1c9d69fc4f42",
+              "id": "912b5e29-3154-4f18-86d1-a5118c936b0d",
               "name": "Conflicts with existing state (`conflict` or a specific code).",
               "originalRequest": {
                 "url": {
@@ -3988,7 +3988,7 @@
               "_postman_previewlanguage": "json"
             },
             {
-              "id": "a1d20d3b-cdd2-40cb-8138-efcbb2e85fe0",
+              "id": "7f79f5f4-18ac-4952-9b83-29754a0a2658",
               "name": "Request body too large (`payload_too_large`).",
               "originalRequest": {
                 "url": {
@@ -4034,7 +4034,7 @@
               "_postman_previewlanguage": "json"
             },
             {
-              "id": "55233c3f-e7e3-4150-a989-28937b8c30b5",
+              "id": "f675a2e5-63e4-43bd-83e5-0a30f383de55",
               "name": "Understood but cannot be carried out; see the specific `error.code`.",
               "originalRequest": {
                 "url": {
@@ -4080,7 +4080,7 @@
               "_postman_previewlanguage": "json"
             },
             {
-              "id": "f8c935d3-787d-43f0-bf69-7c11a50164ea",
+              "id": "f2d6145b-af45-40d8-8507-ac759ca6a685",
               "name": "Rate limit exceeded (`rate_limited`).",
               "originalRequest": {
                 "url": {
@@ -4126,7 +4126,7 @@
               "_postman_previewlanguage": "json"
             },
             {
-              "id": "359965f5-6db6-4b20-bb7f-2239a4b9eb9a",
+              "id": "2027b6c7-01aa-4a55-a2a5-9ed85074cae3",
               "name": "A dependency is unavailable (`service_unavailable`, `provider_unavailable`).",
               "originalRequest": {
                 "url": {
@@ -4181,7 +4181,7 @@
       "event": []
     },
     {
-      "id": "172f0194-0bb8-4c84-ac91-597920f67e48",
+      "id": "daabfb68-6a37-47f0-882d-11f3af1dfce4",
       "name": "Salary account",
       "description": {
         "content": "",
@@ -4189,7 +4189,7 @@
       },
       "item": [
         {
-          "id": "820cf168-2b82-4d90-9030-d734a7823dfe",
+          "id": "e2cf91df-0e84-4d5a-95a3-bffecf21e60f",
           "name": "My salary account",
           "request": {
             "name": "My salary account",
@@ -4228,7 +4228,7 @@
           },
           "response": [
             {
-              "id": "29e8f467-f2fd-4bf7-b913-fb71e5f40635",
+              "id": "98901bae-5038-4e5a-a396-e3107e6d4333",
               "name": "Success",
               "originalRequest": {
                 "url": {
@@ -4265,7 +4265,7 @@
               "_postman_previewlanguage": "json"
             },
             {
-              "id": "dd19917e-012b-4889-980e-d1588cb2cbd8",
+              "id": "33886e6c-fb2a-43fc-8e35-9e0e4a7cc548",
               "name": "Missing or invalid access token (`unauthorized`).",
               "originalRequest": {
                 "url": {
@@ -4302,7 +4302,7 @@
               "_postman_previewlanguage": "json"
             },
             {
-              "id": "3d3e71bd-11a2-4699-887e-82ea80629e0d",
+              "id": "1784da8c-817f-4513-8824-807234f6220a",
               "name": "Authenticated but not allowed (`forbidden`, `email_not_verified`, `kyc_required`).",
               "originalRequest": {
                 "url": {
@@ -4339,7 +4339,7 @@
               "_postman_previewlanguage": "json"
             },
             {
-              "id": "b70736a2-ecb5-4047-91f3-fdd87976414c",
+              "id": "e96054ff-7ff6-41a7-8ff2-232e1631ce8b",
               "name": "Not found, or not yours (`not_found`).",
               "originalRequest": {
                 "url": {
@@ -4382,7 +4382,7 @@
           }
         },
         {
-          "id": "ff924223-c1fe-4b5e-a58b-3390e381f528",
+          "id": "a085a34b-d5d8-42a3-b2ae-342cbcf00a61",
           "name": "Retry salary account setup",
           "request": {
             "name": "Retry salary account setup",
@@ -4422,7 +4422,7 @@
           },
           "response": [
             {
-              "id": "f922f560-1d32-42cd-aa63-34fb700abbf8",
+              "id": "1e269427-bcb2-460b-a64b-6bf4a9a2c8c6",
               "name": "Success",
               "originalRequest": {
                 "url": {
@@ -4460,7 +4460,7 @@
               "_postman_previewlanguage": "json"
             },
             {
-              "id": "79c17b98-4d74-4a3d-a5f9-8ab4a41eafb8",
+              "id": "48c826f6-f26b-41be-997d-9dcbc20c9c7f",
               "name": "Missing or invalid access token (`unauthorized`).",
               "originalRequest": {
                 "url": {
@@ -4498,7 +4498,7 @@
               "_postman_previewlanguage": "json"
             },
             {
-              "id": "34b135d3-8c8d-4de1-bc85-a077d298692a",
+              "id": "3b75874b-0ef0-4b31-9bac-d7603e8ec9f2",
               "name": "Authenticated but not allowed (`forbidden`, `email_not_verified`, `kyc_required`).",
               "originalRequest": {
                 "url": {
@@ -4536,7 +4536,7 @@
               "_postman_previewlanguage": "json"
             },
             {
-              "id": "1c8d3696-d932-40d6-aba6-380b341f420b",
+              "id": "a4706347-d452-48e9-997e-082077223c24",
               "name": "Not found, or not yours (`not_found`).",
               "originalRequest": {
                 "url": {
@@ -4574,7 +4574,7 @@
               "_postman_previewlanguage": "json"
             },
             {
-              "id": "b650822b-1311-4ee9-b28e-4b5730181484",
+              "id": "11946bf7-f9df-4d6c-92c3-87c7b1d91723",
               "name": "Conflicts with existing state (`conflict` or a specific code).",
               "originalRequest": {
                 "url": {
@@ -4612,7 +4612,7 @@
               "_postman_previewlanguage": "json"
             },
             {
-              "id": "781ee28b-71ab-4ee5-9cfc-6f31b758498f",
+              "id": "c10fca78-a880-4e9f-9014-162e46ab4afb",
               "name": "Rate limit exceeded (`rate_limited`).",
               "originalRequest": {
                 "url": {
@@ -4678,7 +4678,7 @@
     }
   ],
   "info": {
-    "_postman_id": "bff666ea-d635-4317-be1f-42a76c13d541",
+    "_postman_id": "00470f38-32f5-4990-a3c2-5e58d7d3888a",
     "name": "PaySplit API",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
     "description": "Generated from docs/openapi.json. Set `baseUrl` (or pick an environment), sign in, and `accessToken` / `refreshToken` are saved automatically."

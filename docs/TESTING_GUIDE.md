@@ -104,3 +104,29 @@ Every test user shares the same sandbox NIN and BVN. That is allowed only for th
 **Sandbox notes**
 - The account name comes back shortened (for example `Smo` for "Smoke Kyc"). The HePaid sandbox gateway does this; it is not a PaySplit bug.
 - Dojah's sandbox approves every selfie, so a failed liveness check (`422 liveness_failed` with `reason` and `attemptsRemaining`, then `REJECTED` after 5 failures) cannot be shown with sandbox responses.
+
+## Task 3: Ledger, background jobs and salary intake (local)
+
+Task 3 is tested **locally** (the live service is updated again with Task 5). Run the API on your machine and pick the *PaySplit Local* environment in Postman:
+
+```bash
+npm run start:dev                 # http://localhost:8080
+```
+
+Incoming salary is detected by a background job. In production Cloud Scheduler calls the tick every minute; locally you trigger it yourself with `npm run jobs:tick`. There are no new customer endpoints in this task (transaction lists and the dashboard come in Task 6), so results are checked in the tick output, your inbox and the database (`npx prisma studio`).
+
+**You need** a customer who completed Task 2 (KYC `APPROVED`, salary account `ACTIVE`), signed in with an email inbox you can read.
+
+| Step | Action | Expect |
+|---|---|---|
+| 1 | `npm run sandbox:credit -- <your email> 15000000` | `Credited 15000000 kobo …`. This pays ₦150,000.00 into your salary account from the HePaid sandbox's organisation balance (a real HePaid credit, the same call the admin pay-in will use). |
+| 2 | `npm run jobs:tick` | `200` with `enqueued: ["POLL_SALARY_CREDITS"]` and `succeeded ≥ 1`. The poller reads your account's statement and records the credit. |
+| 3 | `npm run jobs:tick` again | The "salary received" follow-up job runs: a **"Salary received: ₦150,000.00"** email arrives. |
+| 4 | `npm run jobs:tick` a few more times | Nothing new: the credit is recorded once and the email is sent once. |
+| 5 | In Prisma Studio: `SalaryPayment` | One row: `amount 15000000`, `source POLL`, `status PROCESSED`, `payCycle` = this month. |
+| 6 | `Transaction` | One `SALARY_IN`, `SUCCESSFUL`, with a reference like `PS20261211…`. |
+| 7 | `LedgerAccount` | `user:<your id>:salary` has `balance 15000000`; `system:provider_clearing` went down by the same amount. Every posting's `LedgerEntry` amounts sum to 0. |
+| 8 | Postman: `POST {{baseUrl}}/api/v1/internal/cron/tick` without an `X-Cron-Secret` header | `401 unauthorized` (the tick is not public and not in the API docs). |
+| 9 | Postman: `POST {{baseUrl}}/api/v1/webhooks/hepaid` with any body | `404` while `HEPAID_WEBHOOK_SECRET` is empty (webhooks are off; polling is the source of truth). With a secret set, an unsigned or wrongly signed body gets `400 invalid_signature`. |
+
+The webhook path, duplicate deliveries, the ledger guards and the `Idempotency-Key` behaviour are covered by the end-to-end tests (`npm run test:e2e`), because HePaid can't send webhooks to us from the shared sandbox and no customer money endpoint exists yet.

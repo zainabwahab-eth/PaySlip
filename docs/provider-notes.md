@@ -53,7 +53,7 @@ If the phone number and BVN/NIN match a HePaid app account, the person can accep
 
 ### Salary detection → design consequence
 
-Salary intake polls `GET /wallets/{ref}/transactions` per active salary account and treats **`TopUp` and `Credit` entries** as incoming salary. The idempotency key for intake is the **movement `id`** (unique per entry), stored as `SalaryPayment.providerTransactionId`. The webhook `wallet.credited` carries `transaction.id` and `wallet.reference`; when webhooks are enabled the handler must use the same identifier. **Open (check in Task 3):** confirm that a webhook's `transaction.id` equals the movement `id` for the same top-up (they may differ), otherwise dedupe on the provider reference instead.
+Salary intake polls `GET /wallets/{ref}/transactions` per active salary account and treats **`TopUp` and `Credit` entries** as incoming salary. The webhook `wallet.credited` carries `transaction.id`, `transaction.reference` and `wallet.reference`. **Resolved (Task 3):** the webhook's `transaction` is HePaid's payment record and the statement entry is a wallet movement, so their ids are different objects (docs). Both carry the same `reference` (the bank top-up reference, or our credit reference), so intake dedupes on **(salary account, provider reference)**. The movement id is stored too when the poller sees it. The webhook's amount is `amountPaid − fee` when `feePaidBy` is `Recipient`, which equals the movement's net `amount`. Not observable live: the shared sandbox can't deliver webhooks to us.
 
 ### Webhooks
 

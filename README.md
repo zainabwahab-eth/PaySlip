@@ -8,7 +8,7 @@ Backend for PaySplit: it routes a user's incoming salary into savings Wallets an
 - **Postman:** [`docs/postman/`](docs/postman) (collection plus Local and Production environments), walkthrough in [`docs/TESTING_GUIDE.md`](docs/TESTING_GUIDE.md)
 - **Provider findings:** [`docs/provider-notes.md`](docs/provider-notes.md)
 
-> Status: platform, deployment, accounts (signup, email verification, sign-in, sessions, password reset, admin sign-in), profile, identity verification (KYC) and the dedicated salary account are live. Feature modules are added task by task; the API reference above always reflects what is deployed.
+> Status: platform, deployment, accounts, profile, identity verification (KYC) and the dedicated salary account are live. The ledger, background jobs and salary intake are built and tested, and go live with the next deploy. Feature modules are added task by task; the API reference above always reflects what is deployed.
 
 ## Stack
 
@@ -82,6 +82,15 @@ This writes `docs/openapi.json` and regenerates `docs/postman/PaySplit.postman_c
 - **Identity data:** the NIN/BVN is stored encrypted (AES-256-GCM), masked (`*******6789`) and as a keyed hash used to stop one ID number being approved on two accounts. Nothing else from the ID record (name, date of birth, phone, photo) is kept, and selfies are never stored or logged.
 - **Salary account:** on approval PaySplit opens a HePaid wallet for the user (reference `<prefix>sa_<userId>`, customer `<prefix>user_<userId>`, the user's phone is never sent). `GET /salary-account` shows the bank name, account number and account name; a failed setup can be retried with `POST /salary-account/retry`.
 - **International users** are not supported yet: `country_not_supported`.
+
+## Money: ledger, salary intake and background jobs
+
+- **Double-entry ledger.** Every movement is a posting whose entries sum to zero. Accounts: `USER_SALARY`, `USER_WALLET` (one per Wallet), `USER_PAYOUT_PENDING` per user, and one system `PROVIDER_CLEARING` that mirrors the money held at HePaid. Postings lock the accounts they touch (`FOR UPDATE`, fixed order) and refuse to take a user balance below zero. The database backs this up: a `CHECK` keeps user balances non-negative, and triggers make postings and entries append-only.
+- **Transactions** are the user-facing records (`SALARY_IN`, `WALLET_ALLOCATION`, `BENEFICIARY_TRANSFER`, …). Statuses only move forward; the one exit from a final status is `SUCCESSFUL → REVERSED`. The move is a conditional update, so a late provider event can't undo a final status.
+- **Salary intake.** A job reads each active salary account's HePaid statement (looked up by our own reference) and records every `TopUp` or `Credit`. A signed `wallet.credited` webhook feeds the same handler. A credit is recorded once, keyed by the provider's reference, which the webhook and the statement share; this makes the record, transaction, ledger posting and follow-up job all-or-nothing. Webhooks are off until `HEPAID_WEBHOOK_SECRET` is set: the shared sandbox doesn't let us register an endpoint, so polling is the source of truth.
+- **Background jobs** live in a `Job` table. `POST /api/v1/internal/cron/tick` (header `X-Cron-Secret`, not in the API docs) runs due jobs with `FOR UPDATE SKIP LOCKED` inside a 45-second budget, with exponential backoff and a maximum number of attempts. Recurring jobs are scheduled only when none is already waiting. Cloud Scheduler calls the tick every minute in production; locally run `npm run jobs:tick`.
+- **Idempotency.** Money endpoints require an `Idempotency-Key` header: a repeat with the same body returns the stored response (`Idempotent-Replayed: true`), and a different body gets `422 idempotency_key_reused`.
+- **Test money:** `npm run sandbox:credit -- <email> <kobo>` credits a user's salary account from the sandbox organisation balance (test environment only).
 
 ## Provider sandboxes
 
