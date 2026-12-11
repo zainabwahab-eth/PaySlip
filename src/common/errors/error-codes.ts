@@ -51,6 +51,9 @@ export const ErrorCode = {
   // Split engine
   NOTHING_TO_SPLIT: 'nothing_to_split',
   NO_ACTIVE_RULES: 'no_active_rules',
+  // Transactions and statements
+  RECEIPT_UNAVAILABLE: 'receipt_unavailable',
+  INVALID_DATE_RANGE: 'invalid_date_range',
   // Reserved for later tasks (listed so the catalogue is complete in one place)
   INSUFFICIENT_FUNDS: 'insufficient_funds',
 } as const;

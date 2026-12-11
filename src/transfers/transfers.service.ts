@@ -61,6 +61,12 @@ export function failureText(code: string): string {
   return FAILURE_TEXT[code] ?? 'the bank could not complete it';
 }
 
+/** A stored failure reason in plain words: a known code, the provider's own message, or a generic line. */
+export function describeFailure(reason: string): string {
+  if (FAILURE_TEXT[reason]) return FAILURE_TEXT[reason];
+  return /^[a-z_]+$/.test(reason) ? 'the bank could not complete it' : reason;
+}
+
 /**
  * Outgoing transfers (PROJECT.md §6.4, §8):
  * - `execute` sends a queued transfer with its deterministic reference as the
