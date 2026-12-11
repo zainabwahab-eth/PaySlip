@@ -74,7 +74,7 @@ export class WalletsService {
           targetAmount:
             dto.targetAmount === undefined ? null : BigInt(dto.targetAmount),
           description: dto.description || null,
-          color: dto.color ?? null,
+          color: dto.accentColor ?? null,
         },
       });
       // A new wallet starts at zero: its ledger account has no entries.
@@ -203,7 +203,7 @@ export class WalletsService {
         ...(dto.description !== undefined && {
           description: dto.description || null,
         }),
-        ...(dto.color !== undefined && { color: dto.color }),
+        ...(dto.accentColor !== undefined && { color: dto.accentColor }),
       },
       include: this.include,
     });
@@ -399,7 +399,7 @@ export class WalletsService {
       name: w.name,
       category: w.category,
       description: w.description,
-      color: w.color,
+      accentColor: w.color,
       status: w.status,
       currency: 'NGN',
       balance,

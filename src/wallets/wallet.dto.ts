@@ -76,9 +76,9 @@ export class CreateWalletDto {
   )
   @ValidateIf((_o, v) => v !== null && v !== undefined)
   @Matches(/^#[0-9A-F]{6}$/, {
-    message: 'color must be a hex colour like #1FA463',
+    message: 'accentColor must be a hex colour like #1FA463',
   })
-  color?: string | null;
+  accentColor?: string | null;
 }
 
 export class UpdateWalletDto {
@@ -135,9 +135,9 @@ export class UpdateWalletDto {
   )
   @ValidateIf((_o, v) => v !== null && v !== undefined)
   @Matches(/^#[0-9A-F]{6}$/, {
-    message: 'color must be a hex colour like #1FA463',
+    message: 'accentColor must be a hex colour like #1FA463',
   })
-  color?: string | null;
+  accentColor?: string | null;
 }
 
 export class WalletListQueryDto extends PageQueryDto {
@@ -198,7 +198,7 @@ export class WalletDto {
     description:
       'Accent colour (#RRGGBB); null = the default for the category.',
   })
-  color!: string | null;
+  accentColor!: string | null;
   @ApiProperty({ enum: WalletStatus, example: 'ACTIVE' }) status!: WalletStatus;
   @ApiProperty({ example: 'NGN' }) currency!: string;
   @ApiProperty({
