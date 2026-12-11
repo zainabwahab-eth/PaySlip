@@ -9,7 +9,8 @@ export default defineConfig({
     env: { NODE_ENV: 'test' },
     // e2e tests share one real database; run files one at a time.
     fileParallelism: false,
-    testTimeout: 30_000,
+    // Calls go to real sandboxes and a remote database; slow links need room.
+    testTimeout: 120_000,
     hookTimeout: 30_000,
   },
 });
