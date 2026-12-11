@@ -266,6 +266,7 @@ describe('KYC and salary account (e2e)', () => {
       status: 'APPROVED',
       tier: 'TIER_2',
       nextStep: 'none',
+      livenessAttemptsRemaining: 5,
       steps: { liveness: 'PASSED' },
     });
     const account = res.body.data.salaryAccount;

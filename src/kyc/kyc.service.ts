@@ -423,7 +423,6 @@ export class KycService {
         data: {
           status: 'APPROVED',
           livenessStatus: 'PASSED',
-          livenessAttempts: { increment: 1 },
           livenessProbability: probability,
           faceMatchConfidence: confidence,
           livenessVerifiedAt: now,
