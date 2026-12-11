@@ -60,6 +60,13 @@ export async function deleteTestUsers(
       await tx.posting.deleteMany({
         where: { id: { in: postings.map((p) => p.id) } },
       });
+      const payinRuns = await tx.adminPayinRun.findMany({
+        where: { OR: [{ userId: { in: ids } }, { adminId: { in: ids } }] },
+        select: { id: true },
+      });
+      await tx.adminPayinRun.deleteMany({
+        where: { id: { in: payinRuns.map((r) => r.id) } },
+      });
       await tx.salaryPayment.deleteMany({ where: { userId: { in: ids } } });
       await tx.transaction.deleteMany({ where: { userId: { in: ids } } });
       await tx.ledgerAccount.deleteMany({
@@ -90,6 +97,8 @@ export async function deleteTestUsers(
                   ...accounts.map((a) => a.id),
                   ...transfers.map((t) => t.id),
                   ...executions.map((e) => e.id),
+                  ...payinRuns.map((r) => r.id),
+                  ...ids,
                 ],
               },
             },
