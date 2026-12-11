@@ -3,6 +3,7 @@ import { Prisma } from '../generated/prisma/client.js';
 import type { AdminPayinRun } from '../generated/prisma/client.js';
 import { AuditAction, AuditService } from '../audit/audit.service.js';
 import { AppConfigService } from '../config/app-config.service.js';
+import { maskTail } from '../common/masking.js';
 import { AppException } from '../common/errors/app.exception.js';
 import { ErrorCode } from '../common/errors/error-codes.js';
 import { payCycleOf } from '../common/money.js';
@@ -104,7 +105,7 @@ export class PayinsService {
         ? {
             status: sa.status,
             bankName: sa.bankName,
-            accountNumber: sa.accountNumber,
+            accountNumber: sa.accountNumber ? maskTail(sa.accountNumber) : null,
             accountName: sa.accountName,
             provisionedAt: sa.provisionedAt,
           }

@@ -185,7 +185,7 @@ export class AdminUsersService {
         ? {
             status: sa.status,
             bankName: sa.bankName,
-            accountNumber: sa.accountNumber,
+            accountNumber: sa.accountNumber ? maskTail(sa.accountNumber) : null,
             accountName: sa.accountName,
             provisionedAt: sa.provisionedAt,
           }

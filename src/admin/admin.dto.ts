@@ -176,7 +176,11 @@ export class AdminSalaryAccountDto {
   status!: string;
   @ApiPropertyOptional({ nullable: true, example: 'Sterling Bank' })
   bankName!: string | null;
-  @ApiPropertyOptional({ nullable: true, example: '0123456789' })
+  @ApiPropertyOptional({
+    nullable: true,
+    example: '******6789',
+    description: 'Masked: last 4 digits.',
+  })
   accountNumber!: string | null;
   @ApiPropertyOptional({ nullable: true })
   accountName!: string | null;
