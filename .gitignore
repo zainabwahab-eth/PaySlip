@@ -6,7 +6,6 @@
 # Confidential assessment material (contains a provider credential)
 docs/brief/
 docs/DEMO_SCRIPT.md
-docs/TESTING_GUIDE.md
 docs/provider-notes.md
 
 # Dependencies and build output
