@@ -1,86 +1,76 @@
-# Tools and why
+# Tool choices and why
 
-Each tool, sandbox and platform used to build PaySplit's backend, and why it was chosen. The rule behind every choice was the brief's own: a smaller, correct, well-built API over a large, broken one. Money correctness came first.
+I had a short deadline and a product that moves money, so every choice came down to one question: *what lets me build this correctly, quickly, and with the fewest moving parts?* The brief asked for a smaller, correct API over a large, broken one, and that's what I aimed for.
 
-## Language and framework
+## Language and framework: TypeScript + NestJS
 
-| Tool | Why |
-|---|---|
-| **TypeScript** | Types catch money and status mistakes at compile time (amounts are `bigint` kobo end to end, statuses are unions), and it is the stack I work in daily, so time went into correctness, not learning. |
-| **NestJS 12** | Modules keep each domain (auth, KYC, ledger, split engine, admin…) separate. Global guards make every route authenticated unless it opts out, and roles and verification tiers are declared per route with decorators. Pipes and DTOs validate every input, and `@nestjs/swagger` builds the OpenAPI spec from the same code, so the docs can't drift from the API. |
+TypeScript and NestJS are what I work with mostly, so I could spend my time on getting the money logic right instead of learning a new stack.
 
-## Data
+NestJS also fits this kind of project well. Each part of the app (auth, KYC, ledger, split engine, admin) lives in its own module. Guards let me make every route protected by default and declare roles and verification tiers per route, so security isn't something I could forget on one endpoint. DTOs validate every input. And `@nestjs/swagger` generates the API documentation straight from the code, so the docs can't drift away from what the API actually does.
 
-| Tool | Why |
-|---|---|
-| **PostgreSQL** | A ledger needs ACID transactions, unique constraints and row locks. Double-spend and double-split protection lives in the database itself: unique indexes on provider references, one automatic split per pay cycle and per salary payment, `SELECT … FOR UPDATE` on the balance being spent, `CHECK` constraints that keep customer balances non-negative, and triggers that make ledger entries append-only. |
-| **Neon** (free tier, Frankfurt) | Managed Postgres that doesn't expire and resumes by itself after idling. It sits in Frankfurt, about 13 ms from Cloud Run in Belgium. |
-| **Prisma 7** (node-postgres adapter) | A typed client and versioned SQL migrations, with native `BigInt` for money. Raw SQL is used where it matters: row locks, `SKIP LOCKED` job claiming, and the grouped ledger queries behind the dashboard and reconciliation. Migrations are additive so a running revision keeps working while the next one deploys. |
+## Database: PostgreSQL (on Neon) + Prisma
 
-## Background work
+A money app needs a database that can guarantee correctness, so I chose PostgreSQL. A lot of the safety lives in the database itself rather than only in code:
 
-| Tool | Why |
-|---|---|
-| **A Postgres `Job` table + Cloud Scheduler** (no Redis, no queue service) | Cloud Run gives a container CPU only while it is handling a request, so a long-running queue worker is unreliable there. Jobs are rows claimed with `FOR UPDATE SKIP LOCKED`, retried with exponential backoff, and processed when Cloud Scheduler calls a secret-protected tick endpoint every minute. A job and the money movement it belongs to commit in the same transaction, so neither can exist without the other. It also means one less service to run, pay for and secure. |
+- unique constraints stop the same salary being recorded or split twice, and the same transfer being sent twice
+- row locks (`SELECT … FOR UPDATE`) stop two processes spending the same balance at the same time
+- check constraints keep user balances from ever going negative
+- triggers stop anyone editing or deleting past ledger entries
 
-## Providers (all real sandboxes; nothing in the running service is mocked)
+I hosted it on **Neon** because the free tier doesn't expire, and I put it in Frankfurt, close to the Cloud Run server, so queries are fast.
 
-| Tool | Why |
-|---|---|
-| **HePaid** (test mode) — payments | The gateway named in the brief. Each customer gets a HePaid **wallet** with its own bank account number: that is their salary account. Transfers to beneficiaries leave from that wallet after HePaid's name enquiry, and the organisation-balance credit powers the admin test pay-in. HePaid sits behind a `PaymentProvider` interface, so another gateway could replace it without touching the split engine. |
-| **Dojah** (sandbox) — identity | Covers what Nigerian onboarding needs: NIN or BVN lookup, then a selfie matched against the ID photo plus a liveness check. PaySplit applies its own thresholds to Dojah's scores rather than trusting a pass flag. Deterministic sandbox test numbers made the flow testable end to end. |
-| **Resend** — email | A simple API and a free tier. It sends verification and reset codes, salary-received and split summaries, receipts and failure notices from a verified domain. The e2e tests send to Resend's `delivered@resend.dev` test inbox. |
+I used **Prisma** for typed queries and migrations. It handles big integers well, which matters because every amount is stored in kobo. Where I needed full control (locking rows, claiming jobs, the grouped ledger queries) I wrote raw SQL.
 
-### How the shared HePaid key shaped the design
+## Background jobs: a Postgres table + Cloud Scheduler
 
-The HePaid test key is shared by every candidate on the same organisation. That decided several things:
+Salary has to be detected, split and transferred in the background. The usual answer is a queue like Redis with BullMQ, but Cloud Run only gives an app CPU while it's handling a request, so a worker running in the background wouldn't be reliable there.
 
-- **Every HePaid reference and `Idempotency-Key` starts with a private prefix** (`HEPAID_REF_PREFIX`), followed by our own id. HePaid scopes idempotency keys to the whole organisation, so an unprefixed key could collide with someone else's.
-- **Records are only ever looked up by our own reference**, never through list-all endpoints, which would expose other candidates' data and could mix it with ours.
-- **The customer's phone number is never sent when a wallet is created.** A phone matching a HePaid app user would let that person take control of withdrawals.
-- **Webhooks can't be registered** (the console belongs to the assessor), so a **poller** is the source of truth. Every minute it reads each active salary account's movements by our own reference and records each credit exactly once, keyed by the provider reference. The signed webhook endpoint is built, verifies `HePaid-Signature` over the raw body, and feeds the same idempotent handler. It switches on as soon as a webhook secret is configured. Transfer outcomes are always confirmed with `GET /transfers/{ref}`; webhooks and statement lines only trigger that read.
+So I kept it simple: each job is a row in a `Job` table, and Cloud Scheduler calls a protected endpoint every minute to process the jobs that are due. Jobs are claimed with `FOR UPDATE SKIP LOCKED`, so two runs never pick up the same job, and they retry with backoff when something fails. A job is saved in the same database transaction as the money movement it belongs to, so neither can exist without the other. It also means one less service to set up, secure and pay for.
 
-### Internal Wallets are ledger-only
+## Payments: HePaid (test mode)
 
-HePaid allows one open wallet per customer per currency, and moving money between real wallets for every "Savings" or "Rent" pot would add fees, latency and failure modes for no benefit. So the money stays in the customer's one HePaid wallet, and PaySplit's **double-entry ledger** records which part belongs to which Wallet: each Wallet is a `USER_WALLET` ledger account. `GET /admin/reconciliation` proves the model holds. For each customer, the ledger total (unallocated salary + Wallets + money held for transfers) must equal the real HePaid wallet balance, and the sum of all customers must equal the clearing account that mirrors HePaid.
+HePaid was the gateway provided in the brief, so I used it. Each user gets a **HePaid wallet** with its own bank account number, which is their salary account. Transfers to beneficiaries go out from that wallet after HePaid confirms the account name. For the demo, the admin "test salary" credits the user's real HePaid wallet, so the salary goes through exactly the same path a real one would.
 
-### Sandbox limits
+HePaid sits behind a `PaymentProvider` interface, so another gateway could replace it without touching the split engine.
 
-- **Only one bank account resolves in HePaid's sandbox:** Sterling (`232`) `0068687503`. Every demo and test beneficiary uses it, which is why several beneficiaries can share one account number.
-- **Dojah's sandbox passes every selfie**, so liveness failures follow PaySplit's rules but can't be triggered with real responses.
-- **Transfers can stay `Pending` from seconds to several minutes**, and the gateway refuses a transfer that repeats a recent one ("Duplicate request"). That second behaviour is used in the tests as a real failed-after-pending case.
+The HePaid test key is **shared by every candidate**, which shaped a few decisions:
 
-## Authentication
+- Every reference and idempotency key I send starts with my own prefix, so they never clash with anyone else's.
+- I only ever look records up by my own reference, never through "list everything" endpoints that would show other candidates' data.
+- I never send the user's phone number when creating a wallet. If it matched a HePaid app user, that person could take control of withdrawals.
+- **I couldn't register a webhook**, because the console belongs to the assessor. Instead, a poller checks each salary account every minute and records each credit exactly once. Checking with the provider like this is also how fintechs reconcile when webhooks get lost. I still built the webhook endpoint with signature verification, so it can be switched on with a webhook secret.
 
-| Tool | Why |
-|---|---|
-| **Built in-house** with `argon2` (argon2id), JWT access tokens (15 min) and rotating refresh tokens | Full control over flows that matter for a money app: refresh tokens are stored hashed and rotated on every use. Reusing an old one revokes the whole session family. Codes are hashed, expire and are attempt-limited, and sign-in and password reset never reveal whether an email exists. A hosted auth service would have added an external dependency, plan limits and less control. The only external piece is email delivery (Resend). |
+**Why the internal Wallets aren't separate HePaid wallets:** HePaid allows one open wallet per customer, and moving real money between wallets for every "Savings" or "Rent" pot would add fees, delays and more ways to fail. So the money stays in the user's one HePaid wallet, and my ledger records which part belongs to which Wallet. An admin reconciliation endpoint proves it adds up: each user's ledger total matches their real HePaid balance to the kobo.
 
-## Security
+## Identity (KYC): Dojah (sandbox)
 
-| Tool | Why |
-|---|---|
-| `helmet`, CORS allow-list | Safe HTTP headers; browsers only from configured origins. |
-| `@nestjs/throttler` | A global rate limit plus strict limits on sign-up, sign-in, codes, KYC and salary account setup. |
-| `class-validator` / `class-transformer` | Every input is validated, and unknown fields are rejected. |
-| Node `crypto` | AES-256-GCM field encryption for NIN/BVN and bank account numbers, keyed hashes for duplicate detection, HMAC-SHA256 webhook verification, constant-time comparisons. |
-| `nestjs-pino` | Structured JSON logs (read by Cloud Logging) with redaction of tokens, passwords and identity numbers. Request bodies and query strings are never logged. |
+The brief asks Nigerian candidates for NIN/BVN plus a liveness check, and Dojah covers both: an ID lookup, then a selfie compared with the ID photo plus a liveness check. I didn't just trust a "pass" flag; PaySplit applies its own minimum scores to Dojah's results. The sandbox has fixed test numbers, which made the full flow testable end to end.
 
-## Hosting and delivery
+I also looked at Smile ID, but its sandbox only unlocks NIN and BVN after funding a wallet, so it wasn't practical for this.
 
-| Tool | Why |
-|---|---|
-| **Google Cloud Run** (europe-west1, max one instance) | A free tier, HTTPS, scale-to-zero, and close to HePaid's test server. One instance keeps the in-memory rate limiter and bank cache consistent. |
-| **Cloud Build + Artifact Registry** | Builds the Docker image from the repository. The runtime image has production dependencies only and runs as a non-root user. |
-| **Secret Manager** | Every secret (database URL, provider keys, JWT and encryption keys, cron secret) is read only by the service's own service account. |
-| **Cloud Scheduler** | The one-minute tick that drives background jobs. |
+## Authentication: built myself
 
-## Documentation and testing
+I built auth myself, with argon2 password hashing, short-lived JWT access tokens (15 minutes) and refresh tokens that rotate on every use. For a money app I wanted full control over the details: refresh tokens are stored hashed, and if an old one is ever reused (a sign that it was stolen), the whole session is signed out. Verification and reset codes are hashed, expire, and limit attempts. Sign-in and password reset never reveal whether an email has an account. A hosted auth service would have meant another dependency, plan limits and less control. The only external part is email delivery.
 
-| Tool | Why |
-|---|---|
-| **Swagger / OpenAPI** (`@nestjs/swagger`) | Swagger UI at `/docs` for trying every endpoint. `docs/openapi.json` is the contract the web and mobile teams build from. |
-| **Postman** (generated with `openapi-to-postmanv2`) | Generated from the same OpenAPI file, then post-processed: tokens and created ids are saved automatically, and money requests get a fresh `Idempotency-Key`. A team can run the main flow without copying values by hand. |
-| **Vitest + Supertest** | Unit tests on the pure parts where a bug costs money: the split calculation, including the PRD's worked examples, rounding, statuses, reconciliation and statement maths. End-to-end tests run the real flows against the real HePaid and Dojah sandboxes and a real database, and assert that the ledger equals HePaid's actual wallet balance. |
-| **oxlint**, Prettier | Fast, type-aware linting and consistent formatting; the NestJS 12 starter ships with them. |
-| **pdfkit** | Lightweight PDF receipts. |
+## Email: Resend
+
+Simple API, a free tier, and I already had a verified domain on it. It sends verification and reset codes, salary-received and split summaries, receipts and failure notices.
+
+## Hosting: Google Cloud Run
+
+I deploy most of my projects on Cloud Run, so I knew it well. It has a free tier, HTTPS out of the box, and scales to zero when idle. I limited it to one instance, which keeps the in-memory rate limiter consistent. Secrets live in **Secret Manager**, readable only by the service's own account, and **Cloud Scheduler** runs the one-minute job tick.
+
+## Security tools
+
+- **helmet** for safe HTTP headers, and a **CORS** allow-list
+- **@nestjs/throttler** for rate limits, stricter on sign-in, sign-up, codes and KYC
+- **class-validator** to validate every input and reject unknown fields
+- **Node's crypto module** to encrypt NIN/BVN and account numbers (AES-256-GCM) and verify webhook signatures
+- **pino** for structured logs, with tokens, passwords and ID numbers redacted
+
+## Docs and testing
+
+- **Swagger / OpenAPI**, generated from the code, at `/docs`. This is the contract the web and mobile teams build from.
+- **Postman**, generated from the same OpenAPI file, with tokens and IDs saved automatically so the main flow runs without copying values.
+- **Vitest + Supertest.** Unit tests cover the parts where a bug would cost money: the split calculation (including the PRD's worked examples), rounding, statuses and reconciliation. End-to-end tests run the real flows against the real HePaid and Dojah sandboxes, and check that my ledger matches HePaid's actual balance.
+- **pdfkit** for PDF receipts.
