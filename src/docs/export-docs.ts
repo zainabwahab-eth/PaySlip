@@ -314,7 +314,7 @@ function postProcess(collection: PostmanCollection): PostmanCollection {
       body
     ) {
       body.raw = JSON.stringify(
-        { userId: '{{customerId}}', amount: 500000 },
+        { userId: '{{customerId}}', amount: 30000000 },
         null,
         2,
       );
