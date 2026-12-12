@@ -53,7 +53,7 @@ Use a real inbox you can read: the 6-digit codes arrive by email (sent through R
 There is no admin signup. Create the admin once with the seed script (from your machine, against the same database):
 
 ```bash
-ADMIN_SEED_EMAIL=you@example.com ADMIN_SEED_PASSWORD='Adm1nPass!' npm run seed:admin
+ADMIN_SEED_EMAIL=you@example.com ADMIN_SEED_PASSWORD='<choose-a-strong-password>' npm run seed:admin
 ```
 
 | Step | Request | Expect |
