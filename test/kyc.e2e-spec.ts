@@ -340,7 +340,7 @@ describe('KYC and salary account (e2e)', () => {
     const mail = await prisma.notification.findFirst({
       where: { user: { email: email('kyc') }, type: 'KYC_APPROVED' },
     });
-    expect(mail?.status).toBe('SKIPPED');
+    expect(mail?.status).toBe('SENT');
   });
 
   it('GET /salary-account shows the account to a TIER_2 user; retry is refused when active', async () => {

@@ -11,9 +11,9 @@ import { PrismaService } from '../src/prisma/prisma.service.js';
 import { setupApp } from '../src/setup-app.js';
 
 /**
- * Runs against the real database. Email delivery is off for e2e runs
- * (vitest.config.e2e.ts), so each email is recorded as SKIPPED and Resend is
- * not called; addresses still use Resend's test inbox. The code itself is never readable from outside, so the test replaces
+ * Runs against the real database and sends real emails through Resend to
+ * its test inbox (delivered+<label>@resend.dev), which accepts and discards
+ * them. The code itself is never readable from outside, so the test replaces
  * the stored HMAC with the HMAC of a code it chose, using the same pepper as
  * the app. Nothing in the app is mocked.
  */
@@ -108,9 +108,8 @@ describe('Auth (e2e)', () => {
       const sent = await prisma.notification.findFirstOrThrow({
         where: { userId: user.id, type: 'VERIFY_EMAIL' },
       });
-      // Recorded but not sent: e2e runs keep email delivery off.
-      expect(sent.status).toBe('SKIPPED');
-      expect(sent.providerMessageId).toBeNull();
+      expect(sent.status).toBe('SENT');
+      expect(sent.providerMessageId).toBeTruthy();
       expect(sent.recipientMasked).not.toContain(`e2e-${RUN}`);
     });
 
@@ -293,7 +292,7 @@ describe('Auth (e2e)', () => {
       const changed = await prisma.notification.findFirst({
         where: { userId: user.id, type: 'PASSWORD_CHANGED' },
       });
-      expect(changed?.status).toBe('SKIPPED');
+      expect(changed?.status).toBe('SENT');
     });
 
     it('rejects a weak password and mismatched confirmation with validation_failed', async () => {
