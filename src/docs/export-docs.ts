@@ -101,6 +101,9 @@ const LIST_SAVES: [RegExp, string][] = [
   [/api\/v1\/admin\/users$/, 'customerId'],
   [/api\/v1\/admin\/salary-transactions$/, 'salaryPaymentId'],
   [/api\/v1\/notifications$/, 'notificationId'],
+  // Picks up a wallet or beneficiary made in an earlier session.
+  [/api\/v1\/wallets$/, 'walletId'],
+  [/api\/v1\/beneficiaries$/, 'beneficiaryId'],
   [/api\/v1\/me\/sessions$/, 'sessionId'],
 ];
 /** Detail requests whose `:id` is one of the saved ids. */
@@ -128,9 +131,13 @@ function postProcess(collection: PostmanCollection): PostmanCollection {
     { key: 'baseUrl', value: LOCAL_BASE_URL, type: 'string' },
     { key: 'accessToken', value: '', type: 'string' },
     { key: 'refreshToken', value: '', type: 'string' },
-    ...ID_VARIABLES.map(([, key]) => ({ key, value: '', type: 'string' })),
-    { key: 'transactionReference', value: '', type: 'string' },
-    ...LIST_SAVES.map(([, key]) => ({ key, value: '', type: 'string' })),
+    ...[
+      ...new Set([
+        ...ID_VARIABLES.map(([, key]) => key),
+        'transactionReference',
+        ...LIST_SAVES.map(([, key]) => key),
+      ]),
+    ].map((key) => ({ key, value: '', type: 'string' })),
   ];
   collection.auth = {
     type: 'bearer',
@@ -250,18 +257,34 @@ function postProcess(collection: PostmanCollection): PostmanCollection {
       item.request?.method === 'POST' &&
       body
     ) {
-      body.raw = JSON.stringify(
-        {
-          name: 'Mum monthly',
-          destinationType: 'BENEFICIARY',
-          destinationId: '{{beneficiaryId}}',
-          method: 'FIXED',
-          fixedAmount: 10000000,
-          priority: 1,
-        },
-        null,
-        2,
-      );
+      // Postman removes the comments before sending.
+      body.raw = [
+        '// Rule 1: the beneficiary saved by "Add a beneficiary". Send this first.',
+        '// For rule 2, comment out this block and uncomment the wallet rule below, then send again.',
+        '// Remove "activate" and "confirm" to create a DRAFT instead (activate it later).',
+        '{',
+        '  "name": "Mum monthly",',
+        '  "destinationType": "BENEFICIARY",',
+        '  "destinationId": "{{beneficiaryId}}",',
+        '  "method": "FIXED",',
+        '  "fixedAmount": 10000000,',
+        '  "priority": 1,',
+        '  "activate": true,',
+        '  "confirm": true',
+        '}',
+        '',
+        '// Rule 2: the wallet saved by "Create a wallet" (20% of the salary).',
+        '// {',
+        '//   "name": "Savings 20%",',
+        '//   "destinationType": "WALLET",',
+        '//   "destinationId": "{{walletId}}",',
+        '//   "method": "PERCENTAGE",',
+        '//   "percentageBps": 2000,',
+        '//   "priority": 2,',
+        '//   "activate": true,',
+        '//   "confirm": true',
+        '// }',
+      ].join('\n');
     }
     if (
       path.endsWith('split-rules/:id') &&
